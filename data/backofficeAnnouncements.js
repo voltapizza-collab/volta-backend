@@ -2,15 +2,35 @@ import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categor
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
 // Activate after staff management is deployed for SaaS partners.
 export const attendanceAnnouncementDraft = {
-  id: 'store-attendance-pilot', revision: 1, category: 'improvement', severity: 'info',
-  title: 'Personal y turnos', message: 'Entra directamente en Personal desde Gestionar tienda para añadir personas, editar sus fichas, consultar horarios semanales y revisar fichajes. Los turnos se organizan con los mismos bloques diarios que el horario de la tienda. Usa Cambios para una fecha para un día libre o un turno puntual. La plantilla es una tabla compacta con nombre, PIN, número de tramos y acceso a edición. Al guardar la ficha vuelves a esta tabla. Copia el PIN con el botón junto al número o guarda el correo de la persona en su ficha y pulsa Enviar PIN por correo. Los PIN anteriores requieren restablecerse una vez para mostrarlos. En el POS de cocina, pulsa el reloj de la barra inferior (Marcar jornada), introduce el PIN personal y elige Entrada o Salida.',
-  detail: "Los avisos de control horario llegan al Email de Crear/Editar tienda. Fichajes e incidencias muestra al personal y resalta sus incidencias pendientes. Pulsa Ver incidencias para resolverlas en un modal. El ojo abre una tabla de entradas, salidas y horas, con Desde, Hasta, Aplicar y Descargar. El horario habitual sigue en la pestaña Horarios. Se mantienen los 15 minutos de margen, el cierre provisional a las dos horas y la revisión de salidas posteriores.",
-  translations: {
-    en: { detail: "Attendance alerts go to the Email in Create/Edit store. Time entries and incidents lists staff and highlights pending incidents. Select View incidents to resolve them in a dialog. The eye opens a table of clock-ins, clock-outs and hours, with From, To, Apply and Download. Weekly schedules remain in Schedules. The 15-minute allowance, provisional closure after two hours and later-exit review remain available.", title: 'Staff and shifts', message: 'Open Staff directly from store management to add people, edit their records, view weekly schedules and review time entries. Shifts use the same daily blocks as store opening hours. Use date-specific changes for a day off or a one-off shift. The staff list is a compact table with name, PIN, number of time blocks and an edit action. Saving a record returns you to this table. Copy the PIN with the button beside it, or save the person’s email address in their record and select Send PIN by email. Older PINs need a one-time reset to be displayed. On the kitchen POS, tap the clock in the bottom bar, enter the personal PIN and choose Clock in or Clock out.' },
-    it: { detail: "Gli avvisi sulle presenze arrivano all’Email in Crea/Modifica negozio. La sezione delle presenze elenca il personale ed evidenzia le anomalie da verificare. Premi Vedi anomalie per risolverle in una finestra. L’occhio apre una tabella con entrate, uscite e ore, con Da, A, Applica e Scarica. Gli orari abituali restano in Orari. Rimangono il margine di 15 minuti, la chiusura provvisoria dopo due ore e la verifica delle uscite successive.", title: 'Personale e turni', message: 'Accedi direttamente a Personale dalla gestione del negozio per aggiungere persone, modificare le schede, consultare gli orari settimanali e controllare le presenze. I turni usano gli stessi blocchi giornalieri degli orari del negozio. Usa le modifiche per una data per un giorno libero o un turno occasionale. Il personale è elencato in una tabella compatta con nome, PIN, numero di fasce orarie e modifica. Salvando la scheda torni alla tabella. Copia il PIN con il pulsante accanto al numero oppure salva l’indirizzo email nella scheda e premi Invia PIN per email. I PIN precedenti richiedono un ripristino per essere visualizzati. Sul POS di cucina, premi l’orologio nella barra inferiore, inserisci il PIN personale e scegli Entrata o Uscita.' },
-    fr: { detail: "Les alertes de pointage arrivent à l’Email dans Créer/Modifier le magasin. Les pointages et incidents listent le personnel et mettent en évidence les incidents en attente. Cliquez sur Voir les incidents pour les traiter dans une fenêtre. L’œil ouvre un tableau des entrées, sorties et heures, avec Du, Au, Appliquer et Télécharger. Les horaires habituels restent dans Horaires. La marge de 15 minutes, la clôture provisoire après deux heures et la validation des sorties ultérieures sont conservées.", title: 'Personnel et horaires', message: 'Ouvrez directement Personnel depuis la gestion du magasin pour ajouter des personnes, modifier leurs fiches, consulter les horaires hebdomadaires et vérifier les pointages. Les horaires utilisent les mêmes créneaux quotidiens que ceux du magasin. Utilisez les changements pour une date pour un jour de repos ou un horaire ponctuel. Le personnel apparaît dans un tableau compact avec nom, code, nombre de créneaux et accès à la modification. Enregistrer la fiche vous ramène à ce tableau. Copiez le code avec le bouton adjacent ou enregistrez l’adresse e-mail dans la fiche et choisissez Envoyer le code par e-mail. Les anciens codes doivent être réinitialisés une fois pour être affichés. Sur le POS de cuisine, touchez l’horloge de la barre inférieure, saisissez le code personnel et choisissez Entrée ou Sortie.' },
-    pt: { detail: "Os avisos de ponto chegam ao Email em Criar/Editar loja. Os registos e ocorrências listam o pessoal e destacam as ocorrências pendentes. Prima Ver ocorrências para as resolver numa janela. O olho abre uma tabela de entradas, saídas e horas, com Desde, Até, Aplicar e Descarregar. Os horários habituais continuam em Horários. Mantêm-se a margem de 15 minutos, o fecho provisório após duas horas e a revisão das saídas posteriores.", title: 'Pessoal e turnos', message: 'Entre diretamente em Pessoal na gestão da loja para adicionar pessoas, editar fichas, consultar horários semanais e verificar os registos. Os turnos usam os mesmos blocos diários do horário da loja. Use as alterações para uma data para um dia de folga ou um turno pontual. A lista é uma tabela compacta com nome, PIN, número de blocos e acesso à edição. Ao guardar a ficha volta a esta tabela. Copie o PIN com o botão junto ao número ou guarde o email na ficha e escolha Enviar PIN por email. Os PIN anteriores precisam de ser repostos uma vez para serem apresentados. No POS da cozinha, toque no relógio da barra inferior, introduza o PIN pessoal e escolha Entrada ou Saída.' },
-  },
+  "id": "store-attendance-pilot",
+  "revision": 1,
+  "category": "improvement",
+  "severity": "info",
+  "title": "Personal y control horario",
+  "message": "Gestiona personas y turnos desde Gestionar tienda → Personal. En el POS de cocina, pulsa el reloj, introduce tu PIN y marca Entrada o Salida. En SUNMI requiere actualizar a la versión 0.3.29.",
+  "detail": "Consulta entradas, salidas y horas por fechas y descarga el registro. Las incidencias se revisan por persona; los avisos llegan al Email de la tienda. Se permiten 15 minutos de entrada anticipada y se activa un cierre provisional dos horas después del fin previsto. Una salida posterior se conserva para aceptar o rechazar en el backoffice.",
+  "translations": {
+    "en": {
+      "title": "Staff and time tracking",
+      "message": "Manage staff and shifts in Manage store → Staff. On the kitchen POS, tap the clock, enter your PIN and select Clock in or Clock out. SUNMI terminals require version 0.3.29.",
+      "detail": "View clock-ins, clock-outs and hours by date and download the records. Review incidents for each person; alerts go to the store Email. Clocking in up to 15 minutes early is allowed. A provisional closure is triggered two hours after the planned end. Later clock-outs are retained for approval or rejection in the backoffice."
+    },
+    "it": {
+      "title": "Personale e rilevazione delle presenze",
+      "message": "Gestisci persone e turni da Gestisci negozio → Personale. Sul POS di cucina, premi l’orologio, inserisci il PIN e scegli Entrata o Uscita. I terminali SUNMI richiedono la versione 0.3.29.",
+      "detail": "Consulta entrate, uscite e ore per data e scarica i registri. Le anomalie si verificano per persona; gli avvisi arrivano all’Email del negozio. Sono consentiti 15 minuti di anticipo. Due ore dopo la fine prevista si attiva una chiusura provvisoria. Le uscite successive restano registrate per essere accettate o rifiutate nel backoffice."
+    },
+    "fr": {
+      "title": "Personnel et suivi du temps",
+      "message": "Gérez le personnel et les horaires dans Gérer le magasin → Personnel. Sur le POS de cuisine, touchez l’horloge, saisissez votre code et choisissez Entrée ou Sortie. Les terminaux SUNMI nécessitent la version 0.3.29.",
+      "detail": "Consultez les entrées, sorties et heures par date et téléchargez les relevés. Les incidents se traitent par personne ; les alertes arrivent à l’Email du magasin. Une entrée jusqu’à 15 minutes en avance est autorisée. Une clôture provisoire intervient deux heures après la fin prévue. Une sortie ultérieure reste enregistrée pour acceptation ou refus dans le backoffice."
+    },
+    "pt": {
+      "title": "Pessoal e controlo de ponto",
+      "message": "Gira pessoas e turnos em Gerir loja → Pessoal. No POS da cozinha, toque no relógio, introduza o PIN e escolha Entrada ou Saída. Os terminais SUNMI requerem a versão 0.3.29.",
+      "detail": "Consulte entradas, saídas e horas por data e descarregue os registos. As ocorrências são revistas por pessoa; os avisos chegam ao Email da loja. São permitidos 15 minutos de entrada antecipada. O fecho provisório é ativado duas horas após o fim previsto. Uma saída posterior fica registada para aceitar ou rejeitar no backoffice."
+    }
+  }
 };
 // Publish after the menu availability fix and storefront are deployed together.
 export const promoAvailabilityAnnouncementDraft = {
@@ -1079,3 +1099,7 @@ backofficeAnnouncements.push({ ...posDayOutlookAnnouncementDraft,
 backofficeAnnouncements.push(...[storefrontModesAnnouncementDraft, posCompactNoticesAnnouncementDraft].map(announcement => ({
   ...announcement, publishedAt: '2026-10-30T09:20:21.362Z', expiresAt: '2027-01-30T23:59:59.000Z',
 })));
+
+// Backend and storefront verified; POS 0.3.29 assigned to all three authorized terminals.
+backofficeAnnouncements.push({ ...attendanceAnnouncementDraft,
+  publishedAt: '2026-12-08T12:15:05.000Z', expiresAt: '2027-03-08T23:59:59.000Z' });
