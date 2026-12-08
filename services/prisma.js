@@ -4,6 +4,7 @@ import path from "node:path";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
 import { PrismaClient } from "@prisma/client";
+import { storeSelection } from './storeSelection.js';
 
 const requestMetrics = new AsyncLocalStorage();
 const __filename = fileURLToPath(import.meta.url);
@@ -44,6 +45,7 @@ const isPrismaConnectionClosed = (error) =>
   String(error?.message || "").includes("Server has closed the connection");
 
 export const prisma = new PrismaClient();
+prisma.$use(storeSelection);
 
 const recordQuery = (params, durationMs) => {
   const context = requestMetrics.getStore();

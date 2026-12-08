@@ -1,0 +1,1 @@
+ALTER TABLE `AttendanceWorker` ADD COLUMN `email` VARCHAR(254) NULL;

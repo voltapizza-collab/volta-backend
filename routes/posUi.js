@@ -1,4 +1,5 @@
 import express from 'express';
+import { attendancePos } from './attendance.js';
 import { buildOrderAvailability } from '../services/orderAvailability.js';
 import myordersRoutes from './myorders.js';
 import storesRoutes from './stores.js';
@@ -18,7 +19,7 @@ export function posUiScope(prisma) {
     const query = { ...req.query };
     if ((query.storeId !== undefined && String(query.storeId) !== String(storeId)) ||
         (query.partnerId !== undefined && String(query.partnerId) !== String(partnerId))) return deny();
-    let allowed = false;
+    let allowed = method === 'POST' && ['/api/attendance/punches','/api/attendance/operations/check'].includes(path);
     const storeInfo = /^\/api\/stores\/(\d+)$/.exec(path);
     if (storeInfo && method === 'GET') { if (Number(storeInfo[1]) !== storeId) return deny(); allowed = true; }
     if (method === 'GET' && /^\/api\/myorders\/(pending|summary)$/.test(path)) {
@@ -67,6 +68,7 @@ export function posUiScope(prisma) {
 export default function posUiRoutes(prisma) {
   const router = express.Router();
   router.use(posUiScope(prisma));
+  router.use('/api/attendance', attendancePos(prisma));
   router.get('/api/stores/:id', async (req,res) => {
     const store = await prisma.store.findUnique({ where: { id: req.posSession.storeId }, select: {
       id:true, storeName:true, slug:true, active:true, acceptingOrders:true, operationsPaused:true, city:true, latitude:true, longitude:true, hours:true,

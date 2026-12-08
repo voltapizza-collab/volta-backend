@@ -133,6 +133,7 @@ enum DirectDiscountTargetType {
   PRODUCT
 }
 model Partner {
+  attendanceWorkers AttendanceWorker[]
   posSessions PosSession[]
   id        Int      @id @default(autoincrement())
   name      String
@@ -195,6 +196,9 @@ model Partner {
   smsCreditLedger     SmsCreditLedger[]
 }
 model Store {
+  attendanceSettings AttendanceSettings?
+  attendanceAssignments AttendanceAssignment[]
+  attendanceZone String? @db.VarChar(64)
   posSessions PosSession[]
   id                   Int                @id @default(autoincrement())
   partnerId            Int
@@ -1009,6 +1013,96 @@ model Game {
   @@index([partnerId])
   @@unique([partnerId, slug])
 }
+model AttendanceWorker {
+  id        Int @id @default(autoincrement())
+  partnerId Int
+  partner   Partner @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+  name      String @db.VarChar(120)
+  pinLookup String @db.Char(64)
+  pinHash   String @db.VarChar(200)
+  encryptedPin String? @db.VarChar(160)
+  email     String? @db.VarChar(254)
+  assignments AttendanceAssignment[]
+  sessions AttendanceShift[]
+  @@unique([partnerId, pinLookup])
+  @@index([partnerId, name])
+}
+
+model AttendanceAssignment {
+  workerId Int
+  storeId  Int
+  worker   AttendanceWorker @relation(fields: [workerId], references: [id], onDelete: Restrict)
+  store    Store @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  active   Boolean @default(true)
+  segments Json
+  exceptions Json?
+  revision Int @default(1)
+  @@id([workerId, storeId])
+  @@index([storeId, active])
+}
+
+model AttendanceShift {
+  id            Int @id @default(autoincrement())
+  workerId      Int
+  worker        AttendanceWorker @relation(fields: [workerId], references: [id], onDelete: Restrict)
+  partnerId     Int
+  storeId       Int
+  zone          String @db.VarChar(64)
+  enteredAt     DateTime @db.DateTime(3)
+  exitedAt      DateTime? @db.DateTime(3)
+  plannedStart  DateTime? @db.DateTime(3)
+  plannedEnd    DateTime? @db.DateTime(3)
+  dueAt         DateTime? @db.DateTime(3)
+  flaggedAt     DateTime? @db.DateTime(3)
+  entryOrigin   String? @db.VarChar(72)
+  exitOrigin    String? @db.VarChar(72)
+  entryKey      String @unique @db.Char(36)
+  exitKey       String? @unique @db.Char(36)
+  // One unresolved active entry per worker; MySQL permits multiple NULL values.
+  openWorkerId  Int? @unique
+  adjustments   AttendanceAdjustment[]
+  reviews       AttendanceReview[]
+  @@index([partnerId, storeId, enteredAt])
+  @@index([flaggedAt, exitedAt, dueAt])
+  @@index([workerId, enteredAt])
+}
+
+model AttendanceAdjustment {
+  id Int @id @default(autoincrement())
+  shiftId Int
+  shift AttendanceShift @relation(fields: [shiftId], references: [id], onDelete: Restrict)
+  actor String @db.VarChar(120)
+  reason String @db.VarChar(500)
+  correctedEnd DateTime @db.DateTime(3)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  @@index([shiftId, id])
+}
+
+model AttendanceSettings {
+  storeId Int @id
+  store Store @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  managerEmail String? @db.VarChar(254)
+}
+
+model AttendanceReview {
+  id Int @id @default(autoincrement())
+  shiftId Int
+  shift AttendanceShift @relation(fields: [shiftId], references: [id], onDelete: Restrict)
+  kind String @db.VarChar(8)
+  status String @default("PENDING") @db.VarChar(12)
+  actor String? @db.VarChar(120)
+  reason String? @db.VarChar(500)
+  decidedAt DateTime? @db.DateTime(3)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  notificationSentAt DateTime? @db.DateTime(3)
+  nextAttemptAt DateTime @default(now()) @db.DateTime(3)
+  leaseUntil DateTime? @db.DateTime(3)
+  attempts Int @default(0)
+  notificationError String? @db.VarChar(40)
+  @@unique([shiftId, kind])
+  @@index([notificationSentAt, nextAttemptAt])
+}
+
 model StoreHours {
   id        Int      @id @default(autoincrement())
 

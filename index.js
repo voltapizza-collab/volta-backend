@@ -1,3 +1,5 @@
+import { attendanceAdmin, attendancePos } from './routes/attendance.js';
+import { startAttendanceSweep } from './services/attendance.js';
 import { startPosOutboxWorker } from './services/posOutbox.js';
 import { posOutboxHandlers } from './services/posOutboxHandlers.js';
 import webAuthRoutes from './routes/webAuth.js';
@@ -190,6 +192,8 @@ app.use(
 
 app.use("/api/auth", webAuthRoutes(prisma));
 app.use(webAccess(prisma));
+app.use('/api/attendance', attendancePos(prisma));
+app.use('/api/staff', attendanceAdmin(prisma));
 
 app.use("/stores/:storeId/ingredients", storeIngredientsRoutes);
 app.use("/api/stores/:storeId/ingredients", storeIngredientsRoutes);
@@ -270,6 +274,7 @@ app.get("/", (req, res) => {
 });
 
 const PORT = process.env.PORT || 8080;
+let attendanceWorker;
 let productReviewWorker = null;
 let posOutboxWorker = null;
 let startupFailed = false;
@@ -278,6 +283,7 @@ const server = app.listen(PORT, () => {
   setImmediate(() => {
     if (startupFailed) return;
 
+    attendanceWorker = startAttendanceSweep(prisma);
     productReviewWorker = startProductReviewWorker(prisma);
     posOutboxWorker = startPosOutboxWorker(prisma, posOutboxHandlers(prisma));
     console.log(`Server running on port ${PORT}`);
@@ -287,6 +293,7 @@ const server = app.listen(PORT, () => {
 server.on("error", async (error) => {
   startupFailed = true;
   console.error("[server] listen error:", error);
+  attendanceWorker?.stop();
   productReviewWorker?.stop();
   posOutboxWorker?.stop();
   await prisma.$disconnect().catch((disconnectError) => {

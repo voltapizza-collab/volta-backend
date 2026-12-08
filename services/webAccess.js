@@ -93,6 +93,8 @@ export function multipartWebScope(db) {
 export async function authorizeBackoffice(db, req, path) {
   const s = req.webSession;
   await assertWebInput(req, db);
+  // The staff router verifies store ownership and the authenticated backoffice account on every operation.
+  if (/^\/staff\/\d+\//.test(path) && !s.isDemo) return;
   if (req.method === 'POST' && path === '/partners/backoffice-password/change') return;
   const read = ['GET', 'HEAD'].includes(req.method);
   let match;
