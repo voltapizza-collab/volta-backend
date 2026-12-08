@@ -8,27 +8,27 @@ export const attendanceAnnouncementDraft = {
   "severity": "info",
   "title": "Personal y control horario",
   "message": "Gestiona personas y turnos desde Gestionar tienda → Personal. En el POS de cocina, pulsa el reloj, introduce tu PIN y marca Entrada o Salida. En SUNMI requiere actualizar a la versión 0.3.29.",
-  "detail": "Consulta entradas, salidas y horas por fechas y descarga el registro. Las incidencias se revisan por persona; los avisos llegan al Email de la tienda. Se permiten 15 minutos de entrada anticipada y se activa un cierre provisional dos horas después del fin previsto. Una salida posterior se conserva para aceptar o rechazar en el backoffice.",
+  "detail": "Consulta entradas, salidas y horas por fechas y descarga el registro. Fecha y hora aparecen juntas en una sola línea. Las incidencias se revisan por persona; los avisos llegan al Email de la tienda. Se permiten 15 minutos de entrada anticipada y se activa un cierre provisional dos horas después del fin previsto. Una salida posterior se conserva para aceptar o rechazar en el backoffice.",
   "translations": {
     "en": {
       "title": "Staff and time tracking",
       "message": "Manage staff and shifts in Manage store → Staff. On the kitchen POS, tap the clock, enter your PIN and select Clock in or Clock out. SUNMI terminals require version 0.3.29.",
-      "detail": "View clock-ins, clock-outs and hours by date and download the records. Review incidents for each person; alerts go to the store Email. Clocking in up to 15 minutes early is allowed. A provisional closure is triggered two hours after the planned end. Later clock-outs are retained for approval or rejection in the backoffice."
+      "detail": "View clock-ins, clock-outs and hours by date and download the records. Date and time appear together on one line. Review incidents for each person; alerts go to the store Email. Clocking in up to 15 minutes early is allowed. A provisional closure is triggered two hours after the planned end. Later clock-outs are retained for approval or rejection in the backoffice."
     },
     "it": {
       "title": "Personale e rilevazione delle presenze",
       "message": "Gestisci persone e turni da Gestisci negozio → Personale. Sul POS di cucina, premi l’orologio, inserisci il PIN e scegli Entrata o Uscita. I terminali SUNMI richiedono la versione 0.3.29.",
-      "detail": "Consulta entrate, uscite e ore per data e scarica i registri. Le anomalie si verificano per persona; gli avvisi arrivano all’Email del negozio. Sono consentiti 15 minuti di anticipo. Due ore dopo la fine prevista si attiva una chiusura provvisoria. Le uscite successive restano registrate per essere accettate o rifiutate nel backoffice."
+      "detail": "Consulta entrate, uscite e ore per data e scarica i registri. Data e ora appaiono insieme su una sola riga. Le anomalie si verificano per persona; gli avvisi arrivano all’Email del negozio. Sono consentiti 15 minuti di anticipo. Due ore dopo la fine prevista si attiva una chiusura provvisoria. Le uscite successive restano registrate per essere accettate o rifiutate nel backoffice."
     },
     "fr": {
       "title": "Personnel et suivi du temps",
       "message": "Gérez le personnel et les horaires dans Gérer le magasin → Personnel. Sur le POS de cuisine, touchez l’horloge, saisissez votre code et choisissez Entrée ou Sortie. Les terminaux SUNMI nécessitent la version 0.3.29.",
-      "detail": "Consultez les entrées, sorties et heures par date et téléchargez les relevés. Les incidents se traitent par personne ; les alertes arrivent à l’Email du magasin. Une entrée jusqu’à 15 minutes en avance est autorisée. Une clôture provisoire intervient deux heures après la fin prévue. Une sortie ultérieure reste enregistrée pour acceptation ou refus dans le backoffice."
+      "detail": "Consultez les entrées, sorties et heures par date et téléchargez les relevés. La date et l’heure apparaissent ensemble sur une seule ligne. Les incidents se traitent par personne ; les alertes arrivent à l’Email du magasin. Une entrée jusqu’à 15 minutes en avance est autorisée. Une clôture provisoire intervient deux heures après la fin prévue. Une sortie ultérieure reste enregistrée pour acceptation ou refus dans le backoffice."
     },
     "pt": {
       "title": "Pessoal e controlo de ponto",
       "message": "Gira pessoas e turnos em Gerir loja → Pessoal. No POS da cozinha, toque no relógio, introduza o PIN e escolha Entrada ou Saída. Os terminais SUNMI requerem a versão 0.3.29.",
-      "detail": "Consulte entradas, saídas e horas por data e descarregue os registos. As ocorrências são revistas por pessoa; os avisos chegam ao Email da loja. São permitidos 15 minutos de entrada antecipada. O fecho provisório é ativado duas horas após o fim previsto. Uma saída posterior fica registada para aceitar ou rejeitar no backoffice."
+      "detail": "Consulte entradas, saídas e horas por data e descarregue os registos. A data e a hora aparecem juntas numa única linha. As ocorrências são revistas por pessoa; os avisos chegam ao Email da loja. São permitidos 15 minutos de entrada antecipada. O fecho provisório é ativado duas horas após o fim previsto. Uma saída posterior fica registada para aceitar ou rejeitar no backoffice."
     }
   }
 };
