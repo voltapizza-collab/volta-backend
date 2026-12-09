@@ -4,6 +4,7 @@ import { getOrderMinimum, getDeliveryBlocks, getShippingBenefitFee } from '../se
 import { priceCheckoutLines } from '../services/checkoutPricing.js';
 import { validateCheckoutDelivery } from '../services/checkoutDelivery.js';
 import { calculateCouponDiscount, getEligibleCouponSubtotal, validateTopDealAvailability } from '../routes/checkout.js';
+import { evaluateCoupon } from '../services/couponEvaluation.js';
 
 const normal = (subtotal, qty = 1) => ({ qty, subtotal, deliveryUnits: 1 });
 const clearance = (subtotal = 5, qty = 1) => ({ ...normal(subtotal, qty), directDiscount: { id: 8, isClearance: true } });
@@ -26,6 +27,20 @@ test('delivery minimum uses discounted products, excluding queue fees, rewards a
   assert.equal(getOrderMinimum([normal(8), ...fees], 'COURIER', 9.99).missingAmount, 1.99);
   assert.equal(getOrderMinimum([normal(9.99), discount(-2.5)], 'COURIER', 9.99, 2.5).met, true);
   assert.equal(getOrderMinimum([normal(20), clearance(), discount(-18)], 'COURIER', 9.99).missingAmount, 2.99);
+});
+
+test('a shipping token preserves a 10.99 pizza against the 9.99 minimum and has no pickup discount', () => {
+  const coupon = { status: 'ACTIVE', campaign: 'DELIVERY_FREE', kind: 'AMOUNT', variant: 'FIXED', amount: 0 };
+  const delivery = evaluateCoupon(coupon, { eligibleSubtotal: 10.99, deliveryFee: 2.5 });
+  assert.equal(delivery.valid, true);
+  assert.equal(delivery.discount, 2.5);
+  const minimum = getOrderMinimum([normal(10.99), discount(-delivery.discount)], 'COURIER', 9.99, delivery.discount);
+  assert.equal(minimum.productSubtotal, 10.99);
+  assert.equal(minimum.met, true);
+  const pickup = evaluateCoupon(coupon, { eligibleSubtotal: 10.99, deliveryFee: 0 });
+  assert.equal(pickup.discount, 0);
+  assert.equal(pickup.status, 'no_delivery_fee');
+  assert.equal(getOrderMinimum([normal(10.99)], 'PICKUP', 9.99).met, true);
 });
 
 test('clearance cannot receive product coupons or help reach their threshold', () => {

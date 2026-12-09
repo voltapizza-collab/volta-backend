@@ -1,5 +1,18 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
+// Publish only after the storefront shipping-coupon fix is deployed and verified.
+export const deliveryCouponPickupAnnouncementDraft = {
+  id: 'delivery-coupon-pickup-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Cupón de envío sin bloquear la recogida',
+  message: 'Al elegir recogida, el cupón de envío queda guardado sin descuento ni consumo y permite continuar el pedido. Al volver a delivery, se comprueba de nuevo.',
+  detail: 'El beneficio aparece junto al envío en el resumen y se aplica después de comprobar su tarifa. No reduce el subtotal de productos ni el importe que cuenta para el pedido mínimo. Los descuentos de productos mantienen sus condiciones.',
+  translations: {
+    en: { title: 'Shipping coupons no longer block pickup', message: 'When pickup is selected, the shipping coupon stays saved without a discount or redemption and the order can continue. Switching back to delivery checks it again.', detail: 'The benefit appears beside shipping in the summary and applies after its fee is checked. It does not reduce the product subtotal or the amount used for the minimum order. Product discounts keep their existing conditions.' },
+    it: { title: 'Il buono consegna non blocca il ritiro', message: 'Scegliendo il ritiro, il buono consegna resta salvato senza sconto né utilizzo e si può proseguire con l’ordine. Tornando alla consegna viene verificato nuovamente.', detail: 'Il beneficio compare accanto alla consegna nel riepilogo e si applica dopo la verifica della tariffa. Non riduce il subtotale dei prodotti né l’importo valido per l’ordine minimo. Gli sconti sui prodotti mantengono le proprie condizioni.' },
+    fr: { title: 'Le bon de livraison ne bloque plus le retrait', message: 'En choisissant le retrait, le bon de livraison reste enregistré sans réduction ni utilisation et la commande peut continuer. Il est vérifié à nouveau lors du retour à la livraison.', detail: 'L’avantage figure à côté de la livraison dans le récapitulatif et s’applique après vérification de son tarif. Il ne réduit ni le sous-total des produits ni le montant pris en compte pour le minimum de commande. Les réductions sur les produits conservent leurs conditions.' },
+    pt: { title: 'O cupão de entrega não bloqueia a recolha', message: 'Ao escolher recolha, o cupão de entrega fica guardado sem desconto nem utilização e pode continuar a encomenda. Ao voltar à entrega, é verificado novamente.', detail: 'O benefício aparece junto à entrega no resumo e é aplicado após verificar a tarifa. Não reduz o subtotal dos produtos nem o valor considerado para o pedido mínimo. Os descontos de produtos mantêm as suas condições.' },
+  },
+};
 // Activate after staff management is deployed for SaaS partners.
 export const attendanceAnnouncementDraft = {
   "id": "store-attendance-pilot",
@@ -1103,3 +1116,7 @@ backofficeAnnouncements.push(...[storefrontModesAnnouncementDraft, posCompactNot
 // Backend and storefront verified; POS 0.3.29 assigned to all three authorized terminals.
 backofficeAnnouncements.push({ ...attendanceAnnouncementDraft,
   publishedAt: '2026-12-08T12:15:05.000Z', expiresAt: '2027-03-08T23:59:59.000Z' });
+
+// Storefront a72cf5d verified in production, including the shipping-only summary.
+backofficeAnnouncements.push({ ...deliveryCouponPickupAnnouncementDraft,
+  publishedAt: '2026-12-09T11:02:30.000Z', expiresAt: '2027-03-09T23:59:59.000Z' });
