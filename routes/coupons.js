@@ -1510,7 +1510,7 @@ export default function couponsRoutes(prisma, { sendQrSms = sendCouponSms } = {}
       code: coupon.code,
       campaign: coupon.campaign,
       campaignName: meta.campaignName || coupon.campaign || "",
-      benefitType: isDeliveryClaimQr(coupon) ? "DELIVERY_FREE" : "FIXED_AMOUNT",
+      benefitType: isDeliveryClaimQr(coupon) ? "DELIVERY_FREE" : isDeliveryFreeCoupon(coupon) ? "DELIVERY_FREE_DIRECT" : "FIXED_AMOUNT",
       claimValidityDays: meta.claimValidityDays || 30,
       qrViewCount: coupon.qrViewCount || 0,
       ...(claimStats ? { claimStats } : {}),
@@ -1559,14 +1559,21 @@ export default function couponsRoutes(prisma, { sendQrSms = sendCouponSms } = {}
     const storeIds = [
       ...new Set(requestedStoreIds.map(parsePositiveInt).filter((id) => id > 0)),
     ];
-    const benefitType = req.body.benefitType || "FIXED_AMOUNT";
-    if (!["FIXED_AMOUNT", "DELIVERY_FREE"].includes(benefitType)) return res.status(400).json({ ok: false, error: "bad_benefit_type" });
+    const benefitType = req.body.benefitType;
+    if (!["FIXED_AMOUNT", "DELIVERY_FREE", "DELIVERY_FREE_DIRECT"].includes(benefitType)) return res.status(400).json({ ok: false, error: "bad_benefit_type" });
     const claimValidityDays = Number(req.body.claimValidityDays ?? 30);
     if (benefitType === "DELIVERY_FREE" && ![15, 20, 30].includes(claimValidityDays))
       return res.status(400).json({ ok: false, error: "bad_claim_validity" });
-    const amount = benefitType === "DELIVERY_FREE" ? 0 : parseDecimal(req.body.amount);
+    const amount = benefitType === "FIXED_AMOUNT" ? parseDecimal(req.body.amount) : 0;
     const campaignName = String(req.body.campaignName || "").trim();
     const requestedCode = normalizeQrCouponCode(req.body.code || campaignName);
+    const namesShippingBenefit = [campaignName, requestedCode].some(value => {
+      const normalized = value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      return /DELIVERYFREE|FREEDELIVERY|ENVIOGRATIS|ENVIOGRATUITO|FREESHIPPING/.test(normalized);
+    });
+    if (benefitType === "FIXED_AMOUNT" && (namesShippingBenefit || requestedCode.startsWith("VOL-DF"))) {
+      return res.status(400).json({ ok: false, error: "shipping_benefit_type_required" });
+    }
     const activeFrom = req.body.activeFrom ? new Date(req.body.activeFrom) : null;
     const expiresAt = req.body.expiresAt ? new Date(req.body.expiresAt) : null;
 
@@ -1641,10 +1648,11 @@ export default function couponsRoutes(prisma, { sendQrSms = sendCouponSms } = {}
             meta: {
               channelShiftQr: true,
               ...(benefitType === "DELIVERY_FREE" ? { qrBenefit: "DELIVERY_FREE", claimValidityDays } : {}),
+              ...(benefitType === "DELIVERY_FREE_DIRECT" ? { qrBenefit: "DELIVERY_FREE_DIRECT", deliveryFree: true } : {}),
               campaignName,
               targeting: {
                 storeIds: stores.map((store) => store.id),
-                zipCodes: benefitType === "DELIVERY_FREE" ? [] : zipCodes,
+                zipCodes: benefitType === "FIXED_AMOUNT" ? zipCodes : [],
               },
               targetStores: stores.map((store) => ({
                 id: store.id,

@@ -1,5 +1,18 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
+// Publish after backend and storefront support direct shipping-token creation.
+export const directDeliveryTokenCreationAnnouncementDraft = {
+  id: 'direct-delivery-token-creation-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Crea tokens de envío gratis directo',
+  message: 'En Tokens QR, elige Envío gratis · token directo (sin SMS) para un QR físico reutilizable que abre la tienda con el beneficio guardado.',
+  detail: 'Descuenta solo el envío compatible en delivery; en recogida no aplica descuento ni reduce el pedido mínimo. Debes elegir el tipo de token. Un descuento fijo en productos no puede llamarse Delivery Free o Envío gratis. La opción de cupón individual por SMS sigue disponible.',
+  translations: {
+    en: { title: 'Create direct free-delivery tokens', message: 'In QR Tokens, choose Free delivery · direct token (no SMS) for a reusable physical QR that opens the store with the benefit saved.', detail: 'It discounts only eligible delivery fees; pickup has no discount and the order minimum is unaffected. You must select a token type. A fixed product discount cannot be named Delivery Free or Envío gratis. Individual coupons by SMS remain available.' },
+    it: { title: 'Crea token diretti per la consegna gratuita', message: 'In Tokens QR, scegli Envío gratis · token directo (sin SMS) per un QR fisico riutilizzabile che apre il negozio con il beneficio salvato.', detail: 'Sconta solo le spese di consegna compatibili; al ritiro non applica sconti e non riduce l’ordine minimo. Devi scegliere il tipo di token. Uno sconto fisso sui prodotti non può chiamarsi Delivery Free o Envío gratis. Resta disponibile il buono individuale tramite SMS.' },
+    fr: { title: 'Créez des tokens directs de livraison gratuite', message: 'Dans Tokens QR, choisissez Envío gratis · token directo (sin SMS) pour un QR physique réutilisable ouvrant la boutique avec l’avantage enregistré.', detail: 'Il réduit uniquement les frais de livraison compatibles ; aucun rabais au retrait et aucun effet sur le minimum de commande. Choisissez obligatoirement le type de token. Une réduction fixe sur les produits ne peut pas porter le nom Delivery Free ou Envío gratis. Les bons individuels par SMS restent disponibles.' },
+    pt: { title: 'Crie tokens diretos de entrega grátis', message: 'Em Tokens QR, escolha Envío gratis · token directo (sin SMS) para um QR físico reutilizável que abre a loja com o benefício guardado.', detail: 'Desconta apenas os portes compatíveis; na recolha não aplica desconto nem reduz o pedido mínimo. Tem de escolher o tipo de token. Um desconto fixo em produtos não pode chamar-se Delivery Free ou Envío gratis. Os cupões individuais por SMS continuam disponíveis.' },
+  },
+};
 // Publish only after the storefront shipping-coupon fix is deployed and verified.
 export const deliveryCouponPickupAnnouncementDraft = {
   id: 'delivery-coupon-pickup-2026-12', revision: 1, category: 'improvement', severity: 'info',
