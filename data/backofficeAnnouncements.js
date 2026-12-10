@@ -1150,3 +1150,7 @@ backofficeAnnouncements.push({ ...deliveryCouponPickupAnnouncementDraft,
 // Storefront e871e55 and backend d30f9cc deployed successfully; production bundle verified.
 backofficeAnnouncements.push({ ...directDeliveryTokenCreationAnnouncementDraft,
   publishedAt: '2026-12-10T11:05:08.000Z', expiresAt: '2027-03-10T23:59:59.000Z' });
+
+// Storefront d028250 and backend 216abe1 verified in production, including the closed-store return to cart.
+backofficeAnnouncements.push({ ...closedStoreDeliveryAnnouncementDraft,
+  publishedAt: '2026-12-10T11:49:30.000Z', expiresAt: '2027-03-10T23:59:59.000Z' });
