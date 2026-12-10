@@ -1,6 +1,19 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
 // Publish after backend and storefront support direct shipping-token creation.
+// Publish after the storefront and delivery resolver are available together.
+export const closedStoreDeliveryAnnouncementDraft = {
+  id: 'closed-store-delivery-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Los pedidos conservan la tienda elegida',
+  message: 'Cambiar a delivery conserva la tienda del carrito. Si su recepción online está cerrada, se bloquea el pedido y no se envía a otra tienda.',
+  detail: 'Fuera de horario o con el servicio inmediato en pausa, se puede programar en las franjas disponibles. Cerrar la recepción online bloquea también los pedidos programados. Una dirección sin cobertura confirmada ya no se asigna automáticamente a la primera tienda: el cliente debe seleccionar una dirección sugerida con calle y número.',
+  translations: {
+    en: { title: 'Orders keep the selected store', message: 'Switching to delivery keeps the cart’s store. If online reception is closed, ordering is blocked and the order is not sent to another store.', detail: 'Outside opening hours or while immediate service is paused, customers can schedule an available slot. Closing online reception also blocks scheduled orders. An address without confirmed coverage is no longer assigned automatically to the first store: customers must select a suggested address with a street and number.' },
+    it: { title: 'Gli ordini mantengono il negozio scelto', message: 'Passare alla consegna mantiene il negozio del carrello. Se la ricezione online è chiusa, l’ordine viene bloccato senza inviarlo a un altro negozio.', detail: 'Fuori orario o con il servizio immediato in pausa, è possibile programmare nelle fasce disponibili. Chiudere la ricezione online blocca anche gli ordini programmati. Un indirizzo senza copertura confermata non viene più assegnato automaticamente al primo negozio: il cliente deve scegliere un indirizzo suggerito con via e numero.' },
+    fr: { title: 'Les commandes conservent le magasin choisi', message: 'Passer à la livraison conserve le magasin du panier. Si la réception en ligne est fermée, la commande est bloquée sans être transférée à un autre magasin.', detail: 'Hors horaires ou lorsque le service immédiat est en pause, les clients peuvent choisir un créneau disponible. Fermer la réception en ligne bloque aussi les commandes programmées. Une adresse sans couverture confirmée n’est plus attribuée automatiquement au premier magasin : le client doit sélectionner une adresse suggérée avec rue et numéro.' },
+    pt: { title: 'Os pedidos mantêm a loja escolhida', message: 'Mudar para entrega mantém a loja do carrinho. Se a receção online estiver fechada, o pedido fica bloqueado e não é enviado para outra loja.', detail: 'Fora do horário ou com o serviço imediato em pausa, é possível agendar nas faixas disponíveis. Fechar a receção online bloqueia também os pedidos agendados. Uma morada sem cobertura confirmada deixa de ser atribuída automaticamente à primeira loja: o cliente deve selecionar uma morada sugerida com rua e número.' },
+  },
+};
 export const directDeliveryTokenCreationAnnouncementDraft = {
   id: 'direct-delivery-token-creation-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Crea tokens de envío gratis directo',

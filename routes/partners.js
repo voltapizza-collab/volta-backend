@@ -106,9 +106,10 @@ const verifyPassword = (password, storedHash) => {
 const hashResetToken = (token) =>
   crypto.createHash("sha256").update(String(token)).digest("hex");
 
-export const selectDeliveryCoverageStores = (stores = []) => {
+export const selectDeliveryCoverageStores = (stores = [], { storeSlug } = {}) => {
   const activeStores = stores.filter(
-    (store) => store?.active !== false && store?.acceptingOrders !== false && store?.deliveryEnabled !== false
+    (store) => store?.active !== false && store?.acceptingOrders !== false && store?.deliveryEnabled !== false &&
+      (!storeSlug || store.slug === storeSlug)
   );
   return activeStores;
 };
@@ -218,9 +219,11 @@ async function getPartnerPolicyBySlug(slug) {
 }
 
 export function buildManualDeliveryResolution({ address, partner, stores, reason }) {
-  const fallbackStore = stores[0] || null;
   const radiusKm =
     partner.deliveryRadiusKm == null ? null : Number(partner.deliveryRadiusKm);
+  // An unverified address cannot select an arbitrary branch or bypass its delivery radius.
+  const fallbackStore = radiusKm == null && stores.length === 1 && partner.deliveryPricingMode !== "VARIABLE"
+    ? stores[0] : null;
   const withinRange = Boolean(fallbackStore);
 
   return {
@@ -240,7 +243,7 @@ export function buildManualDeliveryResolution({ address, partner, stores, reason
     geocodingStatus: "MANUAL_FALLBACK",
     geocodingReason: reason,
     coverageDistanceRequired: radiusKm == null ? null : "MANUAL_REVIEW",
-    coverageDistanceAvailable: radiusKm == null,
+    coverageDistanceAvailable: withinRange && radiusKm == null,
     nearestStore: fallbackStore
       ? {
           id: fallbackStore.id,
@@ -1113,18 +1116,10 @@ router.post("/:slug/delivery/resolve", async (req, res) => {
       },
       orderBy: { storeName: "asc" },
     });
-    const stores = selectDeliveryCoverageStores(rawStores);
-
-    if (!googleKey) {
-      return res.json(
-        buildManualDeliveryResolution({
-          address,
-          partner,
-          stores,
-          reason: "GOOGLE_GEOCODING_KEY not configured",
-        })
-      );
-    }
+    const storeSlug = String(req.body?.storeSlug || "").trim();
+    const stores = selectDeliveryCoverageStores(rawStores, { storeSlug });
+    if (!stores.length) return res.json({ withinRange: false, nearestStore: null, deliveryFee: null,
+      status: "store_unavailable", message: "La tienda no está disponible para delivery. No se cambiará a otra tienda." });
 
     const requestCoords = normalizeRequestCoords(req.body?.coords);
     const customerGeocode = requestCoords
@@ -1134,12 +1129,12 @@ router.post("/:slug/delivery/resolve", async (req, res) => {
           lng: requestCoords.lng,
           source: "PLACE_AUTOCOMPLETE",
         }
-      : await geocodeCustomerAddress(
+      : googleKey ? await geocodeCustomerAddress(
           address,
           partner,
           stores,
           googleKey
-        );
+        ) : null;
 
     if (!customerGeocode) {
       return res.json(
@@ -1147,7 +1142,7 @@ router.post("/:slug/delivery/resolve", async (req, res) => {
           address,
           partner,
           stores,
-          reason: "ADDRESS_NOT_FOUND",
+          reason: googleKey ? "ADDRESS_NOT_FOUND" : "GOOGLE_GEOCODING_KEY not configured",
         })
       );
     }
@@ -1181,7 +1176,7 @@ router.post("/:slug/delivery/resolve", async (req, res) => {
           .filter(Boolean)
           .join(", ");
 
-        if (!storeAddress) return store;
+        if (!storeAddress || !googleKey) return store;
 
         const storeGeocode = await geocodeAddress(
           storeAddress,
@@ -1243,11 +1238,11 @@ router.post("/:slug/delivery/resolve", async (req, res) => {
       }))
       .sort((a, b) => a.distanciaKm - b.distanciaKm);
 
-    const drivingDistances = await computeDrivingDistances(
+    const drivingDistances = googleKey ? await computeDrivingDistances(
       { lat, lng },
       eligibleStores,
       googleKey
-    );
+    ) : null;
 
     const hasDrivingDistances = Boolean(drivingDistances?.length);
     const distanceRows = (hasDrivingDistances ? drivingDistances : fallbackDistances)
@@ -1318,7 +1313,8 @@ router.post("/:slug/delivery/resolve", async (req, res) => {
             orderBy: { storeName: "asc" },
           })
         : [];
-      const stores = selectDeliveryCoverageStores(rawStores);
+      const storeSlug = String(req.body?.storeSlug || "").trim();
+      const stores = selectDeliveryCoverageStores(rawStores, { storeSlug });
 
       if (partner && address) {
         return res.json(
