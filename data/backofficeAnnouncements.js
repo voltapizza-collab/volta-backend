@@ -1167,7 +1167,7 @@ export const storefrontCheckoutContextAnnouncementDraft = {
     pt: { title: 'Carrinho por loja e pagamento confirmado', message: 'Ao mudar de restaurante ou loja, é recuperado o respetivo carrinho. O pagamento só é apresentado como concluído após verificação com a Stripe e com o pedido correspondente.', detail: 'Se o regresso do pagamento estiver incompleto ou não puder ser confirmado, o carrinho é mantido. Quem já pagou deve consultar o link de acompanhamento antes de pagar novamente. Não é necessário voltar a configurar marcas, preços ou horários.' },
   },
 };
-// Draft: activate only after the storefront navigation release is verified in production.
+// Published after verifying the coordinated storefront navigation release.
 export const storefrontNavigationAnnouncementDraft = {
   id: 'storefront-navigation-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Más claridad al pedir online',
@@ -1182,3 +1182,5 @@ export const storefrontNavigationAnnouncementDraft = {
 };
 backofficeAnnouncements.push({ ...storefrontCheckoutContextAnnouncementDraft,
   publishedAt: '2026-12-11T09:36:38.000Z', expiresAt: '2027-03-11T23:59:59.000Z' });
+backofficeAnnouncements.push({ ...storefrontNavigationAnnouncementDraft,
+  publishedAt: '2026-12-11T10:21:14.000Z', expiresAt: '2027-03-11T23:59:59.000Z' });

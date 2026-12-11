@@ -1,5 +1,6 @@
 import test from "node:test";
 import { storefrontCheckoutContextAnnouncementDraft } from '../data/backofficeAnnouncements.js';
+import { storefrontNavigationAnnouncementDraft } from '../data/backofficeAnnouncements.js';
 import assert from "node:assert/strict";
 import { ingredientRemovalAnnouncement } from "../data/backofficeAnnouncements.js";
 import { ingredientRestaurantTaxonomyAnnouncementDraft } from '../data/backofficeAnnouncements.js';
@@ -11,6 +12,15 @@ import { buildSmsBalanceNotification, buildBackofficeNotifications, validateAnno
 import backofficeNotificationsRoutes from "../routes/backofficeNotifications.js";
 
 const partner = { id: 7, smsCredits: 10, smsLowBalanceThreshold: 50 };
+test('storefront navigation announcement is published with all translations after production verification', () => {
+  const draft = storefrontNavigationAnnouncementDraft;
+  const published = backofficeAnnouncements.find(row => row.id === draft.id);
+  assert.ok(published);
+  assert.ok(validateAnnouncement(published));
+  for (const locale of ['en', 'it', 'fr', 'pt']) {
+    for (const field of ['title', 'message', 'detail']) assert.ok(draft.translations[locale][field]);
+  }
+});
 test('checkout context announcement is published with all translations after the coordinated release', () => {
   const draft = storefrontCheckoutContextAnnouncementDraft;
   const published = backofficeAnnouncements.find(row => row.id === draft.id);

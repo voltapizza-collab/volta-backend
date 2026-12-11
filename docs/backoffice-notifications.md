@@ -1,3 +1,11 @@
+# Navegabilidad del storefront — publicada el 11 de diciembre de 2026
+
+Se activa `storefrontNavigationAnnouncementDraft` en ES/EN/IT/FR/PT tras publicar primero backend `f64011c` (Railway `67721a2e-56eb-4c6c-9450-d98ef56c1fc4`, SUCCESS) y después storefront `2dcfa68` (Railway `23724cb5-2741-4b34-bc8f-492198c01198`, SUCCESS). La nota explica disponibilidad temprana, destino y hora visibles y «Ver pedido» con cantidad y total fijos.
+
+Producción sirve `main.113a7906.js`. Verificado en navegador: Plaza Diario fuera de horario ofrece programación a las 14:30 Europe/Madrid; vigoCity muestra recepción cerrada. La carta conserva destino y hora elegida, «Ver pedido» abre el carrito de Anchoas Lovers de 10,99 EUR, y cambiar modalidad y volver conserva producto y total. Comprobados móvil de 320 px y vista de escritorio. No se crearon pedidos ni se hicieron pagos.
+
+Comparación antes/después de la configuración pública de MyCrushPizza: sin cambios en marca, moneda, botones, políticas de pago/reparto/mínimo ni configuración y horarios de sus dos sucursales. No hay migraciones ni campos nuevos. La prueba en producción abarca estas sucursales; el aislamiento entre marcas y monedas distintas se validó con fixtures locales. Continúa pendiente la normalización de etiquetas EUR antiguas fuera del nuevo botón.
+
 # Optimización POS — 28 de octubre de 2026
 
 Se activa `posPerformanceAnnouncementDraft` en ES/EN/IT/FR/PT tras verificar backend `f0114af` y storefront `6eaff22` en producción, aplicar `20261028160000_pos_effect_outbox` y publicar/asignar la APK 0.3.26/código 29 a los tres POS autorizados. Explica avisos de festivos con tres días de antelación, previsión meteorológica y mejoras de inventario/actualización. Requiere la nueva versión del POS y no cambia horarios ni cierres.
