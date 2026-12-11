@@ -1246,3 +1246,17 @@ export const storefrontMissingHoursAnnouncementDraft = {
 };
 backofficeAnnouncements.push({ ...storefrontMissingHoursAnnouncementDraft,
   publishedAt: '2026-12-11T12:16:29.000Z', expiresAt: '2027-03-11T23:59:59.000Z' });
+
+// Draft: activate only after CFG-01 is deployed and verified in the storefront.
+export const storefrontEntranceBrandingAnnouncementDraft = {
+  id: 'storefront-entrance-branding-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Tu marca desde la entrada',
+  message: 'La pantalla de entrada utiliza los colores y la tipografía de tu pizzería, además del nombre y el logo.',
+  detail: 'Se reutiliza la marca ya configurada para el negocio, sin copiar datos ni crear otra personalización. Si faltan valores, se usan los predeterminados existentes; el texto conserva un contraste legible.',
+  translations: {
+    en: { title: 'Your brand from the entrance', message: 'The entrance screen uses your pizzeria’s colours and font, alongside its name and logo.', detail: 'Your existing business branding is reused, without copying data or creating separate settings. Missing values use the existing defaults, and text keeps readable contrast.' },
+    it: { title: 'Il tuo marchio fin dall’ingresso', message: 'La schermata di ingresso usa i colori e il carattere della tua pizzeria, oltre al nome e al logo.', detail: 'Viene riutilizzato il marchio già configurato per l’attività, senza copiare dati né creare impostazioni separate. I valori mancanti usano le impostazioni predefinite esistenti e il testo mantiene un contrasto leggibile.' },
+    fr: { title: 'Votre marque dès l’entrée', message: 'L’écran d’entrée utilise les couleurs et la police de votre pizzeria, avec son nom et son logo.', detail: 'L’identité déjà configurée pour votre établissement est réutilisée, sans copier de données ni créer de réglages séparés. Les valeurs manquantes utilisent les paramètres par défaut existants et le texte reste lisible.' },
+    pt: { title: 'A sua marca desde a entrada', message: 'O ecrã de entrada utiliza as cores e o tipo de letra da sua pizzaria, além do nome e do logótipo.', detail: 'É reutilizada a marca já configurada para o negócio, sem copiar dados nem criar configurações separadas. Os valores em falta usam as predefinições existentes e o texto mantém um contraste legível.' },
+  },
+};

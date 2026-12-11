@@ -1,3 +1,9 @@
+# CFG-01 — preparada localmente el 11 de diciembre de 2026
+
+`storefrontEntranceBrandingAnnouncementDraft` está preparada en ES/EN/IT/FR/PT y permanece fuera del feed hasta publicar y verificar el storefront. Explica que la entrada usa los colores y la fuente ya configurados para la pizzería, además del nombre y logo, sin duplicar datos ni crear otra personalización.
+
+No requiere cambios funcionales de backend: la API ya devuelve los campos de marca. Se reutilizan el generador de tema, valores predeterminados, opciones de fuente y ajustes de contraste del frontend. 41 pruebas frontend, 12 del catálogo y compilación correctas; navegador local con marcas ficticias clara/oscura, fallback y errores. Sin cambios de datos ni despliegue. Detalles: `volta-storefront/docs/storefront-entrance-branding.md`.
+
 # ENT-03 — publicada el 11 de diciembre de 2026
 
 `storefrontMissingHoursAnnouncementDraft` se activa en ES/EN/IT/FR/PT después de publicar primero backend `df3b669` (Railway `93b7dd99-1985-4ab6-b2ba-19a9872b0d84`, SUCCESS) y después storefront `c4b11ca` (`fc0d0b3c-aa50-42be-a0e1-582f4338bb99`, SUCCESS). Explica que una tienda sin horarios válidos conserva la carta visible, pero no admite pedidos inmediatos ni programados; se resuelve guardando franjas en el editor «Horarios» existente. No crea configuración ni abre la recepción automáticamente.
