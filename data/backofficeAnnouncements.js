@@ -1199,7 +1199,7 @@ backofficeAnnouncements.push({ ...storefrontNavigationAnnouncementDraft,
   publishedAt: '2026-12-11T10:21:14.000Z', expiresAt: '2027-03-11T23:59:59.000Z' });
 backofficeAnnouncements.push({ ...storefrontCurrencyAnnouncementDraft,
   publishedAt: '2026-12-11T10:56:31.000Z', expiresAt: '2027-03-11T23:59:59.000Z' });
-// Draft: activate after deploying and verifying the product navigation update.
+// Published after verifying storefront 3bf9184 in production.
 export const storefrontProductNavigationAnnouncementDraft = {
   id: 'storefront-product-navigation-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Más claridad al elegir productos',
@@ -1212,3 +1212,5 @@ export const storefrontProductNavigationAnnouncementDraft = {
     pt: { title: 'Escolha de produtos mais clara', message: '«Voltar à ementa» fecha a seleção sem adicionar ao pedido. «Adicionar» mostra o valor e confirma qual produto foi adicionado ao carrinho.', detail: 'As escolhas em falta nas promoções e pizzas personalizadas também ficam mais claras. São reutilizados o catálogo, os extras, os preços e a moeda do seu negócio, sem novas configurações.' },
   },
 };
+backofficeAnnouncements.push({ ...storefrontProductNavigationAnnouncementDraft,
+  publishedAt: '2026-12-11T11:28:42.000Z', expiresAt: '2027-03-11T23:59:59.000Z' });

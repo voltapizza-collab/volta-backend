@@ -1,3 +1,9 @@
+# PRO-01 — publicada el 11 de diciembre de 2026
+
+Se activa `storefrontProductNavigationAnnouncementDraft` en ES/EN/IT/FR/PT después de publicar backend `62799e4` (Railway `b57539ce-e7fd-4b0c-89df-fd8d658144b0`, SUCCESS) y storefront `d454f74` (Railway `0033d841-4ad6-4043-852e-7ddf4cde88e3`, SUCCESS). La revisión de producción detectó que el aviso podía quedar fuera de pantalla al desplazar la carta: corregido en storefront `3bf9184` (Railway `d7c09faf-b15c-49c9-b713-f8afe4647133`, SUCCESS), con confirmación fija y visible a 320 px.
+
+Verificados «Volver al menú» sin modificar el carrito y «Añadir» con una incorporación y confirmación correctas en MyCrushPizza y Volta Pizza Demo. Comprobados también los retornos de mitades y armado personalizado, el bloqueo sin ingredientes/tamaño y el mensaje de categoría pendiente en promociones. Se retiraron únicamente los productos de prueba, conservando el carrito previo. Los 24 campos de configuración pública comparados, incluidas las tiendas y sus horarios, permanecen iguales en los 11 negocios. Sin nuevas configuraciones, migraciones, pedidos ni cobros. Ambas marcas usan EUR; monedas distintas cubiertas localmente. Producción sirve `main.c610eabf.js` y `main.e7602e15.css`.
+
 # Moneda del storefront — publicada el 11 de diciembre de 2026
 
 Se activa `storefrontCurrencyAnnouncementDraft` en ES/EN/IT/FR/PT después de publicar backend `64eb4cd` (Railway `fc1b6427-905a-450a-b9e1-924c45c1d284`, SUCCESS) y luego storefront `833a35e` (Railway `006b8fa4-6b05-4466-9f0d-4807b79ef304`, SUCCESS). Producción sirve `main.8427e4c7.js`.
