@@ -1199,3 +1199,16 @@ backofficeAnnouncements.push({ ...storefrontNavigationAnnouncementDraft,
   publishedAt: '2026-12-11T10:21:14.000Z', expiresAt: '2027-03-11T23:59:59.000Z' });
 backofficeAnnouncements.push({ ...storefrontCurrencyAnnouncementDraft,
   publishedAt: '2026-12-11T10:56:31.000Z', expiresAt: '2027-03-11T23:59:59.000Z' });
+// Draft: activate after deploying and verifying the product navigation update.
+export const storefrontProductNavigationAnnouncementDraft = {
+  id: 'storefront-product-navigation-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Más claridad al elegir productos',
+  message: '«Volver al menú» cierra la selección sin añadir al pedido. «Añadir» muestra el importe y confirma qué producto se ha incorporado al carrito.',
+  detail: 'También se aclaran las selecciones pendientes en promociones y pizzas personalizadas. Se reutilizan el catálogo, los extras, los precios y la moneda de tu negocio; no necesitas configurar nada de nuevo.',
+  translations: {
+    en: { title: 'Clearer product selection', message: '“Back to menu” closes the selection without adding to the order. “Add” shows the amount and confirms which product was added to the cart.', detail: 'Missing selections in promotions and custom pizzas are also clearer. Your existing catalog, extras, prices and currency are reused; no new setup is needed.' },
+    it: { title: 'Scelta dei prodotti più chiara', message: '«Torna al menu» chiude la selezione senza aggiungere all’ordine. «Aggiungi» mostra l’importo e conferma quale prodotto è stato inserito nel carrello.', detail: 'Sono più chiare anche le scelte mancanti nelle promozioni e nelle pizze personalizzate. Si riutilizzano catalogo, extra, prezzi e valuta della tua attività, senza nuove configurazioni.' },
+    fr: { title: 'Un choix de produits plus clair', message: '«Retour à la carte» ferme la sélection sans ajouter à la commande. «Ajouter» affiche le montant et confirme quel produit a été ajouté au panier.', detail: 'Les choix manquants dans les promotions et les pizzas personnalisées sont également plus clairs. Le catalogue, les suppléments, les prix et la devise de votre établissement sont réutilisés, sans nouvelle configuration.' },
+    pt: { title: 'Escolha de produtos mais clara', message: '«Voltar à ementa» fecha a seleção sem adicionar ao pedido. «Adicionar» mostra o valor e confirma qual produto foi adicionado ao carrinho.', detail: 'As escolhas em falta nas promoções e pizzas personalizadas também ficam mais claras. São reutilizados o catálogo, os extras, os preços e a moeda do seu negócio, sem novas configurações.' },
+  },
+};
