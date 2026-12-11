@@ -1231,7 +1231,7 @@ export const storefrontPaymentIdentityAnnouncementDraft = {
 backofficeAnnouncements.push({ ...storefrontPaymentIdentityAnnouncementDraft,
   publishedAt: '2026-12-11T11:45:32.000Z', expiresAt: '2027-03-11T23:59:59.000Z' });
 
-// Draft: publish after verifying ENT-03 and reviewing stores without configured hours.
+// Published after verifying ENT-03 in production, including the stores without hours.
 export const storefrontMissingHoursAnnouncementDraft = {
   id:'storefront-missing-hours-2026-12', revision:1, category:'improvement', severity:'info',
   title:'Horarios confirmados antes de recibir pedidos',
@@ -1244,3 +1244,5 @@ export const storefrontMissingHoursAnnouncementDraft = {
     pt:{title:'Horários confirmados antes de receber pedidos',message:'Se uma loja não tiver períodos válidos, a ementa continua visível, mas não aceita pedidos imediatos ou agendados. Deixam de ser apresentados horários de recurso.',detail:'Guarde os horários reais da loja em Horários no backoffice. A configuração existente é reutilizada, respeitando encerramentos e pausas, sem criar outros horários.'},
   },
 };
+backofficeAnnouncements.push({ ...storefrontMissingHoursAnnouncementDraft,
+  publishedAt: '2026-12-11T12:16:29.000Z', expiresAt: '2027-03-11T23:59:59.000Z' });

@@ -1,8 +1,10 @@
-# ENT-03 — preparada localmente el 11 de diciembre de 2026
+# ENT-03 — publicada el 11 de diciembre de 2026
 
-`storefrontMissingHoursAnnouncementDraft` está preparada en ES/EN/IT/FR/PT y permanece fuera del feed. Explica que una tienda sin horarios válidos conserva la carta visible, pero no admite pedidos inmediatos ni programados; se resuelve guardando franjas en el editor «Horarios» existente. No crea configuración ni abre la recepción automáticamente.
+`storefrontMissingHoursAnnouncementDraft` se activa en ES/EN/IT/FR/PT después de publicar primero backend `df3b669` (Railway `93b7dd99-1985-4ab6-b2ba-19a9872b0d84`, SUCCESS) y después storefront `c4b11ca` (`fc0d0b3c-aa50-42be-a0e1-582f4338bb99`, SUCCESS). Explica que una tienda sin horarios válidos conserva la carta visible, pero no admite pedidos inmediatos ni programados; se resuelve guardando franjas en el editor «Horarios» existente. No crea configuración ni abre la recepción automáticamente.
 
-La política fue aprobada por el usuario. 66 pruebas backend y 29 frontend aprobadas; compilación y navegador local correctos. Inventario de solo lectura: 6 de 12 sucursales no tienen horarios válidos; solo Demo Central está activa con recepción habilitada entre ellas y quedará bloqueada al publicar. No se han modificado datos ni desplegado ENT-03. Publicar backend y luego storefront cuando se solicite; activar la nota únicamente tras verificar la función en producción. Detalles: `volta-storefront/docs/storefront-missing-hours.md`.
+La política fue aprobada por el usuario. 66 pruebas backend y 29 frontend aprobadas; compilación y navegador local correctos. API de las 12 sucursales comprobada: las seis sin horarios no admiten pedidos ni ofrecen franjas; cierres manuales e inactividad conservados. Demo Central devuelve `hours_missing`; cuatro solicitudes no comprables (tarjeta/efectivo, inmediatas/con fecha antigua) devuelven 409 antes de crear pedidos. Configuración pública de 11 negocios y horarios/estados de 12 sucursales comparados sin cambios.
+
+En navegador de producción, tras autorización expresa para aceptar términos, Demo permite consultar la carta y conservar un producto de 13,89 EUR, pero bloquea pago y programación. Revisado a 320 px y retirado el único producto de prueba. MyCrushPizza conserva Anchoas Lovers, 10,99 EUR, recogida en Plaza Diario y programación a las 14:30; franjas válidas y pago habilitado sin pulsarlo. No solicitó aceptar términos de nuevo. Sin pedidos ni cobros. Producción sirve `main.3912462c.js` y `main.28e5b2ef.css`. Detalles: `volta-storefront/docs/storefront-missing-hours.md`.
 
 # PAG-02 — publicada el 11 de diciembre de 2026
 
