@@ -1167,5 +1167,18 @@ export const storefrontCheckoutContextAnnouncementDraft = {
     pt: { title: 'Carrinho por loja e pagamento confirmado', message: 'Ao mudar de restaurante ou loja, é recuperado o respetivo carrinho. O pagamento só é apresentado como concluído após verificação com a Stripe e com o pedido correspondente.', detail: 'Se o regresso do pagamento estiver incompleto ou não puder ser confirmado, o carrinho é mantido. Quem já pagou deve consultar o link de acompanhamento antes de pagar novamente. Não é necessário voltar a configurar marcas, preços ou horários.' },
   },
 };
+// Draft: activate only after the storefront navigation release is verified in production.
+export const storefrontNavigationAnnouncementDraft = {
+  id: 'storefront-navigation-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Más claridad al pedir online',
+  message: 'El cliente ve la disponibilidad antes de empezar, mantiene a la vista dónde recibirá el pedido y puede abrir su carrito con «Ver pedido», con cantidad y total visibles.',
+  detail: 'Se reutilizan los horarios, pausas, marca, moneda y modalidades que ya has configurado. No necesitas configurar otra vez cada tienda. La disponibilidad se comprueba de nuevo antes del pago.',
+  translations: {
+    en: { title: 'Clearer online ordering', message: 'Customers see availability before starting, keep their order destination in view and open their cart with “View order”, with quantity and total visible.', detail: 'Your existing opening hours, pauses, brand, currency and fulfilment methods are reused. You do not need to configure each store again. Availability is checked again before payment.' },
+    it: { title: 'Ordini online più chiari', message: 'Il cliente vede la disponibilità prima di iniziare, mantiene visibile la destinazione e apre il carrello con “Vedi ordine”, con quantità e totale sempre visibili.', detail: 'Vengono riutilizzati orari, pause, marchio, valuta e modalità già configurati. Non occorre riconfigurare ogni negozio. La disponibilità viene verificata di nuovo prima del pagamento.' },
+    fr: { title: 'Des commandes en ligne plus claires', message: 'Le client voit la disponibilité avant de commencer, garde la destination visible et ouvre son panier avec « Voir la commande », avec la quantité et le total affichés.', detail: 'Les horaires, pauses, marque, devise et modes de remise déjà configurés sont réutilisés. Inutile de reconfigurer chaque boutique. La disponibilité est revérifiée avant le paiement.' },
+    pt: { title: 'Pedidos online mais claros', message: 'O cliente vê a disponibilidade antes de começar, mantém o destino visível e abre o carrinho com «Ver pedido», com quantidade e total visíveis.', detail: 'São reutilizados os horários, pausas, marca, moeda e modalidades já configurados. Não precisa de configurar novamente cada loja. A disponibilidade é verificada novamente antes do pagamento.' },
+  },
+};
 backofficeAnnouncements.push({ ...storefrontCheckoutContextAnnouncementDraft,
   publishedAt: '2026-12-11T09:36:38.000Z', expiresAt: '2027-03-11T23:59:59.000Z' });
