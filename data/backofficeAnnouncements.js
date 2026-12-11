@@ -1214,3 +1214,17 @@ export const storefrontProductNavigationAnnouncementDraft = {
 };
 backofficeAnnouncements.push({ ...storefrontProductNavigationAnnouncementDraft,
   publishedAt: '2026-12-11T11:28:42.000Z', expiresAt: '2027-03-11T23:59:59.000Z' });
+
+// Draft: publish only after deploying and verifying PAG-02 in backend and storefront.
+export const storefrontPaymentIdentityAnnouncementDraft = {
+  id: 'storefront-payment-identity-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Tu pizzería también en el pago',
+  message: 'El cliente reconoce el nombre de tu negocio al revisar el pedido y pagar online. Se aclara que Volta gestiona el cobro y después liquida al restaurante.',
+  detail: 'Se reutiliza el nombre que ya has configurado. No necesitas duplicar datos ni conectar otra cuenta de pago. Los términos identifican a la plataforma con los mismos datos del contrato de adhesión.',
+  translations: {
+    en: { title: 'Your pizzeria at payment too', message: 'Customers see your business name when reviewing their order and paying online. The checkout explains that Volta collects payment and then settles with the restaurant.', detail: 'Your existing business name is reused. You do not need duplicate settings or another payment account. The terms identify the platform using the same details as the commercial agreement.' },
+    it: { title: 'La tua pizzeria anche nel pagamento', message: 'Il cliente riconosce il nome della tua attività nel riepilogo e nel pagamento online. Si chiarisce che Volta incassa e poi liquida al ristorante.', detail: 'Viene riutilizzato il nome già configurato, senza duplicare dati né collegare un altro conto. Le condizioni identificano la piattaforma con gli stessi dati del contratto di adesione.' },
+    fr: { title: 'Votre pizzeria aussi lors du paiement', message: 'Le client retrouve le nom de votre établissement dans le récapitulatif et le paiement en ligne. Il est précisé que Volta encaisse puis reverse au restaurant.', detail: 'Le nom déjà configuré est réutilisé, sans données en double ni autre compte de paiement. Les conditions identifient la plateforme avec les mêmes informations que le contrat d’adhésion.' },
+    pt: { title: 'A sua pizzaria também no pagamento', message: 'O cliente reconhece o nome do seu negócio ao rever o pedido e pagar online. Fica claro que a Volta recebe o pagamento e depois liquida ao restaurante.', detail: 'É reutilizado o nome já configurado, sem duplicar dados nem ligar outra conta de pagamento. Os termos identificam a plataforma com os mesmos dados do contrato de adesão.' },
+  },
+};

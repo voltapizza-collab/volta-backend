@@ -1,6 +1,7 @@
 import { snapshotPackages, applyFoodConfiguration, parsePackageIds } from '../services/foodPackages.js';
 import { safeActivation, ensureBackofficeCredentialColumns } from '../services/backofficeInvitation.js';
 import crypto from "crypto";
+import { PLATFORM_LEGAL_IDENTITY } from '../services/platformIdentity.js';
 import axios from "axios";
 import express from "express";
 import multer from "multer";
@@ -508,7 +509,7 @@ const buildSignedContractSnapshot = (request, signature, activation = null) => {
     "",
     "REUNIDOS",
     "",
-    'De una parte, VOLTA PIZZA, S.L.U., con NIF B88818414 y domicilio social en CALLE IRMANS VILLAR, NUM 1, PLANTA 1, PUERTA B, 32005 OURENSE (OURENSE), Espana, representada en este acto por Luigi Vincenzo Roppo Gonzalez, con NIE Z0329461Z, titular o gestora de la plataforma comercial, tecnologica y operativa destinada a la promocion, recepcion, gestion y seguimiento de pedidos de restauracion, en adelante, "Volta".',
+    `De una parte, ${PLATFORM_LEGAL_IDENTITY.legalName}, con NIF ${PLATFORM_LEGAL_IDENTITY.taxId} y domicilio social en ${PLATFORM_LEGAL_IDENTITY.address}, representada en este acto por Luigi Vincenzo Roppo Gonzalez, con NIE Z0329461Z, titular o gestora de la plataforma comercial, tecnologica y operativa destinada a la promocion, recepcion, gestion y seguimiento de pedidos de restauracion, en adelante, "Volta".`,
     "",
     `De otra parte, ${contract.legalName}, ${contract.partnerType}, con CIF/NIF/NIE ${contract.taxId}, domicilio o local operativo en ${contract.address}, telefono ${contract.businessPhone} y correo electronico ${contract.businessEmail}, representada por ${contract.legalRepresentative}, en calidad de ${contract.representativeRole}, en adelante, el "Comerciante".`,
     "",

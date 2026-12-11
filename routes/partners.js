@@ -1,4 +1,5 @@
 import storefrontModeRoutes from './storefrontMode.js';
+import { getPaymentCollector } from '../services/platformIdentity.js';
 import { issueWebSession, createAuthLimiter, backofficeCredential } from '../services/webSessions.js';
 import { COVERAGE_ROUTE_ESTIMATE_FACTOR, getGoogleGeocodingKey, geocodeAddress, geocodeCustomerAddress, computeDrivingDistances, haversineKm, isPreciseCustomerGeocode } from "../services/deliveryGeography.js";
 export { isPreciseCustomerGeocode } from "../services/deliveryGeography.js";
@@ -1363,6 +1364,7 @@ router.get("/:slug", async (req, res) => {
     res.json({
       ...partner,
       stores: stores.map(sanitizeSummaryStore),
+      paymentCollector: getPaymentCollector(),
     });
   } catch (e) {
     console.error("GET PARTNER BY SLUG ERROR:", e);

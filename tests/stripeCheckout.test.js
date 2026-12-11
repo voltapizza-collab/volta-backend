@@ -6,7 +6,7 @@ import {
   canStoreFulfillDeliveryMethod,
   computeCheckoutDeliveryFee,
 } from "../routes/checkout.js";
-import { createOrderCheckoutSession } from "../services/stripe.js";
+import { createOrderCheckoutSession, createSmsCreditsCheckoutSession } from "../services/stripe.js";
 
 test("checkout delivery fee uses fixed courier pricing", () => {
   assert.equal(
@@ -102,7 +102,7 @@ test(`order checkout sends only ${paymentMethod} in ${currency}, hides Link and 
           delivery: { method: "COURIER" },
         },
       },
-      partner: { id: 3 },
+      partner: { id: 3, name: "Pizzería del Centro" },
       store: { id: 4, storeName: "Volta Centro" },
       amountCents: 1490,
       currency,
@@ -117,6 +117,8 @@ test(`order checkout sends only ${paymentMethod} in ${currency}, hides Link and 
     assert.equal(Number(body.get("expires_at")), Date.parse("2026-09-09T12:35:00Z") / 1000);
 
     assert.equal(body.get("payment_method_types[0]"), paymentMethod);
+    assert.equal(body.get("branding_settings[display_name]"), "Pizzería del Centro");
+    assert.equal(body.get("line_items[0][price_data][product_data][name]"), "Pedido Pizzería del Centro - VLT-77");
     assert.equal(body.get("line_items[0][price_data][currency]"), currency.toLowerCase());
     assert.equal(body.get("line_items[0][price_data][unit_amount]"), "1490");
     assert.equal(body.has("payment_method_types[1]"), false);
@@ -174,6 +176,53 @@ test("availability advertises configured methods and checkout rejects unavailabl
       await assert.rejects(createOrderCheckoutSession({ paymentMethod }), /payment_method_not_available/);
     }
   }
+});
+
+test("order identity follows each partner and current name without changing settlement or platform purchases", async (t) => {
+  const previousSecret = process.env.STRIPE_SECRET_KEY;
+  const previousFetch = globalThis.fetch;
+  const requests = [];
+  process.env.STRIPE_SECRET_KEY = "sk_test_unit";
+  t.after(() => {
+    globalThis.fetch = previousFetch;
+    if (previousSecret == null) delete process.env.STRIPE_SECRET_KEY;
+    else process.env.STRIPE_SECRET_KEY = previousSecret;
+  });
+  globalThis.fetch = async (url, options) => {
+    requests.push({ headers: options.headers, body: new URLSearchParams(options.body) });
+    return { ok: true, text: async () => JSON.stringify({ id: "cs_test_identity", url: "https://checkout.stripe.test/session" }) };
+  };
+  const cases = [
+    [{ id: 1, name: "  Pizzería A  " }, "EUR", "Pizzería A"],
+    [{ id: 2, name: "Pizzería B & Hijos" }, "USD", "Pizzería B & Hijos"],
+    [{ id: 1, name: "Nuevo nombre A" }, "GBP", "Nuevo nombre A"],
+    [{ id: 3, name: " " }, "EUR", "Centro"],
+  ];
+  for (const [partner, currency, expected] of cases) {
+    await createOrderCheckoutSession({
+      partner, store: { id: 10 + partner.id, storeName: "Centro" },
+      sale: { id: 80 + requests.length, code: "WEB-" + "A".repeat(32), customerData: { partnerName: "Forged brand" } },
+      amountCents: 1590, currency, successUrl: "https://example.test/success", cancelUrl: "https://example.test/cancel",
+    });
+    const { headers, body } = requests.at(-1);
+    assert.equal(body.get("branding_settings[display_name]"), expected);
+    assert.equal(body.get("custom_text[submit][message]"), `Cobro gestionado por ${process.env.STRIPE_CHECKOUT_DISPLAY_NAME?.trim() || "Volta Pizza"}.`);
+    assert.equal(body.get("line_items[0][price_data][product_data][name]"), `Pedido ${expected} - WEB-${79 + requests.length}`);
+    assert.equal(body.get("line_items[0][price_data][currency]"), currency.toLowerCase());
+    assert.equal(body.get("line_items[0][price_data][unit_amount]"), "1590");
+    assert.equal(body.get("metadata[partnerId]"), String(partner.id));
+    assert.equal(body.get("metadata[storeId]"), String(10 + partner.id));
+    assert.equal(headers["Stripe-Account"], undefined);
+    assert.equal(body.has("payment_intent_data[on_behalf_of]"), false);
+    assert.equal(body.has("payment_intent_data[transfer_data][destination]"), false);
+    assert.equal(body.has("payment_intent_data[statement_descriptor]"), false);
+  }
+  await createSmsCreditsCheckoutSession({ partner: { id: 2, name: "Pizzería B & Hijos" }, amountCents: 500, credits: 100,
+    successUrl: "https://example.test/success", cancelUrl: "https://example.test/cancel" });
+  const sms = requests.at(-1).body;
+  const platformName = process.env.STRIPE_CHECKOUT_DISPLAY_NAME?.trim() || "Volta Pizza";
+  assert.equal(sms.get("branding_settings[display_name]"), platformName);
+  assert.equal(sms.get("line_items[0][price_data][product_data][name]"), `Paquete ${platformName} SMS - 100 SMS cortos`);
 });
 
 test("scheduled checkout shows the date in Stripe and lets Stripe collect missing email", async () => {

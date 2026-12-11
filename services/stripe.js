@@ -1,8 +1,9 @@
 import { getOrderDisplayCode } from "./orderDisplayCode.js";
 import crypto from "crypto";
+import { getPaymentCollector } from "./platformIdentity.js";
 
 const STRIPE_API_BASE = "https://api.stripe.com/v1";
-const CHECKOUT_DISPLAY_NAME = process.env.STRIPE_CHECKOUT_DISPLAY_NAME?.trim() || "Volta Pizza";
+const CHECKOUT_DISPLAY_NAME = getPaymentCollector().displayName;
 
 const getStripeSecretKey = () => process.env.STRIPE_SECRET_KEY?.trim();
 const getStripeWebhookSecret = () => process.env.STRIPE_WEBHOOK_SECRET?.trim();
@@ -164,10 +165,14 @@ export const createOrderCheckoutSession = async ({
   const saleId = String(sale.id);
   const orderCode = String(sale.code);
   const cleanCurrency = String(currency || "eur").trim().toLowerCase();
+  // Commercial identity comes from the partner loaded by checkout, never the client.
+  // This does not change the Stripe account, settlement merchant or bank descriptor.
+  const checkoutName = String(partner.name || "").trim() || String(store.storeName || "").trim() || "Restaurante";
   const customerData = sale.customerData && typeof sale.customerData === "object" ? sale.customerData : {};
 
   appendParam(params, "mode", "payment");
-  appendParam(params, "branding_settings[display_name]", CHECKOUT_DISPLAY_NAME);
+  appendParam(params, "branding_settings[display_name]", checkoutName);
+  appendParam(params, "custom_text[submit][message]", `Cobro gestionado por ${getPaymentCollector().displayName}.`);
   appendParam(params, "payment_method_types[0]", paymentMethod);
   appendParam(params, "wallet_options[link][display]", "never");
   if (paymentMethod === "klarna") {
@@ -184,7 +189,7 @@ export const createOrderCheckoutSession = async ({
   appendParam(params, "line_items[0][quantity]", 1);
   appendParam(params, "line_items[0][price_data][currency]", cleanCurrency);
   appendParam(params, "line_items[0][price_data][unit_amount]", amountCents);
-  appendParam(params, "line_items[0][price_data][product_data][name]", `Pedido ${CHECKOUT_DISPLAY_NAME} - ${getOrderDisplayCode(sale)}`);
+  appendParam(params, "line_items[0][price_data][product_data][name]", `Pedido ${checkoutName} - ${getOrderDisplayCode(sale)}`);
   appendParam(params, "line_items[0][price_data][product_data][description]", customerData.scheduledFor
     ? `${store.storeName} - Pedido programado: ${new Intl.DateTimeFormat("es-ES", {
         timeZone: process.env.TIMEZONE || "Europe/Madrid", dateStyle: "medium", timeStyle: "short",

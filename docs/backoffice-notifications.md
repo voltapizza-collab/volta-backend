@@ -1,3 +1,9 @@
+# PAG-02 — borrador local del 11 de diciembre de 2026
+
+`storefrontPaymentIdentityAnnouncementDraft` incluye ES/EN/IT/FR/PT y permanece fuera del feed. El usuario confirma que Volta cobra y después liquida al restaurante. Las nuevas sesiones usan `Partner.name` para el pedido y explican el cobro centralizado; no se cambian cuenta, destinatario, importe, moneda ni descriptor bancario. El storefront recibe la identidad común de Volta mediante la respuesta pública del partner, reutilizando los datos del contrato de adhesión en `services/platformIdentity.js`. Sustituye la identificación fija de MyCrushPizza en los términos y actualiza su versión de aceptación.
+
+62 pruebas backend y 57 frontend aprobadas; navegador local A/EUR y B/USD, efectivo y móvil. Sin sesiones Stripe reales ni publicación. Coordinar backend primero y storefront después, comprobar la pantalla alojada de Stripe en modo de prueba y activar el aviso solo tras verificar. Alcance: `volta-storefront/docs/storefront-payment-identity.md`.
+
 # PRO-01 — publicada el 11 de diciembre de 2026
 
 Se activa `storefrontProductNavigationAnnouncementDraft` en ES/EN/IT/FR/PT después de publicar backend `62799e4` (Railway `b57539ce-e7fd-4b0c-89df-fd8d658144b0`, SUCCESS) y storefront `d454f74` (Railway `0033d841-4ad6-4043-852e-7ddf4cde88e3`, SUCCESS). La revisión de producción detectó que el aviso podía quedar fuera de pantalla al desplazar la carta: corregido en storefront `3bf9184` (Railway `d7c09faf-b15c-49c9-b713-f8afe4647133`, SUCCESS), con confirmación fija y visible a 320 px.
