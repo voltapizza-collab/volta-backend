@@ -1,8 +1,10 @@
-# CFG-01 — preparada localmente el 11 de diciembre de 2026
+# CFG-01 — publicada el 11 de diciembre de 2026
 
-`storefrontEntranceBrandingAnnouncementDraft` está preparada en ES/EN/IT/FR/PT y permanece fuera del feed hasta publicar y verificar el storefront. Explica que la entrada usa los colores y la fuente ya configurados para la pizzería, además del nombre y logo, sin duplicar datos ni crear otra personalización.
+`storefrontEntranceBrandingAnnouncementDraft` se activa en ES/EN/IT/FR/PT tras publicar primero backend `1503d9f` (Railway `47b15da6-1b8e-4b31-a092-612d17f285c7`, SUCCESS) y después storefront `49f2af6` (`4cc0683e-b210-4e8b-9314-e6c0820fc944`, SUCCESS). Explica que la entrada usa los colores y la fuente ya configurados para la pizzería, además del nombre y logo, sin duplicar datos ni crear otra personalización.
 
-No requiere cambios funcionales de backend: la API ya devuelve los campos de marca. Se reutilizan el generador de tema, valores predeterminados, opciones de fuente y ajustes de contraste del frontend. 41 pruebas frontend, 12 del catálogo y compilación correctas; navegador local con marcas ficticias clara/oscura, fallback y errores. Sin cambios de datos ni despliegue. Detalles: `volta-storefront/docs/storefront-entrance-branding.md`.
+No requiere cambios funcionales de backend: la API ya devuelve los campos de marca. Se reutilizan el generador de tema, valores predeterminados, opciones de fuente y ajustes de contraste del frontend. 41 pruebas frontend, 12 del catálogo y compilación correctas. Comprobadas las 11 entradas en navegador de producción: variables de marca, fondo y botón calculados y fuente coinciden con la configuración resuelta. MyCrushPizza usa primario `#3B008B`, superficie blanca y moderno. Nueve negocios sin personalización usan los valores existentes por defecto. Volta Pizza Demo conserva `Inter`, valor histórico no admitido por las opciones actuales: se aplica el mismo fallback moderno que en su carta. Georgia/Trebuchet se verificaron localmente; no se cambiaron fuentes para probarlas en producción.
+
+Comparación de 24 campos de configuración pública en los 11 negocios, incluidas tiendas y horarios: sin cambios. Revisadas entradas a 320 px sin desbordamiento horizontal y capturas de dos paletas reales. Producción sirve `main.1fcf9868.js` y `main.a514e614.css`. Sin pedidos, pagos, migraciones o datos duplicados. Detalles: `volta-storefront/docs/storefront-entrance-branding.md`.
 
 # ENT-03 — publicada el 11 de diciembre de 2026
 

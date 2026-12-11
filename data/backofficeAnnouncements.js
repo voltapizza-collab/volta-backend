@@ -1247,7 +1247,7 @@ export const storefrontMissingHoursAnnouncementDraft = {
 backofficeAnnouncements.push({ ...storefrontMissingHoursAnnouncementDraft,
   publishedAt: '2026-12-11T12:16:29.000Z', expiresAt: '2027-03-11T23:59:59.000Z' });
 
-// Draft: activate only after CFG-01 is deployed and verified in the storefront.
+// Published after verifying CFG-01 against the branding of all 11 businesses.
 export const storefrontEntranceBrandingAnnouncementDraft = {
   id: 'storefront-entrance-branding-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Tu marca desde la entrada',
@@ -1260,3 +1260,5 @@ export const storefrontEntranceBrandingAnnouncementDraft = {
     pt: { title: 'A sua marca desde a entrada', message: 'O ecrã de entrada utiliza as cores e o tipo de letra da sua pizzaria, além do nome e do logótipo.', detail: 'É reutilizada a marca já configurada para o negócio, sem copiar dados nem criar configurações separadas. Os valores em falta usam as predefinições existentes e o texto mantém um contraste legível.' },
   },
 };
+backofficeAnnouncements.push({ ...storefrontEntranceBrandingAnnouncementDraft,
+  publishedAt: '2026-12-11T12:53:04.000Z', expiresAt: '2027-03-11T23:59:59.000Z' });
