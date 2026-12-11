@@ -62,7 +62,7 @@ const sanitizeSummaryStore = (store) => {
   const { posPinHash, posPinEncrypted, ...safeStore } = store || {};
   return {
     ...safeStore,
-    orderStatus: buildOrderAvailability(store).status,
+    orderStatus: Array.isArray(store?.hours) ? buildOrderAvailability(store).status : undefined,
     pickupEnabled: store?.pickupEnabled !== false,
     deliveryEnabled: store?.deliveryEnabled !== false,
     posCredentialsConfigured: Boolean(posPinHash),

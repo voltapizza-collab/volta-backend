@@ -1,4 +1,4 @@
-import { buildOrderAvailability } from './orderAvailability.js';
+import { buildOrderAvailability, isValidStoreHoursRow } from './orderAvailability.js';
 import { loadStoreMenuProducts } from './storeMenuProducts.js';
 import { isStripeCheckoutConfigured } from './stripe.js';
 
@@ -25,9 +25,7 @@ export function openingBlockers(store, products, now = new Date(), cardConfigure
   if (!store.partner?.active) blockers.push('partner_disabled');
   if (!hasStoreCoordinates(store)) blockers.push('coordinates');
   if (store.pickupEnabled === false && store.deliveryEnabled === false) blockers.push('delivery_method');
-  if (!store.hours?.some(row => Number.isInteger(row.dayOfWeek) && row.dayOfWeek >= 0 && row.dayOfWeek <= 6 &&
-      Number.isInteger(row.openTime) && row.openTime >= 0 && row.openTime < 1440 &&
-      Number.isInteger(row.closeTime) && row.closeTime >= 0 && row.closeTime <= 1440)) blockers.push('hours');
+  if (!store.hours?.some(isValidStoreHoursRow)) blockers.push('hours');
   const sellable = products.some(p => p.stocks?.[0]?.active === true &&
     (!p.launchAt || new Date(p.launchAt) <= now) && (!p.availableUntil || new Date(p.availableUntil) > now) &&
     p.selectSize?.some(size => Number.isFinite(Number(p.priceBySize?.[size])) && Number(p.priceBySize?.[size]) > 0) &&

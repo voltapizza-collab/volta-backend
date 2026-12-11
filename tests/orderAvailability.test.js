@@ -45,7 +45,7 @@ test("pause requires scheduling during service, preserves future slots and resum
 });
 
 test("pause rejects immediate cash and card checkout before payment or sale creation", async (t) => {
-  const paused = { ...store, operationsPaused: true, hours: [] };
+  const paused = { ...store, operationsPaused: true };
   const prisma = {
     $executeRawUnsafe: async () => {}, $queryRawUnsafe: async () => [{ id: 1 }],
     store: { findFirst: async () => paused, findUnique: async () => paused },
@@ -71,6 +71,61 @@ test("server rejects missing, past, malformed, off-grid, closed-day and beyond-h
     assert.throws(() => validateOrderSchedule(store, date, monday), /schedule_invalid/);
   }
   assert.doesNotThrow(() => validateOrderSchedule(store, "2026-09-07T12:30:00Z", monday));
+});
+
+test("missing or unusable StoreHours never means open or invents bookable slots", () => {
+  for (const hours of [undefined, [], [null], [{ dayOfWeek: 9, openTime: 840, closeTime: 1410 }],
+    [{ dayOfWeek: 1, openTime: -1, closeTime: 1410 }], [{ dayOfWeek: 1, openTime: '12:99', closeTime: '24:01' }]]) {
+    const empty = { ...store, hours };
+    const snapshot = JSON.stringify(empty);
+    const availability = buildOrderAvailability(empty, monday);
+    assert.equal(availability.status, 'hours_missing');
+    assert.equal(availability.hoursConfigured, false);
+    assert.equal(availability.acceptingOrders, false);
+    assert.equal(availability.serviceOpen, false);
+    assert.equal(availability.requiresSchedule, false);
+    assert.ok(availability.days.every(day => day.slots.length === 0));
+    for (const scheduledFor of [null, '2026-09-07T12:30:00Z'])
+      assert.throws(() => validateOrderSchedule(empty, scheduledFor, monday), /store_hours_not_configured/);
+    assert.equal(JSON.stringify(empty), snapshot, 'Availability does not change store settings');
+  }
+});
+
+test("saving existing hours restores availability without overriding manual closures or pauses", () => {
+  const empty = { ...store, hours: [] };
+  const restored = { ...empty, hours: store.hours };
+  const duringService = new Date('2026-09-07T15:00:00Z');
+  assert.equal(buildOrderAvailability(restored, duringService).status, 'open');
+  assert.doesNotThrow(() => validateOrderSchedule(restored, null, duringService));
+  assert.equal(buildOrderAvailability(restored, monday).status, 'outside_hours');
+  assert.equal(buildOrderAvailability({ ...restored, acceptingOrders: false }, duringService).status, 'reception_closed');
+  assert.equal(buildOrderAvailability({ ...restored, operationsPaused: true }, duringService).status, 'paused');
+  assert.equal(buildOrderAvailability({ ...empty, active: false }, duringService).status, 'store_disabled');
+  assert.equal(buildOrderAvailability({ ...empty, acceptingOrders: false }, duringService).status, 'reception_closed');
+  assert.equal(buildOrderAvailability({ ...empty, operationsPaused: true }, duringService).status, 'hours_missing');
+});
+
+test("HTTP missing hours blocks cash, card and stale schedules before any sale or Stripe call", async t => {
+  const empty = { ...store, hours: [] };
+  const db = { $executeRawUnsafe: async () => {}, $queryRawUnsafe: async () => [{ id: 1 }],
+    store: { findFirst: async () => empty, findUnique: async () => empty },
+    $transaction: async () => assert.fail('No sale or payment without hours') };
+  const app = express(); app.use(express.json()); app.use(checkoutRoutes(db));
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const availability = await fetch(origin + '/availability/1').then(r => r.json());
+  assert.equal(availability.status, 'hours_missing');
+  assert.equal(availability.acceptingOrders, false);
+  for (const paymentMode of ['cash', 'card']) for (const scheduledFor of [null, '2030-01-02T18:00:00Z']) {
+    const response = await fetch(origin + '/session', { method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({storeId:1,partnerId:1,paymentMode,scheduledFor,cart:[{qty:1}]}) });
+    assert.equal(response.status, 409);
+    const body = await response.json();
+    assert.equal(body.error, 'store_hours_not_configured');
+    assert.equal(body.availability.status, 'hours_missing');
+  }
 });
 
 test("immediate orders work in service, but a closing boundary or schedule edit requires a new choice", () => {

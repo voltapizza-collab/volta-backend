@@ -1,3 +1,9 @@
+# ENT-03 — preparada localmente el 11 de diciembre de 2026
+
+`storefrontMissingHoursAnnouncementDraft` está preparada en ES/EN/IT/FR/PT y permanece fuera del feed. Explica que una tienda sin horarios válidos conserva la carta visible, pero no admite pedidos inmediatos ni programados; se resuelve guardando franjas en el editor «Horarios» existente. No crea configuración ni abre la recepción automáticamente.
+
+La política fue aprobada por el usuario. 66 pruebas backend y 29 frontend aprobadas; compilación y navegador local correctos. Inventario de solo lectura: 6 de 12 sucursales no tienen horarios válidos; solo Demo Central está activa con recepción habilitada entre ellas y quedará bloqueada al publicar. No se han modificado datos ni desplegado ENT-03. Publicar backend y luego storefront cuando se solicite; activar la nota únicamente tras verificar la función en producción. Detalles: `volta-storefront/docs/storefront-missing-hours.md`.
+
 # PAG-02 — publicada el 11 de diciembre de 2026
 
 `storefrontPaymentIdentityAnnouncementDraft` se activa en ES/EN/IT/FR/PT después de publicar primero backend `1ff3935` (Railway `9db7445b-9183-4960-9984-fd6131648a08`, SUCCESS) y después storefront `58384a2` (`73d10be3-64b9-4ed2-8688-f6b6759c5db6`, SUCCESS). El usuario confirma que Volta cobra y después liquida al restaurante. Las nuevas sesiones usan `Partner.name` para el pedido y explican el cobro centralizado; no se cambian cuenta, destinatario, importe, moneda ni descriptor bancario. El storefront recibe la identidad común de Volta mediante la respuesta pública del partner, reutilizando los datos del contrato de adhesión en `services/platformIdentity.js`. Sustituye la identificación fija de MyCrushPizza en los términos y actualiza su versión de aceptación.

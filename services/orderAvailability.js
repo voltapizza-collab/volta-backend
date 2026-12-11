@@ -7,9 +7,20 @@ const clockFormatters = new Map();
 const minute = (value) => {
   if (typeof value === "string" && /^\d{1,2}:\d{2}$/.test(value)) {
     const [h, m] = value.split(":").map(Number);
+    if (m > 59 || h > 24 || (h === 24 && m !== 0)) return NaN;
     return h * 60 + m;
   }
-  return value == null || value === "" ? NaN : Number(value);
+  return value == null || typeof value === "boolean" || String(value).trim() === "" ? NaN : Number(value);
+};
+
+// Shared by reception readiness and checkout; uses the existing StoreHours rows.
+export const isValidStoreHoursRow = (row) => {
+  if (row?.dayOfWeek == null || typeof row.dayOfWeek === "boolean" || String(row.dayOfWeek).trim() === "") return false;
+  const day = Number(row.dayOfWeek);
+  const start = minute(row.openTime), end = minute(row.closeTime);
+  return Number.isInteger(day) && day >= 0 && day <= 6 &&
+    Number.isInteger(start) && start >= 0 && start < 1440 &&
+    Number.isInteger(end) && end >= 0 && end <= 1440;
 };
 
 // Calendar arithmetic uses UTC fields for the restaurant's wall clock, never the host TZ.
@@ -23,16 +34,16 @@ const wallClock = (date, timeZone) => {
 };
 
 export const buildOrderAvailability = (store, now = new Date(), timeZone = process.env.TIMEZONE || "Europe/Madrid") => {
-  const acceptingOrders = Boolean(store) && store.active !== false && store.acceptingOrders !== false;
+  const receptionEnabled = Boolean(store) && store.active !== false && store.acceptingOrders !== false;
   const wallNow = wallClock(now, timeZone);
   const today = Math.floor(wallNow / DAY_MS) * DAY_MS;
-  const hours = Array.isArray(store?.hours) ? store.hours : [];
+  const hours = Array.isArray(store?.hours) ? store.hours.filter(isValidStoreHoursRow) : [];
+  const hoursConfigured = hours.length > 0;
+  const acceptingOrders = receptionEnabled && hoursConfigured;
   const windows = [];
   for (let day = -1; day < DAYS; day += 1) {
     const date = today + day * DAY_MS;
-    const rows = hours.length
-      ? hours.filter((row) => Number(row.dayOfWeek) === new Date(date).getUTCDay())
-      : [{ openTime: 14 * 60, closeTime: 23 * 60 + 30 }];
+    const rows = hours.filter((row) => Number(row.dayOfWeek) === new Date(date).getUTCDay());
     for (const row of rows) {
       const start = minute(row.openTime);
       const end = minute(row.closeTime);
@@ -40,10 +51,9 @@ export const buildOrderAvailability = (store, now = new Date(), timeZone = proce
       windows.push({ start: date + start * 60000, end: date + (end <= start ? end + 1440 : end) * 60000 });
     }
   }
-  // Existing stores without configured hours allow immediate orders.
   const currentWindow = windows.find((window) => wallNow >= window.start && wallNow < window.end);
   const operationsPaused = store?.operationsPaused === true;
-  const serviceOpen = acceptingOrders && !operationsPaused && (!hours.length || Boolean(currentWindow));
+  const serviceOpen = acceptingOrders && !operationsPaused && Boolean(currentWindow);
   const days = Array.from({ length: DAYS }, (_, offset) => {
     const date = new Date(today + offset * DAY_MS).toISOString().slice(0, 10);
     return { date, slots: [] };
@@ -59,15 +69,16 @@ export const buildOrderAvailability = (store, now = new Date(), timeZone = proce
     day.slots.push({ time, scheduledFor: new Date(instant).toISOString() });
   }
   const status = !store || store.active === false ? 'store_disabled'
-    : !acceptingOrders ? 'reception_closed' : operationsPaused ? 'paused'
+    : !receptionEnabled ? 'reception_closed' : !hoursConfigured ? 'hours_missing' : operationsPaused ? 'paused'
     : !serviceOpen ? 'outside_hours' : 'open';
-  return { acceptingOrders, serviceOpen, operationsPaused, status, requiresSchedule: !serviceOpen, timeZone, days };
+  return { acceptingOrders, serviceOpen, operationsPaused, hoursConfigured, status, requiresSchedule: hoursConfigured && !serviceOpen, timeZone, days };
 };
 
 export const validateOrderSchedule = (store, scheduledFor, now = new Date()) => {
   const availability = buildOrderAvailability(store, now);
   let error = null;
-  if (!availability.acceptingOrders) error = "store_closed";
+  if (availability.status === "hours_missing") error = "store_hours_not_configured";
+  else if (!availability.acceptingOrders) error = "store_closed";
   else if (scheduledFor == null || scheduledFor === "") {
     if (availability.requiresSchedule) error = "schedule_required";
   } else {

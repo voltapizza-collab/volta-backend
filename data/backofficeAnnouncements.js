@@ -1230,3 +1230,17 @@ export const storefrontPaymentIdentityAnnouncementDraft = {
 };
 backofficeAnnouncements.push({ ...storefrontPaymentIdentityAnnouncementDraft,
   publishedAt: '2026-12-11T11:45:32.000Z', expiresAt: '2027-03-11T23:59:59.000Z' });
+
+// Draft: publish after verifying ENT-03 and reviewing stores without configured hours.
+export const storefrontMissingHoursAnnouncementDraft = {
+  id:'storefront-missing-hours-2026-12', revision:1, category:'improvement', severity:'info',
+  title:'Horarios confirmados antes de recibir pedidos',
+  message:'Si una tienda no tiene franjas horarias válidas, su carta sigue visible pero no admite pedidos inmediatos ni programados. Ya no se ofrecen horarios de respaldo.',
+  detail:'Guarda las franjas reales en Horarios de esa tienda, en el backoffice. Se reutiliza esa configuración y se respetan los cierres y las pausas; no necesitas crear otros horarios.',
+  translations:{
+    en:{title:'Confirmed hours before accepting orders',message:'If a store has no valid opening hours, its menu stays visible but immediate and scheduled orders are unavailable. Fallback hours are no longer offered.',detail:'Save the store’s actual opening hours in Hours in the backoffice. That existing configuration is reused and closures and pauses are respected; no separate schedule is needed.'},
+    it:{title:'Orari confermati prima di ricevere ordini',message:'Se un negozio non ha fasce orarie valide, il menu resta visibile ma non accetta ordini immediati o programmati. Non vengono più proposti orari di riserva.',detail:'Salva gli orari reali del negozio in Orari nel backoffice. Viene riutilizzata la configurazione esistente rispettando chiusure e pause, senza creare altri orari.'},
+    fr:{title:'Des horaires confirmés avant de recevoir des commandes',message:'Sans créneaux valides, la carte reste visible mais la boutique ne reçoit pas de commandes immédiates ou programmées. Les horaires de remplacement ne sont plus proposés.',detail:'Enregistrez les horaires réels de la boutique dans Horaires du backoffice. Cette configuration est réutilisée en respectant les fermetures et pauses, sans créer un autre planning.'},
+    pt:{title:'Horários confirmados antes de receber pedidos',message:'Se uma loja não tiver períodos válidos, a ementa continua visível, mas não aceita pedidos imediatos ou agendados. Deixam de ser apresentados horários de recurso.',detail:'Guarde os horários reais da loja em Horários no backoffice. A configuração existente é reutilizada, respeitando encerramentos e pausas, sem criar outros horários.'},
+  },
+};
