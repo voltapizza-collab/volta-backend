@@ -1215,7 +1215,7 @@ export const storefrontProductNavigationAnnouncementDraft = {
 backofficeAnnouncements.push({ ...storefrontProductNavigationAnnouncementDraft,
   publishedAt: '2026-12-11T11:28:42.000Z', expiresAt: '2027-03-11T23:59:59.000Z' });
 
-// Draft: publish only after deploying and verifying PAG-02 in backend and storefront.
+// Published after verifying PAG-02 in both deployments and hosted Stripe Checkout.
 export const storefrontPaymentIdentityAnnouncementDraft = {
   id: 'storefront-payment-identity-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Tu pizzería también en el pago',
@@ -1228,3 +1228,5 @@ export const storefrontPaymentIdentityAnnouncementDraft = {
     pt: { title: 'A sua pizzaria também no pagamento', message: 'O cliente reconhece o nome do seu negócio ao rever o pedido e pagar online. Fica claro que a Volta recebe o pagamento e depois liquida ao restaurante.', detail: 'É reutilizado o nome já configurado, sem duplicar dados nem ligar outra conta de pagamento. Os termos identificam a plataforma com os mesmos dados do contrato de adesão.' },
   },
 };
+backofficeAnnouncements.push({ ...storefrontPaymentIdentityAnnouncementDraft,
+  publishedAt: '2026-12-11T11:45:32.000Z', expiresAt: '2027-03-11T23:59:59.000Z' });
