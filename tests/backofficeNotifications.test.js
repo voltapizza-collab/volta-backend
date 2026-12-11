@@ -11,9 +11,11 @@ import { buildSmsBalanceNotification, buildBackofficeNotifications, validateAnno
 import backofficeNotificationsRoutes from "../routes/backofficeNotifications.js";
 
 const partner = { id: 7, smsCredits: 10, smsLowBalanceThreshold: 50 };
-test('checkout context announcement stays unpublished until both applications are released', () => {
+test('checkout context announcement is published with all translations after the coordinated release', () => {
   const draft = storefrontCheckoutContextAnnouncementDraft;
-  assert.ok(!backofficeAnnouncements.some(row => row.id === draft.id));
+  const published = backofficeAnnouncements.find(row => row.id === draft.id);
+  assert.ok(published);
+  assert.ok(validateAnnouncement(published));
   for (const locale of ['en', 'it', 'fr', 'pt']) {
     for (const field of ['title', 'message', 'detail']) assert.ok(draft.translations[locale][field]);
   }

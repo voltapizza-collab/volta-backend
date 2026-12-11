@@ -1,6 +1,14 @@
 # Carrito y retorno de pago por negocio
 
-Implementación local del 11 de diciembre de 2026. Tareas SAS-03 y PAG-03 del plan de navegabilidad. Pendiente de publicación; no se han realizado pagos reales ni migraciones.
+Publicación verificada el 11 de diciembre de 2026. Tareas SAS-03 y PAG-03 del plan de navegabilidad. No se han realizado pagos reales ni añadido migraciones.
+
+## Despliegues verificados
+
+Primero backend `1c781e7`, Railway `f3298ddb-5d0d-4760-bf2d-9570f290773a`, SUCCESS. La API devuelve HTTP 400 `invalid_checkout_context` ante un contexto inválido antes de consultar Stripe; health responde HTTP 200.
+
+Después storefront `339a48d`, Railway `9b53b99f-1aaf-4857-897d-d0e316f28f1b`, SUCCESS. La web responde HTTP 200 y sirve `main.c1b7b4fd.js`, con la validación de confirmación y el tratamiento del retorno sin sesión. En navegador de producción, tanto `payment=success` sin sesión como `payment=cancel` conservaron el carrito existente (Anchoas Lovers, 10,99 EUR) y no mostraron pago recibido.
+
+Comprobaciones finalizadas a las 09:36 UTC. La nota para administradores se activa después de estas verificaciones, con el mismo identificador y traducciones ES/EN/IT/FR/PT.
 
 ## Comportamiento
 
@@ -37,6 +45,6 @@ No se ha realizado un cargo real ni una certificación de todas las rutas del Sa
 1. Publicar primero backend: devuelve los identificadores y acepta clientes anteriores.
 2. Publicar storefront. Si se publica antes, la respuesta del backend antiguo no se considera confirmación suficiente y se conserva el carrito.
 3. Verificar cambios de negocio, cancelación, retorno incompleto y pago confirmado en el entorno de pruebas apropiado. No volver a cobrar para verificar un pago existente.
-4. Solo tras verificar ambos despliegues, activar storefrontCheckoutContextAnnouncementDraft en el catálogo, con fechas reales. El borrador incluye ES/EN/IT/FR/PT y sigue fuera del feed.
+4. Solo tras verificar ambos despliegues, activar storefrontCheckoutContextAnnouncementDraft en el catálogo, con fechas reales. Activada tras la comprobación de esta entrega; incluye ES/EN/IT/FR/PT.
 
-No se añaden campos de configuración, credenciales, tablas ni horarios por duplicado. Se reutilizan Partner, Store, Sale y las políticas existentes. No se han publicado estos cambios.
+No se añaden campos de configuración, credenciales, tablas ni horarios por duplicado. Se reutilizan Partner, Store, Sale y las políticas existentes.

@@ -1154,7 +1154,7 @@ backofficeAnnouncements.push({ ...directDeliveryTokenCreationAnnouncementDraft,
 // Storefront d028250 and backend 216abe1 verified in production, including the closed-store return to cart.
 backofficeAnnouncements.push({ ...closedStoreDeliveryAnnouncementDraft,
   publishedAt: '2026-12-10T11:49:30.000Z', expiresAt: '2027-03-10T23:59:59.000Z' });
-// Activate only after backend and storefront checkout-context fixes are deployed and verified.
+// Backend 1c781e7 and storefront 339a48d verified in production on 2026-12-11.
 export const storefrontCheckoutContextAnnouncementDraft = {
   id: 'storefront-checkout-context-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Carrito por tienda y pago confirmado',
@@ -1167,3 +1167,5 @@ export const storefrontCheckoutContextAnnouncementDraft = {
     pt: { title: 'Carrinho por loja e pagamento confirmado', message: 'Ao mudar de restaurante ou loja, é recuperado o respetivo carrinho. O pagamento só é apresentado como concluído após verificação com a Stripe e com o pedido correspondente.', detail: 'Se o regresso do pagamento estiver incompleto ou não puder ser confirmado, o carrinho é mantido. Quem já pagou deve consultar o link de acompanhamento antes de pagar novamente. Não é necessário voltar a configurar marcas, preços ou horários.' },
   },
 };
+backofficeAnnouncements.push({ ...storefrontCheckoutContextAnnouncementDraft,
+  publishedAt: '2026-12-11T09:36:38.000Z', expiresAt: '2027-03-11T23:59:59.000Z' });
