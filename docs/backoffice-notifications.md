@@ -1,3 +1,7 @@
+# ENT-04 — borrador local del 12 de diciembre de 2026
+
+`storefrontOptionalAddressAnnouncementDraft` contiene ES/EN/IT/FR/PT y permanece fuera del feed hasta publicar y comprobar el storefront. Explica que piso, puerta o casa es opcional, conservando el detalle cuando se facilita y las validaciones de dirección y reparto. El backend ya admite `delivery.addressLine2` vacío; no hay cambios funcionales ni configuraciones nuevas. Alcance: `volta-storefront/docs/storefront-optional-address.md`.
+
 # CFG-01 — publicada el 11 de diciembre de 2026
 
 `storefrontEntranceBrandingAnnouncementDraft` se activa en ES/EN/IT/FR/PT tras publicar primero backend `1503d9f` (Railway `47b15da6-1b8e-4b31-a092-612d17f285c7`, SUCCESS) y después storefront `49f2af6` (`4cc0683e-b210-4e8b-9314-e6c0820fc944`, SUCCESS). Explica que la entrada usa los colores y la fuente ya configurados para la pizzería, además del nombre y logo, sin duplicar datos ni crear otra personalización.

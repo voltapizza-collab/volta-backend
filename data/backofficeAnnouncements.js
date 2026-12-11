@@ -1262,3 +1262,17 @@ export const storefrontEntranceBrandingAnnouncementDraft = {
 };
 backofficeAnnouncements.push({ ...storefrontEntranceBrandingAnnouncementDraft,
   publishedAt: '2026-12-11T12:53:04.000Z', expiresAt: '2027-03-11T23:59:59.000Z' });
+
+// ENT-04: keep outside the feed until the storefront is published and verified.
+export const storefrontOptionalAddressAnnouncementDraft = {
+  id: 'storefront-optional-address-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Complemento de dirección opcional',
+  message: 'El cliente puede continuar sin indicar piso, puerta o casa. Si añade ese detalle, se conserva en la dirección del pedido.',
+  detail: 'La dirección principal sigue siendo necesaria y se mantienen las comprobaciones y reglas de reparto de cada tienda. Se reutiliza el campo existente; no necesitas configurar nada de nuevo.',
+  translations: {
+    en: { title: 'Optional address details', message: 'Customers can continue without entering a floor, door or house detail. If supplied, it stays with the order address.', detail: 'The main address is still required, and each store’s delivery checks and rules remain in place. The existing field is reused; no new setup is needed.' },
+    it: { title: 'Dettagli aggiuntivi dell’indirizzo facoltativi', message: 'Il cliente può proseguire senza indicare piano, interno o dettagli della casa. Se inseriti, vengono conservati nell’indirizzo dell’ordine.', detail: 'L’indirizzo principale resta obbligatorio e vengono mantenuti i controlli e le regole di consegna di ogni negozio. Si riutilizza il campo esistente, senza nuove configurazioni.' },
+    fr: { title: 'Complément d’adresse facultatif', message: 'Le client peut continuer sans préciser l’étage, la porte ou la maison. Si ce détail est fourni, il reste dans l’adresse de la commande.', detail: 'L’adresse principale reste obligatoire et les contrôles et règles de livraison de chaque boutique sont conservés. Le champ existant est réutilisé, sans nouvelle configuration.' },
+    pt: { title: 'Complemento de morada opcional', message: 'O cliente pode continuar sem indicar andar, porta ou detalhes da casa. Se acrescentar esse detalhe, fica guardado na morada do pedido.', detail: 'A morada principal continua obrigatória e mantêm-se as verificações e regras de entrega de cada loja. É reutilizado o campo existente, sem novas configurações.' },
+  },
+};
