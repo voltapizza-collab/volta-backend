@@ -247,3 +247,7 @@ Las operaciones internas de pago simulado se distinguen de los cobros reales en 
 
 Validación: 52 pruebas de contratación, correos, modalidades y acceso; 10 de interfaz; compilación de producción correcta. Las pruebas comprueban ausencia de activación antes de firmar, ausencia de cargos y devoluciones para simulaciones, y activación única posterior a la firma.
 
+# Carrito y retorno de pago — borrador local del 11 de diciembre de 2026
+
+`storefrontCheckoutContextAnnouncementDraft` incluye ES/EN/IT/FR/PT y permanece fuera del feed. Publicar primero el backend de confirmación, después el storefront y activar la nota solo tras verificar ambos. Reutiliza configuraciones existentes. [Alcance, pruebas y orden de publicación](storefront-checkout-context.md).
+

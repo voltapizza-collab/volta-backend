@@ -1,4 +1,5 @@
 import test from "node:test";
+import { storefrontCheckoutContextAnnouncementDraft } from '../data/backofficeAnnouncements.js';
 import assert from "node:assert/strict";
 import { ingredientRemovalAnnouncement } from "../data/backofficeAnnouncements.js";
 import { ingredientRestaurantTaxonomyAnnouncementDraft } from '../data/backofficeAnnouncements.js';
@@ -10,6 +11,13 @@ import { buildSmsBalanceNotification, buildBackofficeNotifications, validateAnno
 import backofficeNotificationsRoutes from "../routes/backofficeNotifications.js";
 
 const partner = { id: 7, smsCredits: 10, smsLowBalanceThreshold: 50 };
+test('checkout context announcement stays unpublished until both applications are released', () => {
+  const draft = storefrontCheckoutContextAnnouncementDraft;
+  assert.ok(!backofficeAnnouncements.some(row => row.id === draft.id));
+  for (const locale of ['en', 'it', 'fr', 'pt']) {
+    for (const field of ['title', 'message', 'detail']) assert.ok(draft.translations[locale][field]);
+  }
+});
 test('QR customer metrics announcement explains registration and distinguishes visits from customers', () => {
   assert.ok(backofficeAnnouncements.includes(qrCustomerMetricsAnnouncement));
   assert.ok(validateAnnouncement(qrCustomerMetricsAnnouncement));

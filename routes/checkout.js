@@ -1235,7 +1235,7 @@ export default function checkoutRoutes(prisma) {
     }
   });
 
-  const markPaidFromStripeSession = async (session) => {
+  const markPaidFromStripeSession = async (session, expectedContext = null) => {
     const metadata = session.metadata || {};
     const stripeEmail = normalizeEmail(
       session.customer_details?.email || session.customer_email
@@ -1269,6 +1269,9 @@ export default function checkoutRoutes(prisma) {
         throw error;
       }
 
+      if (expectedContext && (sale.partnerId !== expectedContext.partnerId || sale.storeId !== expectedContext.storeId)) {
+        throwCheckoutError("payment_context_mismatch", 409);
+      }
       if (sale.stripeCheckoutSessionId && sale.stripeCheckoutSessionId !== session.id) throwCheckoutError("payment_session_mismatch", 409);
       if (sale.status === "PAID") {
         return { sale, shouldNotify: false };
@@ -1437,14 +1440,22 @@ export default function checkoutRoutes(prisma) {
 
   router.post("/session/confirm", async (req, res) => {
     const sessionId = String(req.body?.sessionId || req.body?.session_id || "").trim();
+    const hasContext = req.body?.partnerId !== undefined || req.body?.storeId !== undefined;
+    const expectedContext = hasContext ? {
+      partnerId: parsePositiveInt(req.body.partnerId), storeId: parsePositiveInt(req.body.storeId),
+    } : null;
 
     if (!sessionId) {
       return res.status(400).json({ ok: false, error: "stripe_session_id_required" });
+    }
+    if (expectedContext && (!expectedContext.partnerId || !expectedContext.storeId)) {
+      return res.status(400).json({ ok: false, error: "invalid_checkout_context" });
     }
 
     try {
       const session = await retrieveCheckoutSession(sessionId);
       if (session.metadata?.purpose === "boost_checkout") {
+        if (expectedContext) throwCheckoutError("not_order_checkout", 400);
         const result = await markBoostPaidFromStripeSession(session);
 
         if (!result.alreadyApplied) {
@@ -1464,11 +1475,13 @@ export default function checkoutRoutes(prisma) {
         });
       }
 
-      const result = await markPaidFromStripeSession(session);
+      const result = await markPaidFromStripeSession(session, expectedContext);
 
       return res.json({
         ok: true,
         status: result.sale.status,
+        partnerId: result.sale.partnerId,
+        storeId: result.sale.storeId,
         saleId: result.sale.id,
         orderCode: result.sale.code,
         notified: result.shouldNotify,

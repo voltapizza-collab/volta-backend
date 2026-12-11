@@ -1154,3 +1154,16 @@ backofficeAnnouncements.push({ ...directDeliveryTokenCreationAnnouncementDraft,
 // Storefront d028250 and backend 216abe1 verified in production, including the closed-store return to cart.
 backofficeAnnouncements.push({ ...closedStoreDeliveryAnnouncementDraft,
   publishedAt: '2026-12-10T11:49:30.000Z', expiresAt: '2027-03-10T23:59:59.000Z' });
+// Activate only after backend and storefront checkout-context fixes are deployed and verified.
+export const storefrontCheckoutContextAnnouncementDraft = {
+  id: 'storefront-checkout-context-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Carrito por tienda y pago confirmado',
+  message: 'Al cambiar de restaurante o tienda, se recupera su propio carrito. El resultado del pago se muestra solo después de comprobarlo con Stripe y con el pedido correspondiente.',
+  detail: 'Si el retorno del pago está incompleto o no se puede confirmar, el carrito se conserva. Si el cliente ya pagó, debe revisar su enlace de seguimiento antes de volver a pagar. No necesitas volver a configurar marcas, precios ni horarios.',
+  translations: {
+    en: { title: 'Store-specific carts and confirmed payments', message: 'Switching restaurants or stores restores that store’s own cart. Payment success is shown only after verification with Stripe and the matching order.', detail: 'If the payment return is incomplete or cannot be confirmed, the cart is kept. Customers who have already paid should check their tracking link before paying again. You do not need to configure brands, prices or opening hours again.' },
+    it: { title: 'Carrello per negozio e pagamento confermato', message: 'Cambiando ristorante o punto vendita viene recuperato il relativo carrello. Il pagamento risulta riuscito solo dopo la verifica con Stripe e con l’ordine corrispondente.', detail: 'Se il ritorno dal pagamento è incompleto o non può essere confermato, il carrello viene conservato. Chi ha già pagato deve controllare il link di tracciamento prima di pagare di nuovo. Non occorre riconfigurare marchi, prezzi o orari.' },
+    fr: { title: 'Panier par boutique et paiement confirmé', message: 'Changer de restaurant ou de boutique restaure son propre panier. Le paiement est indiqué comme réussi seulement après vérification auprès de Stripe et de la commande correspondante.', detail: 'Si le retour du paiement est incomplet ou ne peut pas être confirmé, le panier est conservé. Un client ayant déjà payé doit consulter son lien de suivi avant de payer à nouveau. Vous n’avez pas à reconfigurer les marques, prix ou horaires.' },
+    pt: { title: 'Carrinho por loja e pagamento confirmado', message: 'Ao mudar de restaurante ou loja, é recuperado o respetivo carrinho. O pagamento só é apresentado como concluído após verificação com a Stripe e com o pedido correspondente.', detail: 'Se o regresso do pagamento estiver incompleto ou não puder ser confirmado, o carrinho é mantido. Quem já pagou deve consultar o link de acompanhamento antes de pagar novamente. Não é necessário voltar a configurar marcas, preços ou horários.' },
+  },
+};
