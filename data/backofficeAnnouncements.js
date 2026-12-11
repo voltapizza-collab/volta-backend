@@ -1180,7 +1180,7 @@ export const storefrontNavigationAnnouncementDraft = {
     pt: { title: 'Pedidos online mais claros', message: 'O cliente vê a disponibilidade antes de começar, mantém o destino visível e abre o carrinho com «Ver pedido», com quantidade e total visíveis.', detail: 'São reutilizados os horários, pausas, marca, moeda e modalidades já configurados. Não precisa de configurar novamente cada loja. A disponibilidade é verificada novamente antes do pagamento.' },
   },
 };
-// Draft: activate only after the storefront currency presentation is deployed and verified.
+// Published after verifying configured currencies in production menu and cart.
 export const storefrontCurrencyAnnouncementDraft = {
   id: 'storefront-configured-currency-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Tu moneda en la carta y el carrito',
@@ -1197,3 +1197,5 @@ backofficeAnnouncements.push({ ...storefrontCheckoutContextAnnouncementDraft,
   publishedAt: '2026-12-11T09:36:38.000Z', expiresAt: '2027-03-11T23:59:59.000Z' });
 backofficeAnnouncements.push({ ...storefrontNavigationAnnouncementDraft,
   publishedAt: '2026-12-11T10:21:14.000Z', expiresAt: '2027-03-11T23:59:59.000Z' });
+backofficeAnnouncements.push({ ...storefrontCurrencyAnnouncementDraft,
+  publishedAt: '2026-12-11T10:56:31.000Z', expiresAt: '2027-03-11T23:59:59.000Z' });

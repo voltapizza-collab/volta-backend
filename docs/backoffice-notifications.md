@@ -1,3 +1,9 @@
+# Moneda del storefront — publicada el 11 de diciembre de 2026
+
+Se activa `storefrontCurrencyAnnouncementDraft` en ES/EN/IT/FR/PT después de publicar backend `64eb4cd` (Railway `fc1b6427-905a-450a-b9e1-924c45c1d284`, SUCCESS) y luego storefront `833a35e` (Railway `006b8fa4-6b05-4466-9f0d-4807b79ef304`, SUCCESS). Producción sirve `main.8427e4c7.js`.
+
+Consulta de solo lectura de los 11 negocios: todos tienen EUR y la API pública coincide. Comprobados carta, producto, minicart, «Ver pedido», subtotal y total en MyCrushPizza, Volta Pizza Demo, pizza luigi, magic pizza y Parrillas Ssergio. Los negocios restantes no tienen productos o sus tiendas están inactivas. USD/GBP se verificaron localmente, no cambiando monedas en producción. Los carritos añadidos para las pruebas se retiraron; se conservó el carrito previo de MyCrushPizza. Sin pedidos, cobros, migraciones ni configuraciones nuevas. Doce pruebas del catálogo aprobadas al activar la nota.
+
 # Navegabilidad del storefront — publicada el 11 de diciembre de 2026
 
 Se activa `storefrontNavigationAnnouncementDraft` en ES/EN/IT/FR/PT tras publicar primero backend `f64011c` (Railway `67721a2e-56eb-4c6c-9450-d98ef56c1fc4`, SUCCESS) y después storefront `2dcfa68` (Railway `23724cb5-2741-4b34-bc8f-492198c01198`, SUCCESS). La nota explica disponibilidad temprana, destino y hora visibles y «Ver pedido» con cantidad y total fijos.
