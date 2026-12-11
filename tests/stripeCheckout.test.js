@@ -70,8 +70,8 @@ test("checkout validates store delivery method availability", () => {
   );
 });
 
-for (const paymentMethod of ["card", "klarna"]) {
-test(`order checkout sends only ${paymentMethod}, hides Link and preserves order metadata`, async () => {
+for (const [paymentMethod, currency] of [["card", "EUR"], ["card", "USD"], ["card", "GBP"], ["klarna", "EUR"]]) {
+test(`order checkout sends only ${paymentMethod} in ${currency}, hides Link and preserves order metadata`, async () => {
   const previousSecret = process.env.STRIPE_SECRET_KEY;
   const previousKlarna = process.env.STRIPE_ENABLE_KLARNA;
   const previousFetch = globalThis.fetch;
@@ -105,6 +105,7 @@ test(`order checkout sends only ${paymentMethod}, hides Link and preserves order
       partner: { id: 3 },
       store: { id: 4, storeName: "Volta Centro" },
       amountCents: 1490,
+      currency,
       ...(paymentMethod === "klarna" ? { paymentMethod } : {}),
       successUrl: "https://example.test/success",
       cancelUrl: "https://example.test/cancel",
@@ -116,6 +117,8 @@ test(`order checkout sends only ${paymentMethod}, hides Link and preserves order
     assert.equal(Number(body.get("expires_at")), Date.parse("2026-09-09T12:35:00Z") / 1000);
 
     assert.equal(body.get("payment_method_types[0]"), paymentMethod);
+    assert.equal(body.get("line_items[0][price_data][currency]"), currency.toLowerCase());
+    assert.equal(body.get("line_items[0][price_data][unit_amount]"), "1490");
     assert.equal(body.has("payment_method_types[1]"), false);
     assert.equal(body.get("wallet_options[link][display]"), "never");
     assert.equal(body.get("customer_email"), "cliente@example.com");

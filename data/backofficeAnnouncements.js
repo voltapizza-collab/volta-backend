@@ -1180,6 +1180,19 @@ export const storefrontNavigationAnnouncementDraft = {
     pt: { title: 'Pedidos online mais claros', message: 'O cliente vê a disponibilidade antes de começar, mantém o destino visível e abre o carrinho com «Ver pedido», com quantidade e total visíveis.', detail: 'São reutilizados os horários, pausas, marca, moeda e modalidades já configurados. Não precisa de configurar novamente cada loja. A disponibilidade é verificada novamente antes do pagamento.' },
   },
 };
+// Draft: activate only after the storefront currency presentation is deployed and verified.
+export const storefrontCurrencyAnnouncementDraft = {
+  id: 'storefront-configured-currency-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Tu moneda en la carta y el carrito',
+  message: 'Los precios, extras, descuentos, gastos de envío y totales del storefront muestran la moneda que ya tiene configurada tu negocio. El carrito y «Ver pedido» usan el mismo formato.',
+  detail: 'No necesitas configurar otra moneda por tienda. Los importes se mantienen: esta mejora no convierte precios ni activa nuevos métodos de pago.',
+  translations: {
+    en: { title: 'Your currency in the menu and cart', message: 'Storefront prices, extras, discounts, delivery fees and totals display the currency already configured for your business. The cart and “View order” use the same format.', detail: 'You do not need to configure another currency per store. Amounts stay the same: this improvement does not convert prices or enable new payment methods.' },
+    it: { title: 'La tua valuta nel menu e nel carrello', message: 'Prezzi, extra, sconti, spese di consegna e totali dello storefront mostrano la valuta già configurata per la tua attività. Il carrello e “Vedi ordine” usano lo stesso formato.', detail: 'Non serve configurare un’altra valuta per ogni negozio. Gli importi restano invariati: questa miglioria non converte i prezzi né attiva nuovi metodi di pagamento.' },
+    fr: { title: 'Votre devise dans la carte et le panier', message: 'Les prix, suppléments, réductions, frais de livraison et totaux du storefront affichent la devise déjà configurée pour votre établissement. Le panier et « Voir la commande » utilisent le même format.', detail: 'Inutile de configurer une autre devise par boutique. Les montants restent identiques : cette amélioration ne convertit pas les prix et n’active pas de nouveaux moyens de paiement.' },
+    pt: { title: 'A sua moeda na ementa e no carrinho', message: 'Preços, extras, descontos, despesas de entrega e totais do storefront mostram a moeda já configurada para o seu negócio. O carrinho e «Ver pedido» usam o mesmo formato.', detail: 'Não precisa de configurar outra moeda por loja. Os valores mantêm-se: esta melhoria não converte preços nem ativa novos métodos de pagamento.' },
+  },
+};
 backofficeAnnouncements.push({ ...storefrontCheckoutContextAnnouncementDraft,
   publishedAt: '2026-12-11T09:36:38.000Z', expiresAt: '2027-03-11T23:59:59.000Z' });
 backofficeAnnouncements.push({ ...storefrontNavigationAnnouncementDraft,
