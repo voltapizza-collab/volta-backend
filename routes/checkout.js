@@ -765,7 +765,8 @@ export default function checkoutRoutes(prisma) {
       const store = await prisma.store.findUnique({ where: { id }, include: { hours: true } });
       if (!store) return res.status(404).json({ error: "store_not_found" });
       res.set("Cache-Control", "no-store");
-      return res.json({ ...buildOrderAvailability(store), paymentMethods: getOrderCheckoutPaymentMethods() });
+      const now = new Date();
+      return res.json({ ...buildOrderAvailability(store, now), serverTime: now.toISOString(), paymentMethods: getOrderCheckoutPaymentMethods() });
     } catch (error) {
       return res.status(503).json({ error: "availability_unavailable" });
     }

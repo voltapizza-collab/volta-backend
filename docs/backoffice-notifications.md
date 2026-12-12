@@ -1,3 +1,7 @@
+# INI-02 · Borrador local del 13 de diciembre de 2026
+
+La nota `storefrontServiceCloseAnnouncementDraft` está traducida y fuera del catálogo activo. Activar la revisión 1 tras comprobar la hora de cierre en dos tiendas, primero con el backend actualizado y después con el storefront. La hora se deriva de las franjas existentes de cada tienda.
+
 # MET-01 · Publicada el 12 de diciembre de 2026
 
 Se activa la revisión 1 de `storefrontFunnelAnnouncementDraft` en ES/EN/IT/FR/PT tras publicar backend `afcf384` y storefront `d05c8ac`. Verificados el panel de Pedidos y sus filtros con la cuenta de demostración. En MyCrushPizza y Magic Pizza se comprobaron cuatro recorridos hasta la revisión en efectivo. Se interceptaron las señales de prueba en el navegador para mantener limpias las métricas. Los 26 campos públicos de los 11 negocios permanecen iguales.

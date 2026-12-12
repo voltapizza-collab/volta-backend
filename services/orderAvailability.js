@@ -33,6 +33,38 @@ const wallClock = (date, timeZone) => {
   return Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute, +parts.second);
 };
 
+// Immediate service spans adjacent and overlapping windows. Keep the original
+// windows for slot generation: each opening has its own preparation offset.
+function serviceClose(windows, now, wallNow, timeZone, horizon) {
+  const sorted = [...windows].sort((a, b) => a.start - b.start);
+  let instant = Math.floor(now.getTime() / 60000) * 60000;
+  let wall = Math.floor(wallNow / 60000) * 60000;
+  while (wall < horizon) {
+    let end = wall;
+    for (const window of sorted) {
+      if (window.start > end) break;
+      end = Math.max(end, window.end);
+    }
+    if (end === wall) return new Date(instant).toISOString();
+    if (end >= horizon) return null; // No known gap, e.g. continuous 24/7 service.
+
+    const candidate = instant + (end - wall);
+    if (wallClock(new Date(candidate), timeZone) === end) return new Date(candidate).toISOString();
+
+    // The offset changes before the predicted close. Locate the first changed
+    // minute, then recheck coverage there (skipped or repeated local times).
+    let lo = instant, hi = candidate;
+    while (hi - lo > 60000) {
+      const mid = lo + Math.floor((hi - lo) / 120000) * 60000;
+      if (wallClock(new Date(mid), timeZone) - mid === wall - instant) lo = mid;
+      else hi = mid;
+    }
+    instant = hi;
+    wall = wallClock(new Date(instant), timeZone);
+  }
+  return null;
+}
+
 export const buildOrderAvailability = (store, now = new Date(), timeZone = process.env.TIMEZONE || "Europe/Madrid") => {
   const receptionEnabled = Boolean(store) && store.active !== false && store.acceptingOrders !== false;
   const wallNow = wallClock(now, timeZone);
@@ -71,7 +103,8 @@ export const buildOrderAvailability = (store, now = new Date(), timeZone = proce
   const status = !store || store.active === false ? 'store_disabled'
     : !receptionEnabled ? 'reception_closed' : !hoursConfigured ? 'hours_missing' : operationsPaused ? 'paused'
     : !serviceOpen ? 'outside_hours' : 'open';
-  return { acceptingOrders, serviceOpen, operationsPaused, hoursConfigured, status, requiresSchedule: hoursConfigured && !serviceOpen, timeZone, days };
+  const serviceClosesAt = serviceOpen ? serviceClose(windows, now, wallNow, timeZone, today + DAYS * DAY_MS) : null;
+  return { acceptingOrders, serviceOpen, operationsPaused, hoursConfigured, status, requiresSchedule: hoursConfigured && !serviceOpen, timeZone, days, serviceClosesAt };
 };
 
 export const validateOrderSchedule = (store, scheduledFor, now = new Date()) => {

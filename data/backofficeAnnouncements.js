@@ -1,5 +1,18 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
+// INI-02 · Activate after verifying the public service cutoff in both deployments.
+export const storefrontServiceCloseAnnouncementDraft = {
+  id: 'storefront-service-close-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Hora límite para pedidos inmediatos',
+  message: 'La entrada, la carta y el carrito muestran cuándo termina el turno actual. Si cambia el horario, edita las franjas habituales de cada tienda.',
+  translations: {
+    en: { title: 'Cutoff for immediate orders', message: 'The welcome page, menu and cart show when the current service ends. To change it, edit the existing hours for each store.' },
+    it: { title: 'Orario limite per gli ordini immediati', message: 'La pagina iniziale, il menu e il carrello mostrano la fine del turno in corso. Per modificarla, aggiorna gli orari del negozio.' },
+    fr: { title: 'Heure limite des commandes immédiates', message: 'L’accueil, la carte et le panier indiquent la fin du service en cours. Pour la modifier, ajustez les horaires de chaque établissement.' },
+    pt: { title: 'Hora limite para pedidos imediatos', message: 'A entrada, a ementa e o carrinho mostram quando termina o turno atual. Para alterar a hora, edite os horários de cada loja.' },
+  },
+};
+
 // MET-01 · Backend, storefront y panel de Pedidos verificados.
 export const storefrontFunnelAnnouncementDraft = {
   id: 'storefront-funnel-2026-12', revision: 1, category: 'improvement', severity: 'info',

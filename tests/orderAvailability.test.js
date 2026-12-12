@@ -11,6 +11,49 @@ const store = { id: 1, active: true, acceptingOrders: true, hours: [
   { dayOfWeek: 2, openTime: 14 * 60, closeTime: 23 * 60 + 30 },
 ] };
 
+test("the immediate cutoff is store-specific and independent of the last bookable slot", () => {
+  const now = new Date("2026-09-07T12:06:44.717Z");
+  const hours = [
+    { dayOfWeek: 1, openTime: "19:00", closeTime: "23:00" },
+    { dayOfWeek: 1, openTime: "13:45", closeTime: "15:17" },
+  ];
+  const lunch = buildOrderAvailability({ ...store, hours }, now, "Europe/Madrid");
+  assert.equal(lunch.serviceClosesAt, "2026-09-07T13:17:00.000Z");
+  assert.equal(lunch.days[0].slots.at(-1).time, "23:00");
+  assert.equal(buildOrderAvailability(store, now, "Europe/Madrid").serviceClosesAt, "2026-09-07T21:30:00.000Z");
+  assert.equal(buildOrderAvailability({ ...store, hours }, now, "UTC").serviceClosesAt, null);
+  for (const override of [{ hours: [] }, { acceptingOrders: false }, { operationsPaused: true }, { active: false }]) {
+    assert.equal(buildOrderAvailability({ ...store, ...override }, now, "Europe/Madrid").serviceClosesAt, null);
+  }
+  assert.equal(buildOrderAvailability({ ...store, hours }, new Date(lunch.serviceClosesAt), "Europe/Madrid").serviceClosesAt, null);
+});
+
+test("continuous shifts cross midnight, join overlaps and stop at the first one-minute break", () => {
+  const hours = [
+    { dayOfWeek: 2, openTime: "01:00", closeTime: "02:00" },
+    { dayOfWeek: 1, openTime: "20:00", closeTime: "01:00" },
+    { dayOfWeek: 2, openTime: "01:45", closeTime: "02:10" },
+    { dayOfWeek: 2, openTime: "02:11", closeTime: "04:00" },
+  ];
+  for (const at of ["2026-09-07T19:00Z", "2026-09-07T22:30Z"]) {
+    const result = buildOrderAvailability({ ...store, hours }, new Date(at), "Europe/Madrid");
+    assert.equal(result.serviceClosesAt, "2026-09-08T00:10:00.000Z");
+  }
+  const always = Array.from({ length: 7 }, (_, dayOfWeek) => ({ dayOfWeek, openTime: 0, closeTime: 1440 }));
+  assert.equal(buildOrderAvailability({ ...store, hours: always }, monday, "Europe/Madrid").serviceClosesAt, null);
+});
+
+test("the immediate cutoff follows real instants across both Madrid clock changes", () => {
+  const close = (at, closeTime) => buildOrderAvailability({
+    ...store, hours: [{ dayOfWeek: 0, openTime: "01:00", closeTime }],
+  }, new Date(at), "Europe/Madrid").serviceClosesAt;
+  assert.equal(close("2026-03-29T00:15Z", "02:30"), "2026-03-29T01:00:00.000Z");
+  assert.equal(close("2026-03-29T00:15Z", "04:00"), "2026-03-29T02:00:00.000Z");
+  assert.equal(close("2026-10-25T00:15Z", "02:30"), "2026-10-25T00:30:00.000Z");
+  assert.equal(close("2026-10-25T01:15Z", "02:30"), "2026-10-25T01:30:00.000Z");
+  assert.equal(close("2026-10-25T00:15Z", "04:00"), "2026-10-25T03:00:00.000Z");
+});
+
 test("off-hours requires scheduling; today/tomorrow use service hours and closed days have no fallback", () => {
   const result = buildOrderAvailability(store, monday, "Europe/Madrid");
   assert.equal(result.requiresSchedule, true);
@@ -183,6 +226,9 @@ test("HTTP checkout rejects missing or invalid schedules before creating a sale 
   const origin = `http://127.0.0.1:${server.address().port}`;
   const availability = await fetch(`${origin}/availability/1`).then((response) => response.json());
   assert.equal(availability.acceptingOrders, true);
+  assert.ok(Number.isFinite(Date.parse(availability.serverTime)));
+  if (availability.serviceOpen) assert.ok(Date.parse(availability.serviceClosesAt) > Date.parse(availability.serverTime));
+  else assert.equal(availability.serviceClosesAt, null);
   if (availability.requiresSchedule) {
     const response = await fetch(`${origin}/session`, { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ storeId: 1, partnerId: 1, paymentMode: "cash", cart: [{ qty: 1 }] }) });
