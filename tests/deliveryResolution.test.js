@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import express from 'express';
+import axios from 'axios';
 import router from '../routes/partners.js';
 import prisma from '../services/prisma.js';
 import {
@@ -118,6 +119,57 @@ test("delivery fee still applies the kilometer policy when distance is known", (
   );
 
   assert.equal(fee, 6.75);
+});
+
+test('manual geocoding uses the server key and the requested branch for coverage and pricing', async t => {
+  const previous = process.env.GOOGLE_GEOCODING_KEY;
+  process.env.GOOGLE_GEOCODING_KEY = 'test-server-key';
+  t.after(() => {
+    if (previous === undefined) delete process.env.GOOGLE_GEOCODING_KEY;
+    else process.env.GOOGLE_GEOCODING_KEY = previous;
+  });
+  const partner = { id: 8, country: 'PT', deliveryPricingMode: 'VARIABLE', deliveryRadiusKm: 5,
+    deliveryFeeBase: 3, deliveryBaseKm: 2, deliveryExtraPerKm: 1.25 };
+  const branch = { id: 3, slug: 'centro', city: 'Porto', latitude: 41.15, longitude: -8.61 };
+  t.mock.method(prisma, '$executeRawUnsafe', async () => 0);
+  t.mock.method(prisma, '$queryRawUnsafe', async () => [partner]);
+  const original = prisma.store.findMany;
+  prisma.store.findMany = async () => [{ ...branch, id: 4, slug: 'norte', city: 'Braga' }, branch];
+  t.after(() => { prisma.store.findMany = original; });
+  const queries = [];
+  t.mock.method(axios, 'get', async (_, { params }) => {
+    queries.push([params.address, params.region, params.key === 'test-server-key']);
+    const results = params.address === 'Rua A 1, Porto, PT' ? [{
+      geometry: { location: { lat: 41.16, lng: -8.62 } }, types: ['street_address'],
+      formatted_address: 'Rua A 1, Porto, PT',
+    }] : [];
+    return { data: { results } };
+  });
+  let distanceMeters = 4100;
+  const route = t.mock.method(axios, 'post', async () => ({
+    data: [{ destinationIndex: 0, distanceMeters, condition: 'ROUTE_EXISTS' }],
+  }));
+  const app = express();
+  app.use(express.json(), router);
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const request = address => fetch(`http://127.0.0.1:${server.address().port}/test/delivery/resolve`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ address, storeSlug: 'centro', coords: null }),
+  }).then(r => r.json());
+  const inside = await request('Rua A 1');
+  assert.deepEqual(queries, [['Rua A 1', 'PT', true], ['Rua A 1, Porto, PT', 'PT', true]]);
+  assert.equal(inside.nearestStore.slug, 'centro');
+  assert.equal(inside.deliveryFee, 6.75);
+  distanceMeters = 5001;
+  const outside = await request('Rua A 1');
+  assert.equal(outside.withinRange, false);
+  assert.equal(outside.deliveryFee, null);
+  const unknown = await request('Sin coincidencias');
+  assert.equal(unknown.withinRange, false);
+  assert.equal(unknown.nearestStore, null);
+  assert.equal(route.mock.callCount(), 2);
 });
 
 test("manual text geocodes can be approximate while still carrying usable coords", () => {

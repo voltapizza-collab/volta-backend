@@ -1,3 +1,7 @@
+# ENT-05 · Borrador del 12 de diciembre de 2026
+
+`storefrontAddressSelectionAnnouncementDraft` queda fuera del feed en ES/EN/IT/FR/PT hasta comprobar el formulario publicado. Explica la selección con Enter y la confirmación posterior. No anuncia geocodificación manual con distancia, que requiere configurar el proveedor en el backend. Véase `volta-storefront/docs/storefront-address-selection.md`.
+
 # ENT-04 — publicada el 12 de diciembre de 2026
 
 Se activa `storefrontOptionalAddressAnnouncementDraft` en ES/EN/IT/FR/PT tras publicar backend `f4eebff` y storefront `a5a6a6c`. En producción MyCrushPizza permitió llegar al carrito sin complemento y mantuvo la tarifa y el radio. Magic Pizza admitió la dirección de Vigo con y sin complemento. Sin cambios en la configuración pública de los 11 negocios, pedidos ni pagos. La selección de sugerencias con Enter requiere revisión independiente. Véase `volta-storefront/docs/storefront-optional-address.md`.

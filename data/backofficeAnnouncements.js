@@ -1278,3 +1278,16 @@ export const storefrontOptionalAddressAnnouncementDraft = {
 };
 backofficeAnnouncements.push({ ...storefrontOptionalAddressAnnouncementDraft,
   publishedAt: '2026-12-12T09:14:42.000Z', expiresAt: '2027-03-12T23:59:59.000Z' });
+
+// Keep out of the feed until the storefront keyboard flow is live and verified.
+export const storefrontAddressSelectionAnnouncementDraft = {
+  id: 'storefront-address-selection-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Elegir la dirección con el teclado',
+  message: 'Enter selecciona la sugerencia resaltada. El cliente puede añadir el piso o la puerta y confirmar la dirección cuando esté lista. Se mantienen tus reglas de reparto.',
+  translations: {
+    en: { title: 'Choosing an address with the keyboard', message: 'Enter selects the highlighted suggestion. Customers can add a floor or door number and confirm the address when it is ready. Your delivery rules still apply.' },
+    it: { title: 'Scegliere l’indirizzo con la tastiera', message: 'Invio seleziona il suggerimento evidenziato. Il cliente può aggiungere il piano o l’interno e confermare l’indirizzo quando è pronto. Le regole di consegna restano invariate.' },
+    fr: { title: 'Choisir une adresse au clavier', message: 'Entrée sélectionne la suggestion en surbrillance. Le client peut ajouter l’étage ou la porte et confirmer l’adresse une fois chargée. Vos règles de livraison restent les mêmes.' },
+    pt: { title: 'Escolher a morada com o teclado', message: 'A tecla Enter seleciona a sugestão destacada. O cliente pode acrescentar o andar ou a porta e confirmar a morada quando estiver pronta. Mantêm-se as suas regras de entrega.' },
+  },
+};
