@@ -1,6 +1,6 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
-// INI-02 · Activate after verifying the public service cutoff in both deployments.
+// INI-02 · Hora límite del turno de cada tienda.
 export const storefrontServiceCloseAnnouncementDraft = {
   id: 'storefront-service-close-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Hora límite para pedidos inmediatos',
@@ -1337,3 +1337,6 @@ backofficeAnnouncements.push({ ...storefrontLanguageAnnouncementDraft,
 
 backofficeAnnouncements.push({ ...storefrontFunnelAnnouncementDraft,
   publishedAt: '2026-12-12T22:49:59.450Z', expiresAt: '2027-03-12T23:59:59.000Z' });
+
+backofficeAnnouncements.push({ ...storefrontServiceCloseAnnouncementDraft,
+  publishedAt: '2026-12-12T23:19:30.656Z', expiresAt: '2027-03-13T23:59:59.000Z' });

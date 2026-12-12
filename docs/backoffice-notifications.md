@@ -1,6 +1,6 @@
-# INI-02 · Borrador local del 13 de diciembre de 2026
+# INI-02 · Publicada el 13 de diciembre de 2026
 
-La nota `storefrontServiceCloseAnnouncementDraft` está traducida y fuera del catálogo activo. Activar la revisión 1 tras comprobar la hora de cierre en dos tiendas, primero con el backend actualizado y después con el storefront. La hora se deriva de las franjas existentes de cada tienda.
+Se activa la revisión 1 de `storefrontServiceCloseAnnouncementDraft` en ES/EN/IT/FR/PT tras publicar backend `009af8e` y storefront `ff9b93d`. La disponibilidad de las 12 tiendas coincidió con sus horarios y estados de recepción. En MyCrushPizza y Magic Pizza se comprobó en vivo la opción de programar fuera de horario. Se simuló en el navegador el cierre de cada turno con sus franjas reales. El carrito pasó a programación y conservó el total en ambas tiendas. No se hicieron pedidos ni pagos.
 
 # MET-01 · Publicada el 12 de diciembre de 2026
 
