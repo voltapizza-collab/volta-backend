@@ -1,6 +1,6 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
-// MET-01 · Activar tras comprobar los retornos a la carta en el storefront publicado.
+// MET-01 · Retornos a la carta verificados en producción.
 export const storefrontMenuReturnAnnouncementDraft = {
   id: 'storefront-menu-return-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Vuelta a la carta en el recorrido de compra',
@@ -1353,3 +1353,6 @@ backofficeAnnouncements.push({ ...storefrontFunnelAnnouncementDraft,
 
 backofficeAnnouncements.push({ ...storefrontServiceCloseAnnouncementDraft,
   publishedAt: '2026-12-12T23:19:30.656Z', expiresAt: '2027-03-13T23:59:59.000Z' });
+
+backofficeAnnouncements.push({ ...storefrontMenuReturnAnnouncementDraft,
+  publishedAt: '2026-12-12T23:35:38.076Z', expiresAt: '2027-03-13T23:59:59.000Z' });
