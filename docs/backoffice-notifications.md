@@ -1,6 +1,6 @@
-# ENT-05 · Borrador del 12 de diciembre de 2026
+# ENT-05 · Publicada el 12 de diciembre de 2026
 
-`storefrontAddressSelectionAnnouncementDraft` queda fuera del feed en ES/EN/IT/FR/PT hasta comprobar el formulario publicado. Explica la selección con Enter y la confirmación posterior. No anuncia geocodificación manual con distancia, que requiere configurar el proveedor en el backend. Véase `volta-storefront/docs/storefront-address-selection.md`.
+Se activa `storefrontAddressSelectionAnnouncementDraft` en ES/EN/IT/FR/PT después de publicar backend `cc840eb` y storefront `510ec04`. Se verificó la selección con Enter en MyCrushPizza y Magic Pizza, con confirmación por teclado y por botón. Pasaron 19 comprobaciones de cobertura en ocho sucursales. Los 24 campos de configuración pública de 11 negocios permanecen iguales. La geocodificación de texto manual con distancia sigue pendiente de credencial del servidor. Véase `volta-storefront/docs/storefront-address-selection.md`.
 
 # ENT-04 — publicada el 12 de diciembre de 2026
 

@@ -1279,7 +1279,7 @@ export const storefrontOptionalAddressAnnouncementDraft = {
 backofficeAnnouncements.push({ ...storefrontOptionalAddressAnnouncementDraft,
   publishedAt: '2026-12-12T09:14:42.000Z', expiresAt: '2027-03-12T23:59:59.000Z' });
 
-// Keep out of the feed until the storefront keyboard flow is live and verified.
+// ENT-05 verified with the keyboard in MyCrushPizza and Magic Pizza.
 export const storefrontAddressSelectionAnnouncementDraft = {
   id: 'storefront-address-selection-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Elegir la dirección con el teclado',
@@ -1291,3 +1291,5 @@ export const storefrontAddressSelectionAnnouncementDraft = {
     pt: { title: 'Escolher a morada com o teclado', message: 'A tecla Enter seleciona a sugestão destacada. O cliente pode acrescentar o andar ou a porta e confirmar a morada quando estiver pronta. Mantêm-se as suas regras de entrega.' },
   },
 };
+backofficeAnnouncements.push({ ...storefrontAddressSelectionAnnouncementDraft,
+  publishedAt: '2026-12-12T09:30:30.000Z', expiresAt: '2027-03-12T23:59:59.000Z' });
