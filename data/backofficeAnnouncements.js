@@ -1263,7 +1263,7 @@ export const storefrontEntranceBrandingAnnouncementDraft = {
 backofficeAnnouncements.push({ ...storefrontEntranceBrandingAnnouncementDraft,
   publishedAt: '2026-12-11T12:53:04.000Z', expiresAt: '2027-03-11T23:59:59.000Z' });
 
-// ENT-04: keep outside the feed until the storefront is published and verified.
+// ENT-04 verified on MyCrushPizza and Magic Pizza.
 export const storefrontOptionalAddressAnnouncementDraft = {
   id: 'storefront-optional-address-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Complemento de dirección opcional',
@@ -1276,3 +1276,5 @@ export const storefrontOptionalAddressAnnouncementDraft = {
     pt: { title: 'Complemento de morada opcional', message: 'O cliente pode continuar sem indicar andar, porta ou detalhes da casa. Se acrescentar esse detalhe, fica guardado na morada do pedido.', detail: 'A morada principal continua obrigatória e mantêm-se as verificações e regras de entrega de cada loja. É reutilizado o campo existente, sem novas configurações.' },
   },
 };
+backofficeAnnouncements.push({ ...storefrontOptionalAddressAnnouncementDraft,
+  publishedAt: '2026-12-12T09:14:42.000Z', expiresAt: '2027-03-12T23:59:59.000Z' });

@@ -1,6 +1,6 @@
-# ENT-04 — borrador local del 12 de diciembre de 2026
+# ENT-04 — publicada el 12 de diciembre de 2026
 
-`storefrontOptionalAddressAnnouncementDraft` contiene ES/EN/IT/FR/PT y permanece fuera del feed hasta publicar y comprobar el storefront. Explica que piso, puerta o casa es opcional, conservando el detalle cuando se facilita y las validaciones de dirección y reparto. El backend ya admite `delivery.addressLine2` vacío; no hay cambios funcionales ni configuraciones nuevas. Alcance: `volta-storefront/docs/storefront-optional-address.md`.
+Se activa `storefrontOptionalAddressAnnouncementDraft` en ES/EN/IT/FR/PT tras publicar backend `f4eebff` y storefront `a5a6a6c`. En producción MyCrushPizza permitió llegar al carrito sin complemento y mantuvo la tarifa y el radio. Magic Pizza admitió la dirección de Vigo con y sin complemento. Sin cambios en la configuración pública de los 11 negocios, pedidos ni pagos. La selección de sugerencias con Enter requiere revisión independiente. Véase `volta-storefront/docs/storefront-optional-address.md`.
 
 # CFG-01 — publicada el 11 de diciembre de 2026
 
