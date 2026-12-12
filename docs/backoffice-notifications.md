@@ -1,3 +1,7 @@
+# MET-01 · Borrador local del 12 de diciembre de 2026
+
+`storefrontFunnelAnnouncementDraft` queda fuera del catálogo activo. Después de desplegar la migración, el backend y el storefront, comprobar el panel de Mis pedidos, sus filtros y la medición opcional por negocio. Activar entonces la revisión 1 con sus traducciones EN, IT, FR y PT. No se envían avisos en esta fase.
+
 # CON-02 · Publicada el 12 de diciembre de 2026
 
 Se activa `storefrontLanguageAnnouncementDraft` en ES/EN/IT/FR/PT tras publicar backend `9ca9d25` y storefront `adc7e21`. En MyCrushPizza y Magic Pizza se comprobaron diez recorridos hasta la revisión en efectivo, sin confirmar pedidos ni iniciar pagos. El selector muestra Volta como gestor. Los 26 campos públicos de los 11 negocios permanecen iguales. Véase `volta-storefront/docs/storefront-contact-internationalization.md`.

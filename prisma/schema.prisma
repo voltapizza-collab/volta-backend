@@ -133,6 +133,7 @@ enum DirectDiscountTargetType {
   PRODUCT
 }
 model Partner {
+  funnelEvents StorefrontEvent[]
   attendanceWorkers AttendanceWorker[]
   posSessions PosSession[]
   id        Int      @id @default(autoincrement())
@@ -196,6 +197,7 @@ model Partner {
   smsCreditLedger     SmsCreditLedger[]
 }
 model Store {
+  funnelEvents StorefrontEvent[]
   attendanceSettings AttendanceSettings?
   attendanceAssignments AttendanceAssignment[]
   attendanceZone String? @db.VarChar(64)
@@ -514,7 +516,32 @@ model OnboardingRequest {
   @@index([status, createdAt])
   @@index([email])
 }
+// First-party, opt-in telemetry. No customer fields or copy of store configuration.
+model StorefrontEvent {
+  id         Int       @id @default(autoincrement())
+  partnerId  Int
+  partner    Partner   @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  storeId    Int?
+  store      Store?    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  journey    String    @db.Char(64)
+  sequence   Int
+  step       String    @db.VarChar(24)
+  reason     String?   @db.VarChar(24)
+  mode       String?   @db.VarChar(12)
+  service    String?   @db.VarChar(16)
+  saleId     Int?      @unique
+  sale       Sale?     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  outcome    String?   @db.VarChar(16)
+  createdAt  DateTime  @default(now())
+
+  @@unique([partnerId, journey, sequence])
+  @@index([partnerId, createdAt])
+  @@index([storeId])
+  @@index([createdAt])
+}
+
 model Sale {
+  funnelEvents StorefrontEvent[]
   id                      Int                 @id @default(autoincrement())
   code                    String              @unique
   date                    DateTime            @default(now())

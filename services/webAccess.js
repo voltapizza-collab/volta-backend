@@ -9,6 +9,7 @@ const canonical = req => decodeURIComponent(req.path).replace(/^\/api(?=\/)/, ''
 // Public routes have their own business validation / signed webhook / capability token.
 // Everything else requires a server session, including aliases and newly added routes.
 export function isPublicWebRoute(method, path) {
+  if (method === 'POST' && path === '/storefront-funnel/events') return true;
   if (method === 'POST' && path === '/onboarding/demo-requests') return true;
   const read = ['GET', 'HEAD'].includes(method);
   if (read && /^\/(?:health|backoffice(?:\/[^/]+)?|Backoffice(?:\/[^/]+)?)$/.test(path)) return true;
@@ -125,7 +126,7 @@ export async function authorizeBackoffice(db, req, path) {
   for (const [pattern, model] of resources) if ((match = pattern.exec(path))) { await assertOwned(db, s, model, match[1]); return; }
   // Lists always receive the authenticated partner, never an optional all-business filter.
   const lists = /^\/(?:stores|customers(?:\/(?:admin|search|segment-stats|resegment))?|pizzas(?:\/overview)?|promos|direct-discounts|incentives|ingredient-extras(?:\/all|\/\d+)?|ingredient-category-uses(?:\/all|\/\d+)?|myorders\/(?:pending|summary)|coupons\/(?:channel-shift-qr|bulk-generate|push-customer|metrics|redemptions|gallery-pools(?:\/order)?)|communications\/sms\/(?:preview|send)|product-reviews\/analytics\/summary|tracking-alerts)$/;
-  if (lists.test(path)) {
+  if (lists.test(path) || (read && path === '/storefront-funnel/summary')) {
     Object.defineProperty(req, 'query', { value: { ...req.query, partnerId: String(s.partnerId) }, configurable: true });
     if (!read && req.body && !req.is('multipart/form-data')) req.body.partnerId = s.partnerId;
     return;

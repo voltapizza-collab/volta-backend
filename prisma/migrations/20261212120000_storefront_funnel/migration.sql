@@ -1,0 +1,23 @@
+CREATE TABLE `StorefrontEvent` (
+    `id` INTEGER NOT NULL AUTO_INCREMENT,
+    `partnerId` INTEGER NOT NULL,
+    `storeId` INTEGER NULL,
+    `journey` CHAR(64) NOT NULL,
+    `sequence` INTEGER NOT NULL,
+    `step` VARCHAR(24) NOT NULL,
+    `reason` VARCHAR(24) NULL,
+    `mode` VARCHAR(12) NULL,
+    `service` VARCHAR(16) NULL,
+    `saleId` INTEGER NULL,
+    `outcome` VARCHAR(16) NULL,
+    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`id`),
+    UNIQUE INDEX `StorefrontEvent_saleId_key` (`saleId`),
+    UNIQUE INDEX `StorefrontEvent_partnerId_journey_sequence_key` (`partnerId`, `journey`, `sequence`),
+    INDEX `StorefrontEvent_partnerId_createdAt_idx` (`partnerId`, `createdAt`),
+    INDEX `StorefrontEvent_storeId_idx` (`storeId`),
+    INDEX `StorefrontEvent_createdAt_idx` (`createdAt`),
+    CONSTRAINT `StorefrontEvent_partnerId_fkey` FOREIGN KEY (`partnerId`) REFERENCES `Partner`(`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT `StorefrontEvent_storeId_fkey` FOREIGN KEY (`storeId`) REFERENCES `Store`(`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT `StorefrontEvent_saleId_fkey` FOREIGN KEY (`saleId`) REFERENCES `Sale`(`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;

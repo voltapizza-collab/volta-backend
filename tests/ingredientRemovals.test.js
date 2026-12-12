@@ -65,9 +65,12 @@ test("rejects malformed removals, contradictions, halves, promotions, rewards an
 
 test("HTTP checkout saves canonical removals and rejects invalid requests before creating a sale", async (t) => {
   const saved = [];
-  const store = { id: 3, partnerId: 7, active: true, acceptingOrders: true, pickupEnabled: true, hours: [] };
+  const store = { id: 3, partnerId: 7, active: true, acceptingOrders: true, pickupEnabled: true,
+    hours: Array.from({ length: 7 }, (_, dayOfWeek) => ({ dayOfWeek, openTime: "00:00", closeTime: "24:00" })) };
   const customer = { id: 5, name: "Cliente", phone: "+34612345678", address_1: "Calle de prueba" };
+  const attempts = [];
   const prisma = { ...mock(),
+    storefrontEvent: { create: async ({ data }) => attempts.push(data) },
     menuPizza: { findMany: async query => query.where.stocks ? mock().menuPizza.findMany(query) :
       [{ ...pizza, status: "ACTIVE", type: "SELLABLE", stocks: [{ active: true }] }] },
     ingredient: { findMany: async () => [10, 11].map(id => ({ id, status: "ACTIVE", storeStocks: [{ active: true }] })) },
@@ -85,17 +88,21 @@ test("HTTP checkout saves canonical removals and rejects invalid requests before
   t.after(() => new Promise((resolve) => server.close(resolve)));
   const post = (cart) => fetch(`http://127.0.0.1:${server.address().port}/session`, {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ partnerId: 7, storeId: 3, paymentMode: "cash", customer: { id: 5 }, delivery: { method: "PICKUP" }, cart }),
+    body: JSON.stringify({ partnerId: 7, storeId: 3, paymentMode: "cash", funnel: { token: "c".repeat(32), consent: true }, customer: { id: 5, phone: customer.phone, name: customer.name }, delivery: { method: "PICKUP" }, cart }),
   });
   const rejected = await post([{ ...line, removedIngredients: [{ ingredientId: 999 }] }]);
   assert.equal(rejected.status, 400);
   assert.equal((await rejected.json()).error, "ingredient_removal_unavailable");
   assert.equal(saved.length, 0);
+  assert.equal(attempts.length, 0);
   const accepted = await post([line, { ...line, cartLineId: "normal", removedIngredients: [] }]);
   const body = await accepted.json();
   assert.equal(accepted.status, 200, JSON.stringify(body));
   assert.equal(body.total, 40);
   assert.equal(saved.length, 1);
+  assert.equal(attempts.length, 1);
+  assert.equal(attempts[0].saleId, saved[0].id);
+  assert.equal(attempts[0].step, "cash");
   const products = saved[0].products;
   assert.deepEqual(products[0].removedIngredients, [{ ingredientId: 10, name: "Cebolla" }]);
   assert.deepEqual(products[1].removedIngredients, []);

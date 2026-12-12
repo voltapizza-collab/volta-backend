@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import { signPublicAction } from '../services/publicCapabilities.js';
 import express from "express";
 import { getOrderMinimum, getShippingBenefitFee, getDeliveryBlocks } from "../services/fulfillmentPolicy.js";
+import { linkAttempt, noteOutcome } from "../services/storefrontFunnel.js";
 import { validateCheckoutAvailability } from "../services/checkoutAvailability.js";
 import { validateCheckoutPricing } from "../services/checkoutPricing.js";
 import { validateCheckoutDelivery, deliveryPolicyFingerprint, calculateDeliveryFee } from "../services/checkoutDelivery.js";
@@ -1137,6 +1138,7 @@ export default function checkoutRoutes(prisma) {
         return createdSale;
       }, { isolationLevel: "ReadCommitted", maxWait: 10000, timeout: 20000 });
 
+      void linkAttempt(prisma, req.body.funnel, sale, paymentMode);
       if (paymentMode === "cash") {
         return res.json({
           ok: true,
@@ -1174,6 +1176,7 @@ export default function checkoutRoutes(prisma) {
         }
       } catch (error) {
         if (error.statusCode >= 400 && error.statusCode < 500 && ![408, 409, 429].includes(error.statusCode)) {
+          void noteOutcome(prisma, sale.id, "failed");
           await prisma.couponReservation.updateMany({ where: { saleId: sale.id, status: "RESERVED" }, data: { status: "RELEASED" } });
         }
         // An ambiguous outcome must keep its reservation: Stripe may still accept payment.
@@ -1507,6 +1510,12 @@ export default function checkoutRoutes(prisma) {
     try {
       if (["checkout.session.expired", "checkout.session.async_payment_failed"].includes(event.type)) {
         await releaseCouponReservation(prisma, session);
+        if (session.metadata?.purpose === "order_checkout" && session.id) {
+          const outcome = event.type === "checkout.session.expired" ? "expired" : "failed";
+          void noteOutcome(prisma, Number(session.metadata.saleId), outcome, {
+            sale: { stripeCheckoutSessionId: session.id },
+          });
+        }
         return res.json({ ok: true });
       }
       if (session.metadata?.purpose === "boost_checkout") {
