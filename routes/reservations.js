@@ -1,8 +1,9 @@
+import { storefrontPhone, phoneVariants } from "../services/storefrontPhone.js";
 import { signPublicAction } from '../services/publicCapabilities.js';
 import express from "express";
 import { reserveSmsCreditForMessage, refundSmsCreditForMessage } from "../services/smsCredits.js";
 import { isPartnerSmsServiceEnabled } from "../services/smsNotificationSettings.js";
-import { estimateSmsParts, normalizeE164Phone, sendTelnyxSms } from "../services/telnyx.js";
+import { estimateSmsParts, sendTelnyxSms } from "../services/telnyx.js";
 import { sendReservationCanceledTrackingSms } from "../services/trackingNotifications.js";
 
 const TZ = process.env.TIMEZONE || "Europe/Madrid";
@@ -93,15 +94,6 @@ const serializeReservation = (reservation) => ({
   status: String(reservation.status || "").toLowerCase(),
 });
 
-const cleanDigits = (value) => String(value || "").replace(/\D/g, "");
-
-const phoneBase9 = (value) => {
-  const digits = cleanDigits(value);
-  if (digits.length === 9) return digits;
-  if (digits.length === 11 && digits.startsWith("34")) return digits.slice(2);
-  if (digits.length > 9) return digits.slice(-9);
-  return null;
-};
 
 const publicFrontendBaseUrl = () =>
   (
@@ -149,16 +141,13 @@ async function genCustomerCode(prisma) {
   return code;
 }
 
-async function upsertReservationCustomer(tx, { partnerId, customerName, customerPhone }) {
-  const normalizedPhone = normalizeE164Phone(customerPhone);
-  const base9 = phoneBase9(customerPhone);
-
-  if (!normalizedPhone || !base9) return null;
+async function upsertReservationCustomer(tx, { partnerId, country, customerName, customerPhone: normalizedPhone }) {
+  if (!normalizedPhone) return null;
 
   const existing = await tx.customer.findFirst({
     where: {
       partnerId,
-      phone: { contains: base9 },
+      phone: { in: phoneVariants(normalizedPhone, country) },
     },
   });
 
@@ -286,7 +275,7 @@ export default function reservationsRoutes(prisma) {
   router.post("/", async (req, res) => {
     const storeId = parsePositiveInt(req.body.storeId);
     const customerName = String(req.body.customerName || "").trim();
-    const customerPhone = String(req.body.customerPhone || "").trim();
+    let customerPhone = String(req.body.customerPhone || "").trim();
     const partySize = parsePositiveInt(req.body.partySize);
     const reservationDate = parseDateOnly(req.body.reservationDate);
     const reservationTime = String(req.body.reservationTime || "").trim();
@@ -311,6 +300,7 @@ export default function reservationsRoutes(prisma) {
             partner: {
               select: {
                 name: true,
+                country: true,
               },
             },
           },
@@ -320,6 +310,10 @@ export default function reservationsRoutes(prisma) {
           throw new Error("store not available for reservations");
         }
 
+        if (customerPhone) {
+          customerPhone = storefrontPhone(customerPhone, store.partner?.country);
+          if (!customerPhone) throw new Error("invalid_phone");
+        }
         const capacity = store.reservationCapacity || 0;
         if (capacity <= 0) throw new Error("no capacity");
 
@@ -373,6 +367,7 @@ export default function reservationsRoutes(prisma) {
         }
 
         await upsertReservationCustomer(tx, {
+          country: store.partner?.country,
           partnerId: store.partnerId,
           customerName,
           customerPhone,

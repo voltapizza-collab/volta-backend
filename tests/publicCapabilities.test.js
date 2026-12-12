@@ -16,7 +16,7 @@ test('customer actions bind purpose, id and expiry; repeat reads only signed rec
   assert.equal(verifyPublicAction(repeat, 'repeat', Date.now() + 120000), null);
   assert.equal(verifyPublicAction(`${repeat.slice(0, -1)}${repeat.endsWith('a') ? 'b' : 'a'}`, 'repeat'), null);
   let where;
-  const db = { customer: { findMany: async () => [] }, sale: { findMany: async args => { where = args.where; return []; } } };
+  const db = { partner: { findUnique: async () => ({ country: 'ES' }) }, customer: { findMany: async () => [] }, sale: { findMany: async args => { where = args.where; return []; } } };
   const app = express(); app.use(express.json()); app.use(webAccess(db)); app.use('/api/myorders', myordersRoutes(db));
   app.use((_req, res) => res.json({ reached: true }));
   const server = await new Promise(resolve => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
@@ -30,6 +30,13 @@ test('customer actions bind purpose, id and expiry; repeat reads only signed rec
   assert.equal(where.partnerId, 2);
   assert.equal(where.storeId, 21);
   assert.equal(where.status, 'PAID');
+  const foreign = path.replace('600000000', '%2B33600000000');
+  const headers = { 'X-Volta-Receipts': JSON.stringify([repeat]) };
+  assert.equal((await fetch(url(foreign), { headers })).status, 200);
+  assert.deepEqual(where.id, { in: [501] });
+  assert.deepEqual(where.OR, ['+33600000000', '0033600000000'].map(equals => ({
+    customerData: { path: '$.phone', equals },
+  })));
   const patch = (id, token) => fetch(url(`/api/reservations/${id}/cancel`), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cancelToken: token }) });
   assert.equal((await patch(91, cancel)).status, 200);
   assert.equal((await patch(92, cancel)).status, 403);

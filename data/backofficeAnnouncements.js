@@ -1293,3 +1293,16 @@ export const storefrontAddressSelectionAnnouncementDraft = {
 };
 backofficeAnnouncements.push({ ...storefrontAddressSelectionAnnouncementDraft,
   publishedAt: '2026-12-12T09:30:30.000Z', expiresAt: '2027-03-12T23:59:59.000Z' });
+
+// CON-02. Publish after both services and the public checkout have been verified.
+export const storefrontLanguageAnnouncementDraft = {
+  id: 'storefront-language-contact-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Compra en el idioma del navegador',
+  message: 'La compra y el pago online usan español, inglés, italiano, francés o portugués. Revisa el país y la moneda de tu negocio. Los clientes pueden introducir teléfonos extranjeros con prefijo internacional.',
+  translations: {
+    en: { title: 'Checkout in the browser language', message: 'Ordering and online payment use Spanish, English, Italian, French or Portuguese. Check your business country and currency. Customers can enter foreign numbers with a country code.' },
+    it: { title: 'Acquisto nella lingua del browser', message: 'Ordini e pagamenti online sono disponibili in spagnolo, inglese, italiano, francese o portoghese. Verifica il paese e la valuta della tua attività. Per i numeri esteri usa il prefisso internazionale.' },
+    fr: { title: 'Commande dans la langue du navigateur', message: 'La commande et le paiement en ligne utilisent l’espagnol, l’anglais, l’italien, le français ou le portugais. Vérifiez le pays et la devise de votre établissement. Les numéros étrangers sont acceptés avec leur indicatif.' },
+    pt: { title: 'Compra no idioma do navegador', message: 'Os pedidos e pagamentos online usam espanhol, inglês, italiano, francês ou português. Verifique o país e a moeda do negócio. Os clientes podem indicar números estrangeiros com indicativo internacional.' },
+  },
+};

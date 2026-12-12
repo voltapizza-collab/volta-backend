@@ -1,3 +1,4 @@
+import { storefrontPhone, phoneVariants } from "../services/storefrontPhone.js";
 import { completeOrderWithEffects, posOutboxEnabled } from '../services/posOutbox.js';
 import express from "express";
 import { getBoostSettings } from "../services/boostSettings.js";
@@ -759,10 +760,6 @@ const buildBoostReturnUrl = (req, sale, status) => {
   return `${origin}${path}${separator}${params.toString()}&session_id={CHECKOUT_SESSION_ID}`;
 };
 
-const normalizePhone = (value) =>
-  String(value || "")
-    .replace(/[^\d+]/g, "")
-    .trim();
 
 const getLineName = (item) =>
   String(
@@ -890,19 +887,20 @@ export const buildRepeatCartDraft = (sale) => {
 
 const findRepeatSales = async (
   prisma,
-  { partnerId, storeId, customerId, phone, rawPhone, take = 1, authorizedSaleIds }
+  { partnerId, storeId, customerId, phone, take = 1, authorizedSaleIds }
 ) => {
-  const matchingCustomerIds = phone
+  const partner = phone ? await prisma.partner.findUnique({
+    where: { id: partnerId }, select: { country: true },
+  }) : null;
+  const number = storefrontPhone(phone, partner?.country);
+  if (phone && !number) return [];
+  const phones = phoneVariants(number, partner?.country);
+  const matchingCustomerIds = number
     ? (
         await prisma.customer.findMany({
           where: {
             partnerId,
-            OR: [
-              { phone: { contains: phone } },
-              ...(rawPhone && rawPhone !== phone
-                ? [{ phone: { contains: rawPhone } }]
-                : []),
-            ],
+            phone: { in: phones },
           },
           select: { id: true },
           take: 10,
@@ -917,30 +915,11 @@ const findRepeatSales = async (
       ...(storeId ? { storeId } : {}),
       status: authorizedSaleIds ? "PAID" : { not: "CANCELED" },
       OR: [
-        ...(customerId ? [{ customerId }] : []),
+        ...(customerId && !phone ? [{ customerId }] : []),
         ...(matchingCustomerIds.length
           ? [{ customerId: { in: matchingCustomerIds } }]
           : []),
-        ...(phone
-          ? [
-              {
-                customerData: {
-                  path: "$.phone",
-                  string_contains: phone,
-                },
-              },
-            ]
-          : []),
-        ...(rawPhone && rawPhone !== phone
-          ? [
-              {
-                customerData: {
-                  path: "$.phone",
-                  string_contains: rawPhone,
-                },
-              },
-            ]
-          : []),
+        ...phones.map(value => ({ customerData: { path: "$.phone", equals: value } })),
       ],
     },
     include: {
@@ -1146,8 +1125,7 @@ export default function myordersRoutes(prisma) {
     const partnerId = parsePositiveInt(req.query.partnerId);
     const storeId = parsePositiveInt(req.query.storeId);
     const customerId = parsePositiveInt(req.query.customerId);
-    const rawPhone = String(req.query.phone || "").trim();
-    const phone = normalizePhone(req.query.phone);
+    const phone = String(req.query.phone || "").trim();
 
     if (!partnerId) {
       return res.status(400).json({ error: "partnerId requerido" });
@@ -1163,7 +1141,6 @@ export default function myordersRoutes(prisma) {
         storeId,
         customerId,
         phone,
-        rawPhone,
         authorizedSaleIds: req.authorizedRepeatSaleIds,
         take: 3,
       });
@@ -1185,8 +1162,7 @@ export default function myordersRoutes(prisma) {
     const partnerId = parsePositiveInt(req.query.partnerId);
     const storeId = parsePositiveInt(req.query.storeId);
     const customerId = parsePositiveInt(req.query.customerId);
-    const rawPhone = String(req.query.phone || "").trim();
-    const phone = normalizePhone(req.query.phone);
+    const phone = String(req.query.phone || "").trim();
 
     if (!partnerId) {
       return res.status(400).json({ error: "partnerId requerido" });
@@ -1202,7 +1178,6 @@ export default function myordersRoutes(prisma) {
         storeId,
         customerId,
         phone,
-        rawPhone,
         authorizedSaleIds: req.authorizedRepeatSaleIds,
         take: 1,
       });

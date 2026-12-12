@@ -1,3 +1,4 @@
+import { storefrontPhone, phoneVariants } from "../services/storefrontPhone.js";
 import crypto from 'node:crypto';
 import { signPublicAction } from '../services/publicCapabilities.js';
 import express from "express";
@@ -90,7 +91,6 @@ const asArray = (value) => {
   }
   return [];
 };
-const normalizeDigits = (value) => String(value || "").replace(/\D/g, "");
 const normalizeEmail = (value) => {
   const email = String(value || "").trim().toLowerCase();
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : "";
@@ -158,18 +158,6 @@ const isPaymentMethodAllowedForStore = (settings, methodId, storeId) => {
   return !storeIds.length || storeIds.includes(numericStoreId);
 };
 
-const esBase9 = (phone) => {
-  const digits = normalizeDigits(phone);
-  if (digits.length === 9) return digits;
-  if (digits.length === 11 && digits.startsWith("34")) return digits.slice(2);
-  if (digits.length > 9) return digits.slice(-9);
-  return null;
-};
-
-const toE164ES = (phone) => {
-  const base9 = esBase9(phone);
-  return base9 ? `+34${base9}` : null;
-};
 
 const getLineQty = (line) => {
   const qty = Number(line?.qty ?? line?.quantity ?? 1);
@@ -616,12 +604,13 @@ const isUsableCoordinatePair = (lat, lng) => {
   return Number.isFinite(safeLat) && Number.isFinite(safeLng) && !(safeLat === 0 && safeLng === 0);
 };
 
-const resolveCheckoutCustomer = async (tx, { partnerId, customer, delivery, store }) => {
+export const resolveCheckoutCustomer = async (tx, { country, partnerId, customer, delivery, store }) => {
   const customerId = parsePositiveInt(customer?.id || customer?.customerId);
   const rawName = String(customer?.name || "").trim();
   const email = normalizeEmail(customer?.email);
-  const normalizedPhone = toE164ES(customer?.phone);
-  const base9 = esBase9(customer?.phone);
+  const normalizedPhone = storefrontPhone(customer?.phone, country);
+  if (customer?.phone && !normalizedPhone) return null;
+  const phones = phoneVariants(normalizedPhone, country);
   const address = String(
     customer?.address_1 ||
       customer?.address ||
@@ -634,7 +623,7 @@ const resolveCheckoutCustomer = async (tx, { partnerId, customer, delivery, stor
       where: { id: customerId, partnerId },
     });
 
-    if (!existing) return null;
+    if (!existing || (normalizedPhone && existing.phone && storefrontPhone(existing.phone, country) !== normalizedPhone)) return null;
 
     const updateData = {
       ...(rawName && !existing.name ? { name: rawName } : {}),
@@ -658,12 +647,12 @@ const resolveCheckoutCustomer = async (tx, { partnerId, customer, delivery, stor
       : existing;
   }
 
-  if (!rawName || !normalizedPhone || !base9) return null;
+  if (!rawName || !normalizedPhone) return null;
 
   const existing = await tx.customer.findFirst({
     where: {
       partnerId,
-      phone: { contains: base9 },
+      phone: { in: phones },
     },
   });
 
@@ -1074,6 +1063,7 @@ export default function checkoutRoutes(prisma) {
 
         assertQrCouponCustomer(lockedCoupon?.coupon, customerInput);
         const customer = await resolveCheckoutCustomer(tx, {
+          country: currentPartner.country,
           partnerId,
           customer: customerInput,
           delivery: {
@@ -1103,7 +1093,7 @@ export default function checkoutRoutes(prisma) {
             customerData: {
               source: "storefront",
               name: customer.name || String(customerInput.name || "").trim(),
-              phone: customer.phone || toE164ES(customerInput.phone),
+              phone: storefrontPhone(customerInput.phone || customer.phone, currentPartner.country),
               email: checkoutEmail || null,
               address_1: fullDeliveryAddress || sanitizedDelivery.address || customer.address_1 || "",
               zipCode: customer.zipCode || extractZipCode(sanitizedDelivery.address),
@@ -1161,6 +1151,7 @@ export default function checkoutRoutes(prisma) {
       }
 
       const sessionOptions = {
+        locale: req.body.locale,
         sale,
         partner,
         store,

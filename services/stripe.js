@@ -146,7 +146,16 @@ export const createSmsCreditsCheckoutSession = async ({
   );
 };
 
+const orderCopy = {
+  es: ["Pedido", "Pedido programado", "Cobro gestionado por", "Restaurante"],
+  en: ["Order", "Scheduled order", "Payment managed by", "Restaurant"],
+  it: ["Ordine", "Ordine programmato", "Pagamento gestito da", "Ristorante"],
+  fr: ["Commande", "Commande programmée", "Paiement géré par", "Restaurant"],
+  pt: ["Pedido", "Pedido agendado", "Pagamento gerido por", "Restaurante"],
+};
+
 export const createOrderCheckoutSession = async ({
+  locale,
   sale,
   partner,
   store,
@@ -167,12 +176,14 @@ export const createOrderCheckoutSession = async ({
   const cleanCurrency = String(currency || "eur").trim().toLowerCase();
   // Commercial identity comes from the partner loaded by checkout, never the client.
   // This does not change the Stripe account, settlement merchant or bank descriptor.
-  const checkoutName = String(partner.name || "").trim() || String(store.storeName || "").trim() || "Restaurante";
+  const language = typeof locale === "string" && Object.hasOwn(orderCopy, locale) ? locale : "es";
+  const [order, scheduled, managedBy, fallback] = orderCopy[language];
+  const checkoutName = String(partner.name || "").trim() || String(store.storeName || "").trim() || fallback;
   const customerData = sale.customerData && typeof sale.customerData === "object" ? sale.customerData : {};
 
   appendParam(params, "mode", "payment");
   appendParam(params, "branding_settings[display_name]", checkoutName);
-  appendParam(params, "custom_text[submit][message]", `Cobro gestionado por ${getPaymentCollector().displayName}.`);
+  appendParam(params, "custom_text[submit][message]", `${managedBy} ${getPaymentCollector().displayName}.`);
   appendParam(params, "payment_method_types[0]", paymentMethod);
   appendParam(params, "wallet_options[link][display]", "never");
   if (paymentMethod === "klarna") {
@@ -180,7 +191,7 @@ export const createOrderCheckoutSession = async ({
   }
   appendParam(params, "success_url", successUrl);
   appendParam(params, "cancel_url", cancelUrl);
-  appendParam(params, "locale", "es");
+  appendParam(params, "locale", language);
   appendParam(params, "client_reference_id", `order:${saleId}`);
   appendParam(params, "expires_at", Math.floor(new Date(sale.createdAt || Date.now()).getTime() / 1000) + 35 * 60);
   appendParam(params, "customer_email", customerData.email);
@@ -189,9 +200,9 @@ export const createOrderCheckoutSession = async ({
   appendParam(params, "line_items[0][quantity]", 1);
   appendParam(params, "line_items[0][price_data][currency]", cleanCurrency);
   appendParam(params, "line_items[0][price_data][unit_amount]", amountCents);
-  appendParam(params, "line_items[0][price_data][product_data][name]", `Pedido ${checkoutName} - ${getOrderDisplayCode(sale)}`);
+  appendParam(params, "line_items[0][price_data][product_data][name]", `${order} ${checkoutName} - ${getOrderDisplayCode(sale)}`);
   appendParam(params, "line_items[0][price_data][product_data][description]", customerData.scheduledFor
-    ? `${store.storeName} - Pedido programado: ${new Intl.DateTimeFormat("es-ES", {
+    ? `${store.storeName} - ${scheduled}: ${new Intl.DateTimeFormat(language, {
         timeZone: process.env.TIMEZONE || "Europe/Madrid", dateStyle: "medium", timeStyle: "short",
       }).format(new Date(customerData.scheduledFor))}`
     : store.storeName);
