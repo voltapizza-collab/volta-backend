@@ -103,3 +103,19 @@ test('optional steps, active, unavailable, switched and previous cohorts are kep
   assert.equal((await summary(rows,{storeId:8})).current.switched,1);
   assert.equal((await summary(rows,{mode:'delivery',service:'scheduled'})).current.journeys,1);
 });
+
+test('returning to the menu moves the last exit without multiplying visits or clearing a phone error', async () => {
+  const { current } = await summary([
+    ['a','menu'], ['a','product'], ['a','menu'],
+    ['b','menu'], ['b','product'], ['b','added'], ['b','cart'], ['b','menu'],
+    ['c','contact',{reason:'phone'}], ['c','menu'],
+    ['d','menu'], ['d','product'], ['d','added'],
+  ]);
+  assert.equal(current.journeys, 4);
+  assert.deepEqual(current.steps.menu, {seen:4, eligible:4, exits:3});
+  assert.equal(current.steps.product.exits, 0);
+  assert.equal(current.steps.cart.exits, 0);
+  assert.equal(current.steps.contact.exits, 0);
+  assert.equal(current.steps.added.exits, 1);
+  assert.deepEqual(current.blocks.phone, {seen:1, advanced:0});
+});

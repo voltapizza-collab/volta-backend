@@ -1,3 +1,7 @@
+# MET-01 · Retornos a la carta · Borrador del 13 de diciembre de 2026
+
+La revisión 1 de `storefrontMenuReturnAnnouncementDraft` queda fuera del catálogo activo. Activar tras verificar en el storefront publicado que volver desde el producto, carrito y contacto registra la carta. Añadir y avanzar al pago deben conservar sus propias señales. No se recalculan visitas anteriores.
+
 # INI-02 · Publicada el 13 de diciembre de 2026
 
 Se activa la revisión 1 de `storefrontServiceCloseAnnouncementDraft` en ES/EN/IT/FR/PT tras publicar backend `009af8e` y storefront `ff9b93d`. La disponibilidad de las 12 tiendas coincidió con sus horarios y estados de recepción. En MyCrushPizza y Magic Pizza se comprobó en vivo la opción de programar fuera de horario. Se simuló en el navegador el cierre de cada turno con sus franjas reales. El carrito pasó a programación y conservó el total en ambas tiendas. No se hicieron pedidos ni pagos.

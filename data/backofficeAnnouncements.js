@@ -1,5 +1,18 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
+// MET-01 · Activar tras comprobar los retornos a la carta en el storefront publicado.
+export const storefrontMenuReturnAnnouncementDraft = {
+  id: 'storefront-menu-return-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Vuelta a la carta en el recorrido de compra',
+  message: 'En Pedidos, revisa las salidas estimadas de la carta. En las nuevas visitas con medición aceptada, si el cliente vuelve a la carta y se detiene allí, ese será el último paso registrado.',
+  translations: {
+    en: { title: 'Returning to the menu during checkout', message: 'In Orders, check estimated exits from the menu. For new visits with consent, if a customer returns to the menu and stops there, the menu is recorded as the last step.' },
+    it: { title: 'Ritorno al menu nel percorso di acquisto', message: 'In Ordini, consulta le uscite stimate dal menu. Per le nuove visite con consenso, se il cliente torna al menu e si ferma lì, il menu viene registrato come ultimo passaggio.' },
+    fr: { title: 'Retour à la carte dans le parcours d’achat', message: 'Dans Commandes, consultez les sorties estimées depuis la carte. Pour les nouvelles visites avec consentement, si le client revient à la carte et s’y arrête, la carte devient la dernière étape enregistrée.' },
+    pt: { title: 'Regresso à ementa no percurso de compra', message: 'Em Pedidos, consulte as saídas estimadas da ementa. Nas novas visitas com consentimento, se o cliente voltar à ementa e parar aí, a ementa fica registada como a última etapa.' },
+  },
+};
+
 // INI-02 · Hora límite del turno de cada tienda.
 export const storefrontServiceCloseAnnouncementDraft = {
   id: 'storefront-service-close-2026-12', revision: 1, category: 'improvement', severity: 'info',
