@@ -1,6 +1,6 @@
-# CON-02 · Borrador del 12 de diciembre de 2026
+# CON-02 · Publicada el 12 de diciembre de 2026
 
-`storefrontLanguageAnnouncementDraft` queda fuera del feed. Activar tras publicar backend y storefront y comprobar la compra en los cinco idiomas. El idioma del backoffice y los datos del negocio se conservan. Véase `volta-storefront/docs/storefront-contact-internationalization.md`.
+Se activa `storefrontLanguageAnnouncementDraft` en ES/EN/IT/FR/PT tras publicar backend `9ca9d25` y storefront `adc7e21`. En MyCrushPizza y Magic Pizza se comprobaron diez recorridos hasta la revisión en efectivo, sin confirmar pedidos ni iniciar pagos. El selector muestra Volta como gestor. Los 26 campos públicos de los 11 negocios permanecen iguales. Véase `volta-storefront/docs/storefront-contact-internationalization.md`.
 
 # ENT-05 · Publicada el 12 de diciembre de 2026
 

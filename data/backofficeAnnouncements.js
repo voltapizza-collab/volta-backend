@@ -1294,7 +1294,7 @@ export const storefrontAddressSelectionAnnouncementDraft = {
 backofficeAnnouncements.push({ ...storefrontAddressSelectionAnnouncementDraft,
   publishedAt: '2026-12-12T09:30:30.000Z', expiresAt: '2027-03-12T23:59:59.000Z' });
 
-// CON-02. Publish after both services and the public checkout have been verified.
+// CON-02 verified on the public storefront.
 export const storefrontLanguageAnnouncementDraft = {
   id: 'storefront-language-contact-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Compra en el idioma del navegador',
@@ -1306,3 +1306,6 @@ export const storefrontLanguageAnnouncementDraft = {
     pt: { title: 'Compra no idioma do navegador', message: 'Os pedidos e pagamentos online usam espanhol, inglês, italiano, francês ou português. Verifique o país e a moeda do negócio. Os clientes podem indicar números estrangeiros com indicativo internacional.' },
   },
 };
+
+backofficeAnnouncements.push({ ...storefrontLanguageAnnouncementDraft,
+  publishedAt: '2026-12-12T10:04:27.396Z', expiresAt: '2027-03-12T23:59:59.000Z' });
