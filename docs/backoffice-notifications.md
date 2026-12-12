@@ -1,6 +1,6 @@
-# MET-01 · Borrador local del 12 de diciembre de 2026
+# MET-01 · Publicada el 12 de diciembre de 2026
 
-`storefrontFunnelAnnouncementDraft` queda fuera del catálogo activo. Después de desplegar la migración, el backend y el storefront, comprobar el panel de Mis pedidos, sus filtros y la medición opcional por negocio. Activar entonces la revisión 1 con sus traducciones EN, IT, FR y PT. No se envían avisos en esta fase.
+Se activa la revisión 1 de `storefrontFunnelAnnouncementDraft` en ES/EN/IT/FR/PT tras publicar backend `afcf384` y storefront `d05c8ac`. Verificados el panel de Pedidos y sus filtros con la cuenta de demostración. En MyCrushPizza y Magic Pizza se comprobaron cuatro recorridos hasta la revisión en efectivo. Se interceptaron las señales de prueba en el navegador para mantener limpias las métricas. Los 26 campos públicos de los 11 negocios permanecen iguales.
 
 # CON-02 · Publicada el 12 de diciembre de 2026
 

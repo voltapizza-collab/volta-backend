@@ -1,15 +1,15 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
-// Activate only after both MET-01 releases and the backoffice smoke test.
+// MET-01 · Backend, storefront y panel de Pedidos verificados.
 export const storefrontFunnelAnnouncementDraft = {
   id: 'storefront-funnel-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Consulta el recorrido de compra',
-  message: 'En Mis pedidos puedes ver en qué pasos se detienen las visitas que aceptan la medición. Filtra por tienda, periodo, modalidad y servicio para revisar las salidas estimadas.',
+  message: 'En Pedidos puedes ver en qué pasos se detienen las visitas que aceptan la medición. Filtra por tienda, periodo, modalidad y servicio para revisar las salidas estimadas.',
   translations: {
-    en: { title: 'Explore checkout journeys', message: 'In My orders, see where opted-in visits stop. Filter estimated exits by store, period, order method and service availability.' },
-    it: { title: 'Consulta il percorso di acquisto', message: 'In I miei ordini puoi vedere dove si fermano le visite con consenso. Filtra le uscite stimate per negozio, periodo, modalità e servizio.' },
-    fr: { title: 'Consultez le parcours d’achat', message: 'Dans Mes commandes, voyez où les visites avec accord s’arrêtent. Filtrez les sorties estimées par magasin, période, mode et service.' },
-    pt: { title: 'Consulte o percurso de compra', message: 'Em Os meus pedidos pode ver onde param as visitas com consentimento. Filtre as saídas estimadas por loja, período, modalidade e serviço.' },
+    en: { title: 'Explore checkout journeys', message: 'In My Orders, see where opted-in visits stop. Filter estimated exits by store, period, order method and service availability.' },
+    it: { title: 'Consulta il percorso di acquisto', message: 'In Ordini puoi vedere dove si fermano le visite con consenso. Filtra le uscite stimate per negozio, periodo, modalità e servizio.' },
+    fr: { title: 'Consultez le parcours d’achat', message: 'Dans Commandes, voyez où les visites avec accord s’arrêtent. Filtrez les sorties estimées par magasin, période, mode et service.' },
+    pt: { title: 'Consulte o percurso de compra', message: 'Em Pedidos pode ver onde param as visitas com consentimento. Filtre as saídas estimadas por loja, período, modalidade e serviço.' },
   },
 };
 // Publish after backend and storefront support direct shipping-token creation.
@@ -1321,3 +1321,6 @@ export const storefrontLanguageAnnouncementDraft = {
 
 backofficeAnnouncements.push({ ...storefrontLanguageAnnouncementDraft,
   publishedAt: '2026-12-12T10:04:27.396Z', expiresAt: '2027-03-12T23:59:59.000Z' });
+
+backofficeAnnouncements.push({ ...storefrontFunnelAnnouncementDraft,
+  publishedAt: '2026-12-12T22:49:59.450Z', expiresAt: '2027-03-12T23:59:59.000Z' });
