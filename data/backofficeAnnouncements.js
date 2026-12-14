@@ -1,6 +1,19 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
 // Borrador pendiente de publicación y verificación del storefront.
+export const storefrontEntryPickerAnnouncementDraft = {
+  id: 'storefront-entry-picker-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Una entrada más sencilla para tu pizzería',
+  message: 'La entrada muestra tu logo sin el aro y da prioridad a las tiendas abiertas. Si hay varias, el cliente puede buscar por código postal o ciudad. Revisa las direcciones y coordenadas de tus tiendas para facilitar la búsqueda por ubicación.',
+  translations: {
+    en: { title: 'A simpler welcome page for your pizzeria', message: 'The page shows your logo without the ring and prioritizes open stores. Customers can search multiple stores by postcode or city. Check store addresses and coordinates to help customers find nearby stores.' },
+    it: { title: 'Un ingresso più semplice per la tua pizzeria', message: 'La pagina mostra il logo senza anello e dà priorità ai negozi aperti. Se ci sono più negozi, il cliente può cercare per CAP o città. Verifica gli indirizzi e le coordinate per facilitare la ricerca per posizione.' },
+    fr: { title: 'Un accueil plus simple pour votre pizzeria', message: 'La page affiche votre logo sans cercle et privilégie les établissements ouverts. Les clients peuvent chercher par code postal ou ville. Vérifiez les adresses et les coordonnées pour faciliter la recherche par position.' },
+    pt: { title: 'Uma entrada mais simples para a sua pizzaria', message: 'A página apresenta o logótipo sem o círculo e dá prioridade às lojas abertas. Se houver várias, o cliente pode pesquisar por código postal ou cidade. Verifique as moradas e coordenadas para facilitar a pesquisa por localização.' },
+  },
+};
+
+// Borrador pendiente de publicación y verificación del storefront.
 export const storefrontMobileDestinationAnnouncementDraft = {
   id: 'storefront-mobile-destination-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Más espacio para la carta en el móvil',
