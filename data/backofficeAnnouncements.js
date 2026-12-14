@@ -1,6 +1,19 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
 // Borrador pendiente de publicación y verificación del storefront.
+export const storefrontMobileDestinationAnnouncementDraft = {
+  id: 'storefront-mobile-destination-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Más espacio para la carta en el móvil',
+  message: 'El método de entrega y el destino ocupan una sola línea bajo el horario. El cliente puede tocar la fila para cambiar la modalidad y consultar el destino completo en el carrito.',
+  translations: {
+    en: { title: 'More room for the menu on mobile', message: 'The delivery method and destination share one line below the opening hours. Customers can tap the row to change the method and see the full destination in the cart.' },
+    it: { title: 'Più spazio per il menu sul cellulare', message: 'La modalità di consegna e la destinazione appaiono su una riga sotto gli orari. Il cliente può toccare la riga per cambiare modalità e vedere la destinazione completa nel carrello.' },
+    fr: { title: 'Plus de place pour la carte sur mobile', message: 'Le mode de livraison et la destination tiennent sur une ligne sous les horaires. Le client peut toucher la ligne pour changer de mode et consulter la destination complète dans le panier.' },
+    pt: { title: 'Mais espaço para a ementa no telemóvel', message: 'O método de entrega e o destino aparecem numa linha sob o horário. O cliente pode tocar na linha para mudar de modalidade e consultar o destino completo no carrinho.' },
+  },
+};
+
+// Borrador pendiente de publicación y verificación del storefront.
 export const storefrontCouponFeedbackAnnouncementDraft = {
   id: 'storefront-coupon-feedback-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Aplica un cupón sin salir de la carta',
