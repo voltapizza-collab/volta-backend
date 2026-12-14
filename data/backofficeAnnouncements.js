@@ -4,12 +4,12 @@ import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
 export const storefrontCouponFeedbackAnnouncementDraft = {
   id: 'storefront-coupon-feedback-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Aplica un cupón sin salir de la carta',
-  message: 'Al aplicar un cupón, la ventana se cierra y la carta muestra el porcentaje, el importe descontado o el envío gratis. Si el pedido no tiene gastos de envío compatibles, el cupón de envío queda guardado sin consumirse.',
+  message: 'La carta confirma el descuento o guarda el cupón si el carrito está vacío o falta un envío compatible. El cliente puede volver a Cupones y desplegar las condiciones sin salir de la carta.',
   translations: {
-    en: { title: 'Apply a coupon without leaving the menu', message: 'When a coupon applies, the window closes and the menu shows the percentage, amount saved or free delivery. If there are no eligible delivery fees, the delivery coupon stays saved and unused.' },
-    it: { title: 'Applica un coupon senza uscire dal menu', message: 'Quando si applica un coupon, la finestra si chiude e il menu mostra la percentuale, l’importo scontato o la consegna gratuita. Se non ci sono spese di consegna idonee, il coupon di consegna resta salvato e non viene utilizzato.' },
-    fr: { title: 'Appliquer un coupon sans quitter la carte', message: 'Une fois le coupon appliqué, la fenêtre se ferme et la carte affiche le pourcentage, le montant économisé ou la livraison offerte. Sans frais de livraison éligibles, le coupon de livraison reste enregistré et inutilisé.' },
-    pt: { title: 'Aplicar um cupão sem sair da ementa', message: 'Ao aplicar um cupão, a janela fecha e a ementa mostra a percentagem, o valor do desconto ou a entrega grátis. Se não houver custos de entrega elegíveis, o cupão de entrega fica guardado sem ser utilizado.' },
+    en: { title: 'Apply a coupon without leaving the menu', message: 'The menu confirms the discount or saves the coupon if the cart is empty or delivery is not eligible. Customers can reopen Coupons and expand the terms without leaving the menu.' },
+    it: { title: 'Applica un coupon senza uscire dal menu', message: 'Il menu conferma lo sconto o salva il coupon se il carrello è vuoto o la consegna non è idonea. Il cliente può riaprire Coupon ed espandere le condizioni senza uscire dal menu.' },
+    fr: { title: 'Appliquer un coupon sans quitter la carte', message: 'La carte confirme la réduction ou conserve le coupon si le panier est vide ou si la livraison est inéligible. Le client peut rouvrir Coupons et déplier les conditions sans quitter la carte.' },
+    pt: { title: 'Aplicar um cupão sem sair da ementa', message: 'A ementa confirma o desconto ou guarda o cupão se o carrinho estiver vazio ou a entrega não for elegível. O cliente pode reabrir a secção Cupões e expandir as condições sem sair da ementa.' },
   },
 };
 
