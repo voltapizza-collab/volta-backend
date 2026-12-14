@@ -1,6 +1,6 @@
-# MET-02 · Estudios de compra · Borrador del 14 de diciembre de 2026
+# MET-02 · Estudios de compra · Publicada el 14 de diciembre de 2026
 
-La revisión 1 de `storefrontStudyAnnouncementDraft` queda fuera del catálogo activo. Publicar tras comprobar el control de Global Manager y el aviso de exclusión en el storefront. El panel del negocio mantiene los recorridos con consentimiento de MET-01.
+Se activa la revisión 1 de `storefrontStudyAnnouncementDraft` en ES/EN/IT/FR/PT tras publicar backend `dac581e` y storefront `88316cc`. Se verificó el control de Global Manager desde localhost con la API de producción, sin activar la medición. El aviso y la exclusión se probaron en local y se comprobó su inclusión en el paquete publicado. Las cartas de MyCrushPizza y Magic Pizza conservaron sus condiciones. Los 11 negocios consultados mantuvieron su configuración.
 
 # MET-01 · Retornos a la carta · Publicada el 13 de diciembre de 2026
 

@@ -1,4 +1,5 @@
 import test from "node:test";
+import { storefrontStudyAnnouncementDraft } from '../data/backofficeAnnouncements.js';
 import { storefrontCheckoutContextAnnouncementDraft } from '../data/backofficeAnnouncements.js';
 import { storefrontNavigationAnnouncementDraft } from '../data/backofficeAnnouncements.js';
 import assert from "node:assert/strict";
@@ -151,4 +152,12 @@ test("notification endpoint reads only the requested partner, prevents caching a
   assert.deepEqual(calls[0], { where: { id: 7 }, select: { id: true, smsCredits: true, smsLowBalanceThreshold: true } });
   assert.equal((await fetch(`${base}/8`)).status, 404);
   assert.equal((await fetch(`${base}/9`)).status, 503);
+});
+
+test('MET-02 publishes one translated notice without claiming that a study is running', () => {
+  const rows = backofficeAnnouncements.filter(row => row.id === storefrontStudyAnnouncementDraft.id);
+  assert.equal(rows.length, 1);
+  assert.ok(validateAnnouncement(rows[0]));
+  assert.deepEqual(Object.keys(rows[0].translations).sort(), ['en', 'fr', 'it', 'pt']);
+  assert.match(rows[0].message, /Durante un estudio/);
 });

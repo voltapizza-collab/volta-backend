@@ -1,6 +1,6 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
-// MET-02 · Activar tras desplegar y verificar el control y el aviso público.
+// MET-02 · Publicado tras verificar el panel y el storefront.
 export const storefrontStudyAnnouncementDraft = {
   id: 'storefront-studies-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Estudios temporales de compra',
@@ -1369,3 +1369,6 @@ backofficeAnnouncements.push({ ...storefrontServiceCloseAnnouncementDraft,
 
 backofficeAnnouncements.push({ ...storefrontMenuReturnAnnouncementDraft,
   publishedAt: '2026-12-12T23:35:38.076Z', expiresAt: '2027-03-13T23:59:59.000Z' });
+
+backofficeAnnouncements.push({ ...storefrontStudyAnnouncementDraft,
+  publishedAt: '2026-12-14T09:05:17.790Z', expiresAt: '2027-03-14T23:59:59.000Z' });
