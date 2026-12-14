@@ -180,6 +180,12 @@ app.use(express.json({
   },
 }));
 
+// Cache only the browser's preflight permission. Counts and study status stay uncached.
+app.options("/api/storefront-studies/count", (_req, res, next) => {
+  res.set("Access-Control-Max-Age", "600");
+  next();
+});
+
 app.use(
   cors({
     origin(origin, callback) {

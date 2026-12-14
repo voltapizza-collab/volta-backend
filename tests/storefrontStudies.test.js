@@ -62,6 +62,14 @@ test('scope, dates, duration and stale stop are validated before access',async t
   }
 });
 
+test('inactive lookups share a short negative cache without retaining any visitor data',async t=>{
+  let lookups=0;
+  const call=await server(t,{storefrontStudy:{findFirst:async()=>{lookups++;return null;}}});
+  for (const id of [1,2,3]) assert.deepEqual(await (await call('/active?partnerId='+id)).json(),{});
+  assert.equal(lookups,1);
+  assert.equal((await call('/active?partnerId=invalid')).status,400);
+});
+
 const testUrl=process.env.STUDIES_TEST_DATABASE_URL;
 test('real MySQL: serialize starts, isolate scopes, count, filter, stop, expire and restart', {skip:!testUrl}, async t=>{
   assert.match(testUrl,/^mysql:\/\/[^/]+@127\.0\.0\.1:\d+\/met02_\d+$/);

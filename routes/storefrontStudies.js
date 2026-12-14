@@ -16,6 +16,10 @@ const handler = fn => async (req,res) => {
 export default function storefrontStudies(db) {
   const router = express.Router();
   router.use((_req,res,next) => { res.set('Cache-Control','private, no-store'); next(); });
+  // No active study is the common case. Cache only that fact, never a business
+  // decision. Invalidation on start is immediate here and bounded on other replicas.
+  let inactiveUntil = 0;
+  let generation = 0;
   const hits = new Map();
   let until = 0;
   function limit(req,res,next) {
@@ -30,9 +34,12 @@ export default function storefrontStudies(db) {
     const s = scope(req.query);
     if (!s) return res.sendStatus(400);
     const now = new Date();
+    if (+now < inactiveUntil) return res.json({});
+    const atCheck = generation;
     const study = await db.storefrontStudy.findFirst({
       where: running(now), select:{id:true,endsAt:true},
     });
+    if (!study && atCheck === generation) inactiveUntil = +now + 10000;
     if (study && !await db.partner.findFirst({
       where: {id:s.partnerId, active:true, slug:{not:DEMO_PARTNER_SLUG},
         ...(s.storeId && {stores:{some:{id:s.storeId,active:true}}})},select:{id:true},
@@ -66,6 +73,8 @@ export default function storefrontStudies(db) {
     const {days} = req.body || {};
     if (!durations.includes(days) || Object.keys(req.body).length !== 1) return res.sendStatus(400);
     const {status, study} = await begin(db,days);
+    generation++;
+    inactiveUntil = 0;
     res.status(status).json(study || {});
   }));
 
