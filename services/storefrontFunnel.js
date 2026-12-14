@@ -7,9 +7,9 @@ export const modes = ['pickup', 'delivery'];
 export const services = ['open', 'scheduled', 'closed', 'hours_missing'];
 export const steps = ['entry', 'destination', 'address', 'terms', 'menu', 'product', 'added', 'cart',
   'methods', 'method_selected', 'checkout', 'schedule', 'schedule_done', 'contact', 'contact_done', 'review', 'submit'];
-const reasons = ['coverage', 'address', 'minimum', 'coupon', 'service', 'schedule', 'phone', 'name', 'payment', 'technical'];
+export const reasons = ['coverage', 'address', 'minimum', 'coupon', 'service', 'schedule', 'phone', 'name', 'payment', 'technical'];
 const keys = new Set(['partnerId','storeId','token','sequence','step','mode','reason','consent']);
-const id = n => Number.isInteger(n) && n > 0 && n <= 2147483647;
+export const id = n => Number.isInteger(n) && n > 0 && n <= 2147483647;
 const validToken = token => typeof token === 'string' && /^[a-f0-9]{32}$/.test(token);
 const digest = (partnerId, token) => createHash('sha256').update(partnerId + ':' + token).digest('hex');
 
@@ -68,13 +68,18 @@ export async function noteOutcome(db, saleId, outcome, scope = {}) {
 }
 
 export function startFunnelCleanup(db) {
-  const clean = () => db.storefrontEvent.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 62 * day) } } })
-    .catch(() => console.warn('[funnel] cleanup unavailable'));
+  const clean = () => {
+    const lt = new Date(Date.now() - 62 * day);
+    return Promise.all([
+      db.storefrontEvent.deleteMany({ where: { createdAt: { lt } } }),
+      db.storefrontStudy.deleteMany({ where: { startsAt: { lt } } }),
+    ]).catch(() => console.warn('[funnel] cleanup unavailable'));
+  };
   void clean();
   return setInterval(clean, day).unref();
 }
 
-function empty() {
+export function empty() {
   return {
     journeys: 0, converted: 0, active: 0, pending: 0, unavailable: 0, switched: 0, exits: 0,
     attempts: 0, cash: 0, online: 0, expired: 0, failed: 0, unknown: 0,
@@ -144,8 +149,8 @@ function addJourney(totals, events, filter, now) {
 // Page by complete journeys so a retry never lands in a second cohort.
 export async function report(db, filter, now = new Date()) {
   const { partnerId, days, storeId } = filter;
-  const start = new Date(+now - day * days);
-  const previous = new Date(+start - day * days);
+  const start = filter.studyStart || new Date(+now - day * days);
+  const previous = filter.studyStart || new Date(+start - day * days);
   const current = empty(), before = empty();
   let cursor;
   for (;;) {
@@ -171,6 +176,7 @@ export async function report(db, filter, now = new Date()) {
     if (groups.length < 250) break;
     cursor = groups.at(-1).journey;
   }
+  if (filter.studyStart) return current;
   const unlinked = await db.sale.count({ where: {
     partnerId, ...(storeId && { storeId }), type: 'WEB_ORDER', channel: 'WEB', status: 'PAID',
     customerData: { path: '$.source', equals: 'storefront' }, createdAt: { gte: start, lt: now },

@@ -1,3 +1,7 @@
+# MET-02 · Estudios de compra · Borrador del 14 de diciembre de 2026
+
+La revisión 1 de `storefrontStudyAnnouncementDraft` queda fuera del catálogo activo. Publicar tras comprobar el control de Global Manager y el aviso de exclusión en el storefront. El panel del negocio mantiene los recorridos con consentimiento de MET-01.
+
 # MET-01 · Retornos a la carta · Publicada el 13 de diciembre de 2026
 
 Se activa la revisión 1 de `storefrontMenuReturnAnnouncementDraft` en ES/EN/IT/FR/PT tras publicar backend `56e9266` y storefront `8547c8e`. Se verificaron los retornos desde producto, carrito y contacto en MyCrushPizza y Magic Pizza. Las pruebas sin consentimiento no generaron señales. Se interceptaron las escrituras y se comprobó el cálculo de las salidas en local. La corrección solo afecta a las nuevas interacciones.

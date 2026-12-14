@@ -1,0 +1,138 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import express from 'express';
+import { PrismaClient } from '@prisma/client';
+import studies from '../routes/storefrontStudies.js';
+import { isPublicWebRoute } from '../services/webAccess.js';
+import { validCount, validDay, localDay, midnight, summary, zone } from '../services/storefrontStudies.js';
+
+const hit = { partnerId:1, storeId:2, studyId:3, step:'cart', mode:'pickup', reason:'minimum' };
+test('aggregate payload is closed and cannot carry journey, order or contact data', () => {
+  assert.ok(validCount(hit));
+  for (const extra of [{journey:'abc'}, {token:'abc'}, {sequence:2}, {saleId:4}, {phone:'x'},
+    {reason:'free'}, {step:'paid'}, {storeId:null}, {mode:'pos'}, {studyId:-1}, {partnerId:'1'}]) {
+    assert.ok(!validCount({...hit,...extra}));
+  }
+  assert.ok(validCount({...hit, step:'entry', storeId:null, mode:null, reason:null}));
+});
+test('date filters follow operational time, even at daylight savings changes', () => {
+  assert.ok(!validDay('2026-02-29'));
+  assert.ok(!validDay(['2026-02-28']));
+  for (const d of ['2026-03-29','2026-10-25']) {
+    assert.equal(localDay(midnight(d)),d);
+    assert.notEqual(localDay(+midnight(d)-1),d);
+  }
+  if (zone === 'Europe/Madrid') {
+    assert.equal(midnight('2026-03-30')-midnight('2026-03-29'),23*3600000);
+    assert.equal(midnight('2026-10-26')-midnight('2026-10-25'),25*3600000);
+  }
+});
+async function server(t, db, role) {
+  const app = express();
+  app.use(express.json(), (req,res,next)=>{ req.webSession = {role}; next(); },studies(db));
+  const listener = await new Promise(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));});
+  t.after(()=>listener.close());
+  return (path, body, headers={})=>fetch('http://127.0.0.1:'+listener.address().port+path,
+    body ? {method:'POST',headers:{'content-type':'application/json',...headers},body:JSON.stringify(body)} : {});
+}
+test('only global manager can manage or report, even within own tenant', async t => {
+  assert.equal(isPublicWebRoute('GET','/storefront-studies/active'),true);
+  assert.equal(isPublicWebRoute('POST','/storefront-studies/count'),true);
+  assert.equal(isPublicWebRoute('GET','/storefront-studies/3/report'),false);
+  assert.equal(isPublicWebRoute('POST','/storefront-studies/3/stop'),false);
+  for (const role of ['backoffice','pos',undefined]) {
+    const call=await server(t,{},role);
+    for(const [path,body] of [['/'],['/',{}],['/3/stop',{}],['/3/report?partnerId=1']]) {
+      assert.equal((await call(path,body)).status,403);
+    }
+    assert.equal((await call('/count',hit,{'Sec-GPC':'1'})).status,204);
+    assert.equal((await call('/count',{...hit,token:'x'})).status,400);
+  }
+});
+test('scope, dates, duration and stale stop are validated before access',async t=>{
+  const call=await server(t,{storefrontStudy:{findFirst:async()=>null}},'global_admin');
+  assert.equal((await call('/',{partnerId:1,storeId:null,days:2})).status,400);
+  assert.equal((await call('/active?partnerId=1&storeId=0')).status,400);
+  assert.equal((await call('/1/stop',{partnerId:'1'})).status,400);
+  assert.equal((await call('/1/report?partnerId=1&mode=pos')).status,400);
+  assert.equal((await call('/1/report?partnerId=2')).status,404);
+  const study = {partnerId:1, storeId:2, startsAt:new Date('2026-01-01'), endsAt:new Date('2026-01-05')};
+  for (const filter of [{storeId:3},{to:'2030-01-01'},{from:'2026-01-04',to:'2026-01-03'}]) {
+    assert.equal(await summary({},study,filter,new Date('2026-01-06')),null);
+  }
+});
+
+const testUrl=process.env.STUDIES_TEST_DATABASE_URL;
+test('real MySQL: serialize starts, isolate scopes, count, filter, stop, expire and restart', {skip:!testUrl}, async t=>{
+  assert.match(testUrl,/^mysql:\/\/[^/]+@127\.0\.0\.1:\d+\/met02_\d+$/);
+  const db=new PrismaClient({datasources:{db:{url:testUrl}}});
+  const call=await server(t,db,'global_admin');
+  const ids=[], studies=[];
+  t.after(async()=>{
+    await db.storefrontStudy.deleteMany({where:{id:{in:studies}}});
+    await db.storefrontEvent.deleteMany({where:{partnerId:{in:ids}}});
+    await db.sale.deleteMany({where:{partnerId:{in:ids}}});
+    await db.store.deleteMany({where:{partnerId:{in:ids}}});
+    await db.partner.deleteMany({where:{id:{in:ids}}});
+    await db.$disconnect();
+  });
+  async function create(n) {
+    const p=await db.partner.create({data:{name:'Prueba',slug:'test-'+Date.now()+n,country:'ES',currency:'EUR'}});
+    ids.push(p.id);
+    return db.store.create({data:{partnerId:p.id,storeName:'Centro',address:'Test',slug:'centro'}});
+  }
+  const a=await create(1), b=await create(2);
+  const scope={partnerId:a.partnerId,storeId:a.id}, body={days:1};
+  const getActive=async()=> (await call('/active?partnerId='+a.partnerId+'&storeId='+a.id)).json();
+  assert.deepEqual(await getActive(),{});
+  assert.equal((await call('/',{...body,storeId:b.id})).status,400);
+  const results=await Promise.all([call('/',body),call('/',body)]);
+  assert.deepEqual(results.map(r=>r.status).sort(),[201,409]);
+  const {studyId}=await getActive();
+  assert.ok(studyId);studies.push(studyId);
+  const event={...hit,...scope,studyId};
+  assert.equal((await call('/count',{...event,storeId:b.id})).status,409);
+  assert.equal((await call('/count',{...event,partnerId:b.partnerId})).status,409);
+  const writes=await Promise.all(Array.from({length:6},()=>call('/count',event)));
+  assert.ok(writes.every(r=>r.status===204));
+  assert.equal((await call('/count',{...event,mode:'delivery',reason:null})).status,204);
+  const path='/'+studyId+'/report?partnerId='+a.partnerId;
+  assert.equal((await call(path+'&storeId='+b.id)).status,404);
+  assert.equal((await (await call(path+'&mode=pickup')).json()).daily[0].total,6);
+  assert.equal((await call('/'+studyId+'/stop',{partnerId:b.partnerId})).status,400);
+  const eventB={...event,partnerId:b.partnerId,storeId:b.id};
+  assert.equal((await call('/count',eventB)).status,204);
+  for (const shop of [a,b]) {
+    await db.storefrontEvent.create({data:{partnerId:shop.partnerId,storeId:shop.id,journey:'a'.repeat(64),sequence:1,step:'cart',reason:'minimum',mode:'pickup',service:'open'}});
+  }
+  await db.sale.create({data:{...scope,code:'study-'+studyId,channel:'WEB',type:'WEB_ORDER',delivery:'PICKUP',
+    status:'PAID',total:10,totalProducts:10,products:[],customerData:{source:'storefront'}}});
+  assert.equal((await call('/count',{...eventB,step:'return_contact',reason:null})).status,204);
+  const combined = await (await call('/'+studyId+'/report')).json();
+  assert.equal(combined.orders,1);
+  assert.equal((await (await call(path+'&mode=delivery')).json()).orders,0);
+  assert.equal(combined.daily.find(row=>row.mode==='pickup' && row.step==='cart').total,7);
+  assert.equal(combined.daily.find(row=>row.step==='return_contact').total,1);
+  assert.equal(combined.consented.journeys,2);
+  assert.equal(combined.consented.steps.cart.seen,2);
+  assert.equal(combined.consented.blocks.minimum.seen,2);
+  assert.equal((await call('/'+studyId+'/report?storeId='+b.id)).status,400);
+  assert.equal((await (await call(path)).json()).consented.journeys,1);
+  assert.equal((await call('/'+studyId+'/stop',{})).status,204);
+  assert.equal((await call('/count',event)).status,409);
+  const history=await (await call(path)).json();
+  assert.equal(history.daily.length,2);
+  assert.equal(history.consented.journeys,1);
+  const next=await (await call('/',body)).json();
+  assert.ok(next.id); studies.push(next.id);
+  assert.equal((await call('/count',event)).status,409);
+  assert.equal((await call('/count',{...event,studyId:next.id,storeId:b.id})).status,409);
+  assert.equal((await call('/count',{...event,studyId:next.id,storeId:null,step:'entry',mode:null,reason:null})).status,204);
+  await db.storefrontStudy.update({where:{id:next.id},data:{endsAt:new Date(Date.now()-1000)}});
+  assert.deepEqual(await getActive(),{});
+  assert.equal((await call('/count',{...event,studyId:next.id})).status,409);
+  const restart = await (await call('/',{days:14})).json();
+  assert.ok(restart.id);studies.push(restart.id);
+  assert.equal((await call('/'+next.id+'/stop',{})).status,409);
+  assert.equal((await getActive()).studyId,restart.id);
+});

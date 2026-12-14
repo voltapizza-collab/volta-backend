@@ -9,6 +9,8 @@ const canonical = req => decodeURIComponent(req.path).replace(/^\/api(?=\/)/, ''
 // Public routes have their own business validation / signed webhook / capability token.
 // Everything else requires a server session, including aliases and newly added routes.
 export function isPublicWebRoute(method, path) {
+  if (method === 'GET' && path === '/storefront-studies/active') return true;
+  if (method === 'POST' && path === '/storefront-studies/count') return true;
   if (method === 'POST' && path === '/storefront-funnel/events') return true;
   if (method === 'POST' && path === '/onboarding/demo-requests') return true;
   const read = ['GET', 'HEAD'].includes(method);

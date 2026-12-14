@@ -133,6 +133,7 @@ enum DirectDiscountTargetType {
   PRODUCT
 }
 model Partner {
+  studyCounts StorefrontCount[]
   funnelEvents StorefrontEvent[]
   attendanceWorkers AttendanceWorker[]
   posSessions PosSession[]
@@ -517,6 +518,35 @@ model OnboardingRequest {
   @@index([email])
 }
 // First-party, opt-in telemetry. No customer fields or copy of store configuration.
+model StorefrontStudy {
+  id        Int       @id @default(autoincrement())
+  // Only an open study holds slot 1. MySQL permits multiple NULLs for history.
+  activeSlot Int?     @unique
+  startsAt  DateTime
+  endsAt    DateTime
+  stoppedAt DateTime?
+  counts    StorefrontCount[]
+
+  @@index([startsAt])
+}
+
+model StorefrontCount {
+  studyId Int
+  study   StorefrontStudy @relation(fields: [studyId], references: [id], onDelete: Cascade)
+  partnerId Int
+  partner Partner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  // 0 means no store selected yet.
+  storeScope Int
+  localDay String @db.Char(10)
+  mode     String @db.VarChar(12)
+  step     String @db.VarChar(24)
+  reason   String @db.VarChar(24)
+  total    Int    @default(0)
+
+  @@id([studyId, localDay, partnerId, storeScope, mode, step, reason])
+  @@index([partnerId])
+}
+
 model StorefrontEvent {
   id         Int       @id @default(autoincrement())
   partnerId  Int

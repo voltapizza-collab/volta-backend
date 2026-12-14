@@ -1,5 +1,18 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
+// MET-02 · Activar tras desplegar y verificar el control y el aviso público.
+export const storefrontStudyAnnouncementDraft = {
+  id: 'storefront-studies-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Estudios temporales de compra',
+  message: 'Durante un estudio de Volta, la tienda muestra un aviso y permite excluir el navegador de los recuentos diarios. Los recorridos detallados siguen siendo opcionales. Puedes consultarlos en Pedidos.',
+  translations: {
+    en: { title: 'Time-limited checkout studies', message: 'During a Volta study, the store displays a notice and lets visitors exclude their browser from daily counts. Detailed journeys remain optional. View them in Orders.' },
+    it: { title: 'Studi temporanei sugli acquisti', message: 'Durante uno studio Volta, il negozio mostra un avviso e permette di escludere il browser dai conteggi giornalieri. I percorsi dettagliati restano facoltativi. Puoi consultarli in Ordini.' },
+    fr: { title: 'Études temporaires des achats', message: 'Pendant une étude Volta, la boutique affiche un avis et permet d’exclure le navigateur des comptages journaliers. Les parcours détaillés restent facultatifs. Consultez-les dans Commandes.' },
+    pt: { title: 'Estudos temporários de compra', message: 'Durante um estudo da Volta, a loja apresenta um aviso e permite excluir o navegador das contagens diárias. Os percursos detalhados continuam a ser opcionais. Consulte-os em Pedidos.' },
+  },
+};
+
 // MET-01 · Retornos a la carta verificados en producción.
 export const storefrontMenuReturnAnnouncementDraft = {
   id: 'storefront-menu-return-2026-12', revision: 1, category: 'improvement', severity: 'info',

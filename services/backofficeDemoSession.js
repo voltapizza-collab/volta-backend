@@ -1,6 +1,6 @@
 const DEMO_USERNAME = "prueba1";
 const DEMO_PASSWORD = "prueba1";
-const DEMO_PARTNER_SLUG = "volta-demo";
+export const DEMO_PARTNER_SLUG = "volta-demo";
 
 const compactCredential = (value) =>
   String(value || "")
