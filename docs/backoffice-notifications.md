@@ -1,3 +1,7 @@
+# Recuperación de pago en el storefront · Publicada el 14 de diciembre de 2026
+
+Se activa la revisión 1 de `storefrontPaymentRecoveryAnnouncementDraft` en ES, EN, IT, FR y PT tras publicar el backend `299d12d` y `9c3e335`, seguido del storefront `b30ea3a`. Se verificaron la migración y el acceso de invitados con claves sintéticas en las ocho sucursales. Las pruebas móviles del código publicado usaron respuestas de pago simuladas. Tres sucursales admitieron retomar el pago y cinco mantuvieron las restricciones de servicio. No se hicieron pedidos ni pagos.
+
 # MET-02 · Estudios de compra · Publicada el 14 de diciembre de 2026
 
 Se activa la revisión 1 de `storefrontStudyAnnouncementDraft` en ES/EN/IT/FR/PT tras publicar backend `dac581e` y storefront `88316cc`. Se verificó el control de Global Manager desde localhost con la API de producción, sin activar la medición. El aviso y la exclusión se probaron en local y se comprobó su inclusión en el paquete publicado. Las cartas de MyCrushPizza y Magic Pizza conservaron sus condiciones. Los 11 negocios consultados mantuvieron su configuración.

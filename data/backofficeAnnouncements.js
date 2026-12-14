@@ -1,6 +1,6 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
-// Activar solo después de comprobar ambos despliegues.
+// Activa tras la comprobación de backend y storefront.
 export const storefrontPaymentRecoveryAnnouncementDraft = {
   id: 'storefront-payment-recovery-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Retomar un pago al volver a la carta',
@@ -1436,3 +1436,6 @@ backofficeAnnouncements.push({ ...storefrontMenuReturnAnnouncementDraft,
 
 backofficeAnnouncements.push({ ...storefrontStudyAnnouncementDraft,
   publishedAt: '2026-12-14T09:05:17.790Z', expiresAt: '2027-03-14T23:59:59.000Z' });
+
+backofficeAnnouncements.push({ ...storefrontPaymentRecoveryAnnouncementDraft,
+  publishedAt: '2026-12-14T12:20:41.674Z', expiresAt: '2027-03-14T23:59:59.000Z' });
