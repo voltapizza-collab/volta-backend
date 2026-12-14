@@ -31,7 +31,7 @@ export function isPublicWebRoute(method, path) {
   if ((read && /^\/games\/[^/]+\/[^/]+\/status$/.test(path)) ||
       (method === 'POST' && /^\/games\/[^/]+\/[^/]+\/(?:play|claim)$/.test(path))) return true;
   if ((read && /^\/checkout\/availability\/\d+$/.test(path)) ||
-      (method === 'POST' && /^\/checkout\/(?:session|session\/confirm|stripe\/webhook)$/.test(path))) return true;
+      (method === 'POST' && /^\/checkout\/(?:session|session\/(?:confirm|status|resume|close)|stripe\/webhook)$/.test(path))) return true;
   if (method === 'POST' && /^\/(?:sms-credits\/stripe\/webhook|webhooks\/telnyx|presence\/heartbeat|scheduled-orders\/confirm|onboarding\/requests)$/.test(path)) return true;
   if ((read || method === 'POST') && /^\/onboarding\/form\/[^/]+(?:\/sign-contract)?$/.test(path)) return true;
   if (method === 'POST' && /^\/onboarding\/form\/[^/]+\/draft$/.test(path)) return true;

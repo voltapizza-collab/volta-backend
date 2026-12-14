@@ -3,6 +3,17 @@ import assert from "node:assert/strict";
 import { checkoutKeyHash, checkoutQuoteHash, resolveCheckout, resumeCheckout } from "../services/checkoutRecovery.js";
 import { lockCheckoutCoupon } from "../services/couponReservations.js";
 
+test("guest checkout exposes only the intended recovery actions through web access", async () => {
+  const { isPublicWebRoute } = await import("../services/webAccess.js");
+  for (const action of ["status", "resume", "close"]) {
+    const path = "/checkout/session/" + action;
+    assert.equal(isPublicWebRoute("POST", path), true);
+    assert.equal(isPublicWebRoute("GET", path), false);
+    assert.equal(isPublicWebRoute("POST", path + "/extra"), false);
+  }
+  assert.equal(isPublicWebRoute("POST", "/checkout/session/other"), false);
+});
+
 const ctx = { attemptKey: "a".repeat(64), partnerId: 7, storeId: 12 };
 const quote = { lines: [{ pizzaId: 2, price: 10, extras: [] }], delivery: { method: "PICKUP" },
   currency: "GBP", amountCents: 1000, phone: "test", paymentMethod: "card" };
