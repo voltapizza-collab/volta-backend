@@ -4,12 +4,12 @@ import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
 export const storefrontCouponFeedbackAnnouncementDraft = {
   id: 'storefront-coupon-feedback-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Aplica un cupón sin salir de la carta',
-  message: 'Cuando se aplica el descuento, la ventana se cierra y el cliente ve cuánto ahorra durante tres segundos. Puede volver a abrir Cupones para consultar las condiciones.',
+  message: 'Al aplicar un cupón, la ventana se cierra y la carta muestra el porcentaje, el importe descontado o el envío gratis. Si el pedido no tiene gastos de envío compatibles, el cupón de envío queda guardado sin consumirse.',
   translations: {
-    en: { title: 'Apply a coupon without leaving the menu', message: 'Once the discount applies, the window closes and customers see their savings for three seconds. They can reopen Coupons to review the terms.' },
-    it: { title: 'Applica un coupon senza uscire dal menu', message: 'Quando viene applicato lo sconto, la finestra si chiude e il cliente vede quanto risparmia per tre secondi. Può riaprire la sezione Coupon per consultare le condizioni.' },
-    fr: { title: 'Appliquer un coupon sans quitter la carte', message: 'Une fois la réduction appliquée, la fenêtre se ferme et le montant économisé s’affiche pendant trois secondes. Le client peut rouvrir la rubrique Coupons pour consulter les conditions.' },
-    pt: { title: 'Aplicar um cupão sem sair da ementa', message: 'Quando o desconto é aplicado, a janela fecha e o cliente vê quanto poupou durante três segundos. Pode voltar a abrir a secção Cupões para consultar as condições.' },
+    en: { title: 'Apply a coupon without leaving the menu', message: 'When a coupon applies, the window closes and the menu shows the percentage, amount saved or free delivery. If there are no eligible delivery fees, the delivery coupon stays saved and unused.' },
+    it: { title: 'Applica un coupon senza uscire dal menu', message: 'Quando si applica un coupon, la finestra si chiude e il menu mostra la percentuale, l’importo scontato o la consegna gratuita. Se non ci sono spese di consegna idonee, il coupon di consegna resta salvato e non viene utilizzato.' },
+    fr: { title: 'Appliquer un coupon sans quitter la carte', message: 'Une fois le coupon appliqué, la fenêtre se ferme et la carte affiche le pourcentage, le montant économisé ou la livraison offerte. Sans frais de livraison éligibles, le coupon de livraison reste enregistré et inutilisé.' },
+    pt: { title: 'Aplicar um cupão sem sair da ementa', message: 'Ao aplicar um cupão, a janela fecha e a ementa mostra a percentagem, o valor do desconto ou a entrega grátis. Se não houver custos de entrega elegíveis, o cupão de entrega fica guardado sem ser utilizado.' },
   },
 };
 
