@@ -56,17 +56,6 @@ const loadGlobalCategoryFallback = async (prisma, partner) => {
     }));
 };
 
-const persistGlobalCategoryOrder = async (prisma, orderedIds) => {
-  await prisma.$transaction(
-    orderedIds.map((categoryId, index) =>
-      prisma.category.update({
-        where: { id: Number(categoryId) },
-        data: { position: index },
-      })
-    )
-  );
-};
-
 const syncPartnerCategories = async (prisma, partner) => {
   const partnerId = partner.id;
   const partnerCategoryModel = prisma.partnerCategory;
@@ -196,10 +185,9 @@ export default function partnerCategoriesRoutes(prisma) {
         return res.status(400).json({ error: "orderedIds required" });
       }
 
+      // A partner reorder must never change the shared category defaults.
       if (!prisma.partnerCategory) {
-        if (isFoodManaged(partner)) return res.status(503).json({ error: 'food_categories_unavailable' });
-        await persistGlobalCategoryOrder(prisma, orderedIds);
-        return res.json({ ok: true, fallback: true, scope: "global-category" });
+        return res.status(503).json({ error: 'food_categories_unavailable' });
       }
 
       await syncPartnerCategories(prisma, partner);
@@ -223,9 +211,7 @@ export default function partnerCategoriesRoutes(prisma) {
       );
 
       if (!reordered) {
-        if (isFoodManaged(partner)) return res.status(503).json({ error: "food_categories_unavailable" });
-        await persistGlobalCategoryOrder(prisma, orderedIds);
-        return res.json({ ok: true, fallback: true, scope: "global-category" });
+        return res.status(503).json({ error: 'food_categories_unavailable' });
       }
 
       res.json({ ok: true });

@@ -706,6 +706,18 @@ export const singleLineCardPricesAnnouncement = {
 };
 
 export const backofficeAnnouncements = [
+  {
+    id: 'partner-menu-category-order-2026-12', revision: 1, category: 'improvement', severity: 'info',
+    publishedAt: '2026-12-14T09:19:00.000Z', expiresAt: '2027-03-14T23:59:59.000Z',
+    title: 'Un solo orden de categorías para todas tus tiendas',
+    message: 'La carta ya respeta el orden guardado en el backoffice. Arrastra las categorías con productos para cambiarlo en todas tus tiendas. Cada una muestra solo las categorías con productos disponibles.',
+    translations: {
+      en: { title: 'One category order for all your stores', message: 'The menu now follows the order saved in the backoffice. Drag categories with products to reorder them for all stores. Each store shows only categories with available products.' },
+      it: { title: 'Un unico ordine delle categorie per tutti i tuoi punti vendita', message: 'Il menu rispetta ora l’ordine salvato nel backoffice. Trascina le categorie con prodotti per cambiarne l’ordine in tutti i punti vendita. Ogni punto vendita mostra solo le categorie con prodotti disponibili.' },
+      fr: { title: 'Un même ordre des catégories pour tous vos points de vente', message: 'La carte suit désormais l’ordre enregistré dans le backoffice. Faites glisser les catégories contenant des produits pour les réorganiser dans tous vos points de vente. Chacun affiche uniquement les catégories avec des produits disponibles.' },
+      pt: { title: 'Uma ordem de categorias para todas as suas lojas', message: 'A ementa já respeita a ordem guardada no backoffice. Arraste as categorias com produtos para alterar a ordem em todas as lojas. Cada loja apresenta apenas as categorias com produtos disponíveis.' },
+    },
+  },
   { ...promoAvailabilityAnnouncementDraft, publishedAt: '2026-11-01T00:00:00.000Z', expiresAt: '2027-02-01T23:59:59.000Z' },
   { ...compactCouponGalleryAnnouncementDraft, publishedAt: "2026-10-14T11:39:10.000Z", expiresAt: "2027-01-14T23:59:59.000Z" },
   { ...landingProductHeroAnnouncementDraft, publishedAt: "2026-10-09T12:03:37.169Z", expiresAt: "2027-01-09T23:59:59.000Z" },
