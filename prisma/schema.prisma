@@ -570,7 +570,17 @@ model StorefrontEvent {
   @@index([createdAt])
 }
 
+// A browser holds the random capability. Only its scoped digest reaches the database.
+model CheckoutAttempt {
+  keyHash   String  @id @db.Char(64)
+  quoteHash String  @db.Char(64)
+  saleId    Int     @unique
+  sale      Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  failed    Boolean @default(false)
+}
+
 model Sale {
+  checkoutAttempt CheckoutAttempt?
   funnelEvents StorefrontEvent[]
   id                      Int                 @id @default(autoincrement())
   code                    String              @unique

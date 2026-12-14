@@ -79,6 +79,10 @@ export const retrieveCheckoutSession = async (sessionId) => {
   });
 };
 
+export const expireOrderSession = id => stripeRequest(
+  `/checkout/sessions/${encodeURIComponent(id)}/expire`, new URLSearchParams(), `order-expire-${id}`
+);
+
 export const retrieveOnboardingIntent = id => stripeApiRequest({ method: 'GET', path: `/payment_intents/${encodeURIComponent(id)}?expand[]=latest_charge` });
 export const expireOnboardingSession = id => stripeRequest(`/checkout/sessions/${encodeURIComponent(id)}/expire`, new URLSearchParams(), `onboarding-expire-${id}`);
 export const retrieveOnboardingRefund = id => stripeApiRequest({ method: 'GET', path: `/refunds/${encodeURIComponent(id)}` });

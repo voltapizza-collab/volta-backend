@@ -1,5 +1,18 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
+// Activar solo después de comprobar ambos despliegues.
+export const storefrontPaymentRecoveryAnnouncementDraft = {
+  id: 'storefront-payment-recovery-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Retomar un pago al volver a la carta',
+  message: 'Al volver de Stripe, el cliente puede retomar un pago abierto o cerrarlo para revisar el carrito. Mientras se confirma el resultado, la tienda evita otro intento. Se mantienen los métodos de pago de cada sucursal.',
+  translations: {
+    en: { title: 'Resume payment on return to the menu', message: 'When returning from Stripe, customers can resume an open payment or close it to review the cart. The store prevents another attempt while it checks the result. Each location keeps its payment methods.' },
+    it: { title: 'Riprendere il pagamento al ritorno al menu', message: 'Al ritorno da Stripe, il cliente può riprendere il pagamento aperto o chiuderlo per rivedere il carrello. Durante la verifica si evitano nuovi tentativi. Ogni sede mantiene i propri metodi di pagamento.' },
+    fr: { title: 'Reprendre le paiement au retour au menu', message: 'Au retour de Stripe, le client peut reprendre le paiement ou le fermer pour revoir son panier. La boutique bloque toute nouvelle tentative pendant la vérification. Chaque établissement conserve ses modes de paiement.' },
+    pt: { title: 'Retomar o pagamento ao voltar ao menu', message: 'Ao regressar do Stripe, o cliente pode retomar o pagamento em aberto ou encerrá-lo para rever o carrinho. A loja bloqueia novas tentativas durante a verificação. Cada loja mantém os seus métodos de pagamento.' },
+  },
+};
+
 // Borrador pendiente de publicación y verificación del storefront.
 export const storefrontEntryPickerAnnouncementDraft = {
   id: 'storefront-entry-picker-2026-12', revision: 1, category: 'improvement', severity: 'info',

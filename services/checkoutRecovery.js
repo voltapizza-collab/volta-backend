@@ -1,0 +1,94 @@
+import { createHash } from "node:crypto";
+import { retrieveCheckoutSession, expireOrderSession } from "./stripe.js";
+import { releaseCouponReservation } from "./couponReservations.js";
+
+const digest = value => createHash("sha256").update(value).digest("hex");
+function fail(message, status = 409) {
+  throw Object.assign(new Error(message), { status });
+}
+
+export function checkoutKeyHash({ partnerId, storeId, attemptKey }) {
+  if (typeof attemptKey !== "string" || !/^[a-f0-9]{64}$/.test(attemptKey)) fail("invalid_checkout_key", 400);
+  return digest(JSON.stringify(["checkout", partnerId, storeId, attemptKey]));
+}
+
+// Compare the revalidated quote, ignoring presentation and counters on the coupon.
+export function checkoutQuoteHash({ lines, delivery, scheduledFor, currency, amountCents, paymentMethod, phone }) {
+  const quote = {
+    // Prices and discount eligibility have already been recalculated. Ranking
+    // and remaining usage counters can change while the customer is at Stripe.
+    lines: lines.map(({ coupon, trendingPricing, directDiscount, ...line }) => ({
+      ...line, discountId: directDiscount?.id ?? null, clearance: Boolean(directDiscount?.isClearance),
+    })),
+    method: delivery.method, address: delivery.address, complement: delivery.addressLine2,
+    fee: delivery.deliveryFee, manualReview: delivery.manualReviewRequired,
+    scheduledFor, currency, amountCents, paymentMethod, phone,
+  };
+  return digest(JSON.stringify(quote, (_, v) => v && typeof v === "object" && !Array.isArray(v)
+    ? Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]])) : v));
+}
+
+export async function findCheckoutAttempt(db, context) {
+  const keyHash = checkoutKeyHash(context);
+  const attempt = await db.checkoutAttempt.findUnique({ where: { keyHash }, include: { sale: true } });
+  if (attempt) {
+    const { sale } = attempt;
+    if (sale.partnerId !== context.partnerId || sale.storeId !== context.storeId ||
+        sale.type !== "WEB_ORDER" || sale.channel !== "WEB" || sale.customerData?.source !== "storefront") {
+      fail("payment_context_mismatch");
+    }
+  }
+  return attempt;
+}
+
+function checkStripeSession(s, sale) {
+  const m = s?.metadata;
+  if (!s?.id || s.id !== sale.stripeCheckoutSessionId || m?.purpose !== "order_checkout" ||
+      String(m.saleId) !== String(sale.id) || String(m.partnerId) !== String(sale.partnerId) ||
+      String(m.storeId) !== String(sale.storeId) || s.amount_total !== Math.round(Number(sale.total) * 100) ||
+      String(s.currency).toUpperCase() !== sale.currency) fail("payment_session_mismatch");
+  return s;
+}
+
+// Reading never confirms an order. Only an explicit change may invalidate an open URL.
+async function inspect(attempt, close = false) {
+  const { sale } = attempt;
+  if (sale.status === "PAID" && sale.customerData.paymentMode === "cash") {
+    return { status: "CASH", orderCode: sale.code };
+  }
+  if (!sale.stripeCheckoutSessionId) return { status: attempt.failed ? "EXPIRED" : "PENDING" };
+  const lookup = async () => checkStripeSession(await retrieveCheckoutSession(sale.stripeCheckoutSessionId), sale);
+  let session = await lookup();
+  if (close && sale.status === "AWAITING_PAYMENT" && session.status === "open" && session.payment_status === "unpaid") {
+    // Stripe atomically refuses expiration when confirmation wins the race.
+    try { await expireOrderSession(session.id); } catch { /* Re-read even on timeout or conflict. */ }
+    session = await lookup();
+  }
+  if (session.payment_status === "paid") return { status: "PAID", sessionId: session.id };
+  if (sale.status !== "AWAITING_PAYMENT" || session.payment_status !== "unpaid") return { status: "PENDING" };
+  if (session.status === "expired") return { status: "EXPIRED", session };
+  if (session.status === "open" && session.url) {
+    return { status: "OPEN", session, paymentMethod: sale.customerData.paymentMethod };
+  }
+  return { status: "PENDING" };
+}
+
+export async function resumeCheckout(attempt, quoteHash) {
+  if (attempt.quoteHash !== quoteHash) fail("checkout_quote_changed");
+  const { status, session } = await inspect(attempt);
+  if (status !== "OPEN") fail("checkout_recheck");
+  return { ok: true, sessionId: session.id, url: session.url, resumed: true };
+}
+
+export async function resolveCheckout(db, context, close = false) {
+  const attempt = await findCheckoutAttempt(db, context);
+  // A concurrent first POST can still commit. Retry only with the same unique key.
+  if (!attempt) return { status: "UNSTARTED" };
+  const { session, ...result } = await inspect(attempt, close);
+  if (result.status === "EXPIRED") {
+    if (session && close) await releaseCouponReservation(db, session);
+    // All tabs derive the same successor even if both observed expiry at once.
+    result.nextKey = digest("next:" + context.attemptKey);
+  }
+  return result;
+}

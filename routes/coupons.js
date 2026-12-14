@@ -1,3 +1,4 @@
+import { findCheckoutAttempt } from "../services/checkoutRecovery.js";
 import express from "express";
 import { isDeliveryClaimQr, claimCampaignAvailable, claimDeliveryQr, consumeQrClaimAttempt, qrClaimClientIp, normalizeClaimPhone, writeQrMessageMeta, QR_CLAIM_TERMS_VERSION } from "../services/couponQrClaims.js";
 import { evaluateCoupon } from "../services/couponEvaluation.js";
@@ -1896,7 +1897,12 @@ export default function couponsRoutes(prisma, { sendQrSms = sendCouponSms } = {}
       const evaluation = evaluateCoupon(coupon, { ...context, deliveryFee, store });
       if (evaluation.valid && !coupon.usageUnlimited) {
         await reconcileCouponReservations(prisma, coupon.id, retrieveCheckoutSession);
-        const reserved = await prisma.couponReservation.count({ where: { couponId: coupon.id, status: "RESERVED" } });
+        const attempt = store && req.body.attemptKey
+          ? await findCheckoutAttempt(prisma, { partnerId, storeId, attemptKey: req.body.attemptKey }) : null;
+        const reserved = await prisma.couponReservation.count({ where: {
+          couponId: coupon.id, status: "RESERVED",
+          ...(attempt?.sale.status === "AWAITING_PAYMENT" ? { saleId: { not: attempt.saleId } } : {}),
+        } });
         if (Number(coupon.usedCount || 0) + reserved >= Number(coupon.usageLimit ?? 1)) {
           Object.assign(evaluation, { valid: false, status: "reserved", discount: 0,
             message: "El cupón está reservado en un pago pendiente. Vuelve a ese pago o espera a que caduque." });

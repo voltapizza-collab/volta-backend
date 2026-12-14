@@ -1,4 +1,5 @@
 import { storefrontPhone, phoneVariants } from "../services/storefrontPhone.js";
+import { checkoutKeyHash, checkoutQuoteHash, findCheckoutAttempt, resolveCheckout, resumeCheckout } from "../services/checkoutRecovery.js";
 import crypto from 'node:crypto';
 import { signPublicAction } from '../services/publicCapabilities.js';
 import express from "express";
@@ -772,7 +773,24 @@ export default function checkoutRoutes(prisma) {
     }
   });
 
-  router.post("/session", async (req, res) => {
+  const recovery = close => async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const partnerId = parsePositiveInt(req.body?.partnerId);
+    const storeId = parsePositiveInt(req.body?.storeId);
+    if (!partnerId || !storeId) return res.status(400).json({ ok: false, error: "invalid_checkout_context" });
+    try {
+      const result = await resolveCheckout(prisma, { partnerId, storeId, attemptKey: req.body.attemptKey }, close);
+      return res.json({ ok: true, partnerId, storeId, ...result });
+    } catch (error) {
+      return res.status(error.status || 503).json({ ok: false, error: error.status ? error.message : "checkout_status_unavailable" });
+    }
+  };
+  router.post("/session/status", recovery(false));
+  router.post("/session/close", recovery(true));
+
+  // One validator for both paths. Resume has no route to create a sale,
+  // even when a client hits a server from before the recovery rollout.
+  const submitCheckout = resume => async (req, res) => {
     const partnerId = parsePositiveInt(req.body.partnerId);
     const storeId = parsePositiveInt(req.body.storeId);
     const rawLines = asArray(req.body.cart);
@@ -791,6 +809,14 @@ export default function checkoutRoutes(prisma) {
     }
 
     try {
+      // Legacy clients can still submit without a key during a rolling release.
+      const context = { partnerId, storeId, attemptKey: req.body.attemptKey };
+      const keyHash = context.attemptKey !== undefined ? checkoutKeyHash(context) : null;
+      const previous = keyHash && await findCheckoutAttempt(prisma, context);
+      if ((resume && (!previous || paymentMode !== "card")) || (!resume && (previous || req.body.resume))) {
+        throwCheckoutError("checkout_recheck", 409);
+      }
+
       await ensurePartnerCheckoutPolicyColumns(prisma);
 
       const [partner, store] = await Promise.all([
@@ -1004,6 +1030,7 @@ export default function checkoutRoutes(prisma) {
         await validateCheckoutAvailability(tx, lines, partnerId, storeId);
         const lockedCoupon = couponLine?.couponCode ? await lockCheckoutCoupon(tx, {
           partnerId, code: couponLine.couponCode, eligibleSubtotal, deliveryFee: shippingBenefitFee, store,
+          resumingSaleId: previous?.saleId,
         }) : null;
         if (lockedCoupon && Math.abs(lockedCoupon.evaluation.discount - discounts) > 0.004)
           throwCheckoutError("coupon_changed", 409);
@@ -1064,6 +1091,12 @@ export default function checkoutRoutes(prisma) {
           throwCheckoutError("delivery_policy_changed", 409);
 
         assertQrCouponCustomer(lockedCoupon?.coupon, customerInput);
+        const quoteHash = keyHash && checkoutQuoteHash({
+          lines, delivery: sanitizedDelivery, scheduledFor, currency, amountCents, paymentMethod,
+          phone: storefrontPhone(customerInput.phone, currentPartner.country),
+        });
+        // Do not touch the customer, allocate a coupon or create another sale on resume.
+        if (previous) return { quoteHash };
         const customer = await resolveCheckoutCustomer(tx, {
           country: currentPartner.country,
           partnerId,
@@ -1131,6 +1164,10 @@ export default function checkoutRoutes(prisma) {
           },
         });
 
+        if (keyHash) {
+          // A uniqueness conflict rolls back the entire transaction, including cash.
+          await tx.checkoutAttempt.create({ data: { keyHash, quoteHash, saleId: createdSale.id } });
+        }
         await reserveCouponForSale(tx, lockedCoupon?.coupon, createdSale);
         if (paymentMode === "cash") {
           await createCouponRedemptionsForSale(tx, createdSale);
@@ -1139,6 +1176,7 @@ export default function checkoutRoutes(prisma) {
         return createdSale;
       }, { isolationLevel: "ReadCommitted", maxWait: 10000, timeout: 20000 });
 
+      if (previous) return res.json(await resumeCheckout(previous, sale.quoteHash));
       void linkAttempt(prisma, req.body.funnel, sale, paymentMode);
       if (paymentMode === "cash") {
         return res.json({
@@ -1177,6 +1215,7 @@ export default function checkoutRoutes(prisma) {
         }
       } catch (error) {
         if (error.statusCode >= 400 && error.statusCode < 500 && ![408, 409, 429].includes(error.statusCode)) {
+          if (keyHash) await prisma.checkoutAttempt.update({ where: { keyHash }, data: { failed: true } });
           void noteOutcome(prisma, sale.id, "failed");
           await prisma.couponReservation.updateMany({ where: { saleId: sale.id, status: "RESERVED" }, data: { status: "RELEASED" } });
         }
@@ -1185,19 +1224,22 @@ export default function checkoutRoutes(prisma) {
         throw error;
       }
 
-      if (session?.id) await prisma.couponReservation.updateMany({ where: { saleId: sale.id, status: "RESERVED" }, data: { stripeSessionId: session.id } });
-
-      if (!session?.url) {
+      // Persist the reference before secondary work, including when a URL was omitted.
+      if (session?.id) {
+        await prisma.sale.update({
+          where: { id: sale.id },
+          data: {
+            stripeCheckoutSessionId: session.id,
+            stripePaymentIntentId: session.payment_intent || null,
+          },
+        });
+        await prisma.couponReservation.updateMany({
+          where: { saleId: sale.id, status: "RESERVED" }, data: { stripeSessionId: session.id },
+        });
+      }
+      if (!session?.id || !session.url) {
         return res.status(502).json({ ok: false, error: "stripe_session_url_missing" });
       }
-
-      await prisma.sale.update({
-        where: { id: sale.id },
-        data: {
-          stripeCheckoutSessionId: session.id,
-          stripePaymentIntentId: session.payment_intent || null,
-        },
-      });
 
       return res.json({
         ok: true,
@@ -1211,6 +1253,9 @@ export default function checkoutRoutes(prisma) {
         currency,
       });
     } catch (error) {
+      if (error?.code === "P2002" && req.body.attemptKey) {
+        return res.status(409).json({ ok: false, error: "checkout_recheck" });
+      }
       console.error("[checkout.session] error:", error);
       if (error?.status === 400 && error?.message === "customer_profile_required") {
         return res.status(400).json({ ok: false, error: "customer_profile_required" });
@@ -1228,7 +1273,9 @@ export default function checkoutRoutes(prisma) {
       }
       return res.status(500).json({ ok: false, error: "checkout_failed" });
     }
-  });
+  };
+  router.post("/session", submitCheckout(false));
+  router.post("/session/resume", submitCheckout(true));
 
   const markPaidFromStripeSession = async (session, expectedContext = null) => {
     const metadata = session.metadata || {};
@@ -1470,6 +1517,17 @@ export default function checkoutRoutes(prisma) {
         });
       }
 
+      // Older redirects only carry the Stripe reference. A confirmed expiry
+      // lets these clients return to the cart without granting a resume URL.
+      if (expectedContext && session.id === sessionId && session.status === "expired" &&
+          session.payment_status === "unpaid" && session.metadata?.purpose === "order_checkout") {
+        const sale = await prisma.sale.findUnique({ where: { stripeCheckoutSessionId: sessionId } });
+        if (!sale || sale.status !== "AWAITING_PAYMENT" || sale.id !== Number(session.metadata.saleId) ||
+            sale.partnerId !== expectedContext.partnerId || sale.storeId !== expectedContext.storeId) {
+          throwCheckoutError("payment_context_mismatch", 409);
+        }
+        return res.json({ ok: true, status: "EXPIRED", ...expectedContext });
+      }
       const result = await markPaidFromStripeSession(session, expectedContext);
 
       return res.json({
