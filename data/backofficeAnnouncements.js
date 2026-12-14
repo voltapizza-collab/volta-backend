@@ -1,5 +1,18 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
+// CAR-02 · Activar tras publicar y verificar el storefront.
+export const storefrontMinimumHintAnnouncementDraft = {
+  id: 'storefront-minimum-hint-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'El pedido mínimo se ve en la carta',
+  message: 'Al añadir productos, el cliente ve cuánto le falta para llegar al mínimo. Si ocultaste «Ver pedido», lo verá en la confirmación. Se usa el mínimo que ya configuraste, con los descuentos aplicados y sin contar el envío.',
+  translations: {
+    en: { title: 'Minimum order guidance on the menu', message: 'As customers add items, they see how much more they need to reach the minimum. If you hid “View order”, the confirmation shows it instead. Your existing minimum applies after product discounts and excludes delivery.' },
+    it: { title: 'Ordine minimo visibile nel menu', message: 'Quando aggiunge prodotti, il cliente vede quanto manca per raggiungere il minimo. Se hai nascosto «Vedi ordine», lo vedrà nella conferma. Si usa il minimo già impostato, dopo gli sconti sui prodotti e senza le spese di consegna.' },
+    fr: { title: 'Le minimum de commande apparaît sur la carte', message: 'En ajoutant des produits, le client voit le montant manquant pour atteindre le minimum. Si vous avez masqué « Voir la commande », ce montant figure dans la confirmation. Le minimum défini s’applique après les réductions sur les produits et hors frais de livraison.' },
+    pt: { title: 'O pedido mínimo aparece na ementa', message: 'Ao adicionar produtos, o cliente vê quanto falta para atingir o mínimo. Se ocultou «Ver pedido», o valor aparece na confirmação. Aplica-se o mínimo já configurado, depois dos descontos nos produtos e sem incluir a entrega.' },
+  },
+};
+
 // Activa tras la comprobación de backend y storefront.
 export const storefrontPaymentRecoveryAnnouncementDraft = {
   id: 'storefront-payment-recovery-2026-12', revision: 1, category: 'improvement', severity: 'info',
