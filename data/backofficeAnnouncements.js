@@ -1,5 +1,18 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
+// Borrador pendiente de publicación y verificación del storefront.
+export const storefrontCouponFeedbackAnnouncementDraft = {
+  id: 'storefront-coupon-feedback-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Aplica un cupón sin salir de la carta',
+  message: 'Cuando se aplica el descuento, la ventana se cierra y el cliente ve cuánto ahorra durante tres segundos. Puede volver a abrir Cupones para consultar las condiciones.',
+  translations: {
+    en: { title: 'Apply a coupon without leaving the menu', message: 'Once the discount applies, the window closes and customers see their savings for three seconds. They can reopen Coupons to review the terms.' },
+    it: { title: 'Applica un coupon senza uscire dal menu', message: 'Quando viene applicato lo sconto, la finestra si chiude e il cliente vede quanto risparmia per tre secondi. Può riaprire la sezione Coupon per consultare le condizioni.' },
+    fr: { title: 'Appliquer un coupon sans quitter la carte', message: 'Une fois la réduction appliquée, la fenêtre se ferme et le montant économisé s’affiche pendant trois secondes. Le client peut rouvrir la rubrique Coupons pour consulter les conditions.' },
+    pt: { title: 'Aplicar um cupão sem sair da ementa', message: 'Quando o desconto é aplicado, a janela fecha e o cliente vê quanto poupou durante três segundos. Pode voltar a abrir a secção Cupões para consultar as condições.' },
+  },
+};
+
 // MET-02 · Publicado tras verificar el panel y el storefront.
 export const storefrontStudyAnnouncementDraft = {
   id: 'storefront-studies-2026-12', revision: 1, category: 'improvement', severity: 'info',
