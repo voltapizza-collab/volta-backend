@@ -73,6 +73,11 @@ export function startFunnelCleanup(db) {
     return Promise.all([
       db.storefrontEvent.deleteMany({ where: { createdAt: { lt } } }),
       db.storefrontStudy.deleteMany({ where: { startsAt: { lt } } }),
+      // Clear only the temporary metrics. Never delete the payment's idempotency key.
+      db.$executeRaw`
+        UPDATE CheckoutAttempt a JOIN Sale s ON s.id = a.saleId
+        SET a.nextKeyHash = NULL, a.interruptedAt = NULL, a.resumedAt = NULL, a.confirmedAt = NULL
+        WHERE a.nextKeyHash IS NOT NULL AND s.createdAt < ${lt}`,
     ]).catch(() => console.warn('[funnel] cleanup unavailable'));
   };
   void clean();

@@ -28,7 +28,7 @@ function fixture(t) {
     metadata: { partnerId: "7", storeId: "12", purpose: "order_checkout", saleId: "8" } };
   const calls = [];
   const db = {
-    checkoutAttempt: { findUnique: async ({ where }) => where.keyHash === checkoutKeyHash(ctx) ? attempt : null },
+    checkoutAttempt: { findUnique: async ({ where }) => where.keyHash === checkoutKeyHash(ctx) ? attempt : null, updateMany: async () => ({ count: 0 }) },
     $transaction: fn => fn({ $queryRawUnsafe: async () => [sale],
       couponReservation: { updateMany: async ({ where }) => calls.push(["release", where.saleId]) } }),
   };

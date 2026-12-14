@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import { signPublicAction } from '../services/publicCapabilities.js';
 import express from "express";
 import { getOrderMinimum, getShippingBenefitFee, getDeliveryBlocks } from "../services/fulfillmentPolicy.js";
+import { acceptsRecoveryMeasurement, paymentSignal, registerAttempt } from "../services/checkoutRecoveryMetrics.js";
 import { linkAttempt, noteOutcome } from "../services/storefrontFunnel.js";
 import { validateCheckoutAvailability } from "../services/checkoutAvailability.js";
 import { validateCheckoutPricing } from "../services/checkoutPricing.js";
@@ -779,7 +780,10 @@ export default function checkoutRoutes(prisma) {
     const storeId = parsePositiveInt(req.body?.storeId);
     if (!partnerId || !storeId) return res.status(400).json({ ok: false, error: "invalid_checkout_context" });
     try {
-      const result = await resolveCheckout(prisma, { partnerId, storeId, attemptKey: req.body.attemptKey }, close);
+      const result = await resolveCheckout(prisma, { partnerId, storeId, attemptKey: req.body.attemptKey }, close,
+        (saleId, sessionId) => {
+          void paymentSignal(prisma, saleId, sessionId, acceptsRecoveryMeasurement(req) ? "interrupted" : "exclude");
+        });
       return res.json({ ok: true, partnerId, storeId, ...result });
     } catch (error) {
       return res.status(error.status || 503).json({ ok: false, error: error.status ? error.message : "checkout_status_unavailable" });
@@ -1176,7 +1180,12 @@ export default function checkoutRoutes(prisma) {
         return createdSale;
       }, { isolationLevel: "ReadCommitted", maxWait: 10000, timeout: 20000 });
 
-      if (previous) return res.json(await resumeCheckout(previous, sale.quoteHash));
+      if (previous) {
+        const session = await resumeCheckout(previous, sale.quoteHash);
+        void paymentSignal(prisma, previous.saleId, session.sessionId, acceptsRecoveryMeasurement(req) ? "resume" : "exclude");
+        return res.json(session);
+      }
+      if (keyHash && acceptsRecoveryMeasurement(req)) void registerAttempt(prisma, sale, context);
       void linkAttempt(prisma, req.body.funnel, sale, paymentMode);
       if (paymentMode === "cash") {
         return res.json({
@@ -1356,6 +1365,7 @@ export default function checkoutRoutes(prisma) {
     });
 
     if (result.shouldNotify) {
+      void paymentSignal(prisma, result.sale.id, session.id, "paid");
       sendOrderPaidTrackingSms(prisma, result.sale)
         .then((sms) => {
           if (!sms.ok) console.warn("[checkout.order-paid-sms]", sms);
@@ -1571,6 +1581,7 @@ export default function checkoutRoutes(prisma) {
         await releaseCouponReservation(prisma, session);
         if (session.metadata?.purpose === "order_checkout" && session.id) {
           const outcome = event.type === "checkout.session.expired" ? "expired" : "failed";
+          void paymentSignal(prisma, Number(session.metadata.saleId), session.id, "interrupted");
           void noteOutcome(prisma, Number(session.metadata.saleId), outcome, {
             sale: { stripeCheckoutSessionId: session.id },
           });

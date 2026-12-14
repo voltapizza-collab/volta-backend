@@ -1,3 +1,4 @@
+import { recoveryReport } from './checkoutRecoveryMetrics.js';
 import { DEMO_PARTNER_SLUG } from './backofficeDemoSession.js';
 import { day, empty, id, modes, reasons, steps, report } from './storefrontFunnel.js';
 
@@ -118,6 +119,13 @@ export async function summary(db, study, { from, to, mode, partnerId, storeId },
       }
     }
   }
-  return { firstDay, lastDay, from, to, start, cutoff, zone, steps, consented, orders,
+  let recovery = null;
+  try {
+    recovery = await recoveryReport(db, { studyStart: study.startsAt, start, cutoff, last, partnerId, storeId, mode });
+  } catch {
+    // Preserve the rest of the report during a rolling upgrade. Missing isn't zero.
+    console.warn("[studies] payment recovery unavailable");
+  }
+  return { firstDay, lastDay, from, to, start, cutoff, zone, steps, consented, orders, recovery,
     daily:daily.map(({ _sum, ...row }) => ({...row, total:_sum.total})) };
 }

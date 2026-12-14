@@ -577,6 +577,13 @@ model CheckoutAttempt {
   saleId    Int     @unique
   sale      Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
   failed    Boolean @default(false)
+  // Temporary recovery markers, separate from consented navigation journeys.
+  nextKeyHash   String?   @db.Char(64)
+  interruptedAt DateTime?
+  resumedAt     DateTime?
+  confirmedAt   DateTime?
+
+  @@index([nextKeyHash])
 }
 
 model Sale {

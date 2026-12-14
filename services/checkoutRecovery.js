@@ -7,6 +7,9 @@ function fail(message, status = 409) {
   throw Object.assign(new Error(message), { status });
 }
 
+const successor = key => digest("next:" + key);
+export const successorHash = context => checkoutKeyHash({ ...context, attemptKey: successor(context.attemptKey) });
+
 export function checkoutKeyHash({ partnerId, storeId, attemptKey }) {
   if (typeof attemptKey !== "string" || !/^[a-f0-9]{64}$/.test(attemptKey)) fail("invalid_checkout_key", 400);
   return digest(JSON.stringify(["checkout", partnerId, storeId, attemptKey]));
@@ -30,7 +33,7 @@ export function checkoutQuoteHash({ lines, delivery, scheduledFor, currency, amo
 
 export async function findCheckoutAttempt(db, context) {
   const keyHash = checkoutKeyHash(context);
-  const attempt = await db.checkoutAttempt.findUnique({ where: { keyHash }, include: { sale: true } });
+  const attempt = await db.checkoutAttempt.findUnique({ where: { keyHash }, select: { sale: true, saleId: true, quoteHash: true, failed: true } });
   if (attempt) {
     const { sale } = attempt;
     if (sale.partnerId !== context.partnerId || sale.storeId !== context.storeId ||
@@ -80,15 +83,18 @@ export async function resumeCheckout(attempt, quoteHash) {
   return { ok: true, sessionId: session.id, url: session.url, resumed: true };
 }
 
-export async function resolveCheckout(db, context, close = false) {
+export async function resolveCheckout(db, context, close = false, onClosed) {
   const attempt = await findCheckoutAttempt(db, context);
   // A concurrent first POST can still commit. Retry only with the same unique key.
   if (!attempt) return { status: "UNSTARTED" };
   const { session, ...result } = await inspect(attempt, close);
   if (result.status === "EXPIRED") {
-    if (session && close) await releaseCouponReservation(db, session);
+    if (session && close) {
+      await releaseCouponReservation(db, session);
+      onClosed?.(attempt.saleId, session.id);
+    }
     // All tabs derive the same successor even if both observed expiry at once.
-    result.nextKey = digest("next:" + context.attemptKey);
+    result.nextKey = successor(context.attemptKey);
   }
   return result;
 }
