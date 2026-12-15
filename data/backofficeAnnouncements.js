@@ -1,6 +1,6 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
-// CAR-04 · Borrador pendiente de publicación y verificación.
+// CAR-04 · Publicada con el filtro de precios del backend el 15 de diciembre de 2026.
 export const storefrontCatalogPricesAnnouncementDraft = {
   id: 'storefront-catalog-prices-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Tamaños con precio en la carta',
@@ -1500,3 +1500,6 @@ backofficeAnnouncements.push({ ...storefrontProductCardAnnouncementDraft,
 
 backofficeAnnouncements.push({ ...checkoutTrendingPriceAnnouncementDraft,
   publishedAt: '2026-12-15T10:56:39.719Z', expiresAt: '2027-03-15T23:59:59.000Z' });
+
+backofficeAnnouncements.push({ ...storefrontCatalogPricesAnnouncementDraft,
+  publishedAt: '2026-12-15T11:21:16.022Z', expiresAt: '2027-03-15T23:59:59.000Z' });
