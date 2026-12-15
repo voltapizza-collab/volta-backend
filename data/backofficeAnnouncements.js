@@ -1,6 +1,6 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
-// CAR-03 · Borrador pendiente de publicación y verificación.
+// CAR-03 · Publicada con la validación del backend el 15 de diciembre de 2026.
 export const checkoutTrendingPriceAnnouncementDraft = {
   id: 'storefront-trending-checkout-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Precios de Trending al pagar',
@@ -1484,3 +1484,6 @@ backofficeAnnouncements.push({ ...storefrontMinimumHintAnnouncementDraft,
 
 backofficeAnnouncements.push({ ...storefrontProductCardAnnouncementDraft,
   publishedAt: '2026-12-15T10:35:59.757Z', expiresAt: '2027-03-15T23:59:59.000Z' });
+
+backofficeAnnouncements.push({ ...checkoutTrendingPriceAnnouncementDraft,
+  publishedAt: '2026-12-15T10:56:39.719Z', expiresAt: '2027-03-15T23:59:59.000Z' });
