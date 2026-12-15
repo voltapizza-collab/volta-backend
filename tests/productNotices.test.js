@@ -30,13 +30,23 @@ test('HTTP creation and editing preserve all notices; omitted tags survive and e
   t.after(()=>new Promise(resolve=>server.close(resolve)));
   const send=(method,suffix,body)=>fetch(`http://127.0.0.1:${server.address().port}/pizzas${suffix}`,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   const tags=['spicy','vegan','vegetarian','gluten_free','kosher','halal'];
+  for (const missing of [{}, { sizes:['M'],priceBySize:{M:0} }, {sizes:['S','M'],priceBySize:{M:12}}]) {
+    const invalid=await send('POST','',{partnerId:7,categoryId:3,name:'Test',...missing});
+    assert.equal(invalid.status,400);
+    assert.equal((await invalid.json()).error,'product_prices_required');
+    assert.equal(row,undefined);
+  }
   const created=await send('POST','',{partnerId:7,categoryId:3,name:'Test',sizes:['M'],priceBySize:{M:12},productTags:tags});
   assert.equal(created.status,200,JSON.stringify(await created.clone().json()));
   assert.deepEqual((await created.json()).productTags,tags);
+  const rejected = await send('PUT','/42',{priceBySize:{M:''}});
+  assert.equal(rejected.status,400);
   const form = new FormData();
   form.append('name', 'Edited');
   form.append('productTags', JSON.stringify(['spicy','halal']));
   const edit=await fetch(`http://127.0.0.1:${server.address().port}/pizzas/42`, {method:'PUT', body:form});
+  assert.deepEqual(row.selectSize,['M']);
+  assert.deepEqual(row.priceBySize,{M:12});
   assert.equal(edit.status,200,JSON.stringify(await edit.clone().json()));
   assert.deepEqual(row.productTags,['spicy','halal']);
   assert.equal((await send('PUT','/42',{name:'Still edited'})).status,200);

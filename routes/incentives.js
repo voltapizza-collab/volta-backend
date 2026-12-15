@@ -1,3 +1,4 @@
+import { pricedProducts } from '../services/catalogPrices.js';
 import express from "express";
 
 const parsePositiveInt = (value) => {
@@ -208,7 +209,11 @@ export default function incentivesRoutes(prisma) {
       let next = null;
       let nextStartsInMs = null;
 
-      for (const incentive of incentives) {
+      for (const candidate of incentives) {
+        if (!candidate.rewardPizza) continue;
+        const [rewardPizza] = pricedProducts([candidate.rewardPizza]);
+        if (!rewardPizza) continue;
+        const incentive = { ...candidate, rewardPizza };
         if (incentive.startsAt && incentive.startsAt > now) {
           const diff = incentive.startsAt.getTime() - now.getTime();
           if (nextStartsInMs == null || diff < nextStartsInMs) {

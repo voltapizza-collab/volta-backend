@@ -13,6 +13,10 @@ async function setup(t) {
     { id: 12, partnerId: 8, status: 'ACTIVE', type: 'SELLABLE', ingredients: [] },
     { id: 13, partnerId: 7, status: 'INACTIVE', type: 'SELLABLE', ingredients: [] },
   ];
+  for (const product of products) {
+    product.selectSize = ['M'];
+    product.priceBySize = { M: 10 };
+  }
   const stocks = [{ storeId: 2, pizzaId: 10, active: true, stock: 4 }, { storeId: 3, pizzaId: 10, active: true, stock: 9 }, { storeId: 2, pizzaId: 11, active: false, stock: 0 }];
   let ingredientWrites = 0;
   const db = {

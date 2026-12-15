@@ -1,3 +1,4 @@
+import { completePrices } from '../services/catalogPrices.js';
 import { multipartWebScope } from '../services/webAccess.js';
 import { categoryAllowed } from '../services/foodPackages.js';
 import express from "express";
@@ -620,6 +621,9 @@ export default function pizzasRoutes(prisma) {
       if (!categoryAllowed(partner, category.id)) return res.status(409).json({ error: 'category_not_in_food_packages' });
       const parsedSizes = parseMaybeJson(sizes, []);
       const parsedPrices = parseMaybeJson(priceBySize, {});
+      if (!completePrices(parsedSizes, parsedPrices)) {
+        return res.status(400).json({ error: 'product_prices_required' });
+      }
       const parsedIngredients = parseMaybeJson(ingredients, []);
       const targetStoreIds = await getTargetStoreIds(prisma, {
         partnerId: parsedPartnerId,
@@ -725,8 +729,11 @@ export default function pizzasRoutes(prisma) {
 
       assertImageUploadWasMultipart(req);
 
-      const parsedSizes = parseMaybeJson(body.sizes, []);
-      const parsedPrices = parseMaybeJson(body.priceBySize, {});
+      const parsedSizes = body.sizes === undefined ? existing.selectSize : parseMaybeJson(body.sizes, []);
+      const parsedPrices = body.priceBySize === undefined ? existing.priceBySize : parseMaybeJson(body.priceBySize, {});
+      if ((body.sizes !== undefined || body.priceBySize !== undefined) && !completePrices(parsedSizes, parsedPrices)) {
+        return res.status(400).json({ error: 'product_prices_required' });
+      }
       const parsedIngredients = parseMaybeJson(body.ingredients, []);
       const targetStoreIds = await getTargetStoreIds(prisma, {
         partnerId: existing.partnerId,

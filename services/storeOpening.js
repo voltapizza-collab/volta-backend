@@ -1,3 +1,4 @@
+import { pricedSizes } from './catalogPrices.js';
 import { buildOrderAvailability, isValidStoreHoursRow } from './orderAvailability.js';
 import { loadStoreMenuProducts } from './storeMenuProducts.js';
 import { isStripeCheckoutConfigured } from './stripe.js';
@@ -28,7 +29,7 @@ export function openingBlockers(store, products, now = new Date(), cardConfigure
   if (!store.hours?.some(isValidStoreHoursRow)) blockers.push('hours');
   const sellable = products.some(p => p.stocks?.[0]?.active === true &&
     (!p.launchAt || new Date(p.launchAt) <= now) && (!p.availableUntil || new Date(p.availableUntil) > now) &&
-    p.selectSize?.some(size => Number.isFinite(Number(p.priceBySize?.[size])) && Number(p.priceBySize?.[size]) > 0) &&
+    pricedSizes(p).length > 0 &&
     p.ingredients.every(row => row.ingredient?.status === 'ACTIVE' && row.ingredient.storeStocks?.[0]?.active === true));
   if (!sellable) blockers.push('menu');
   if (!hasOrderPayment(store, cardConfigured)) blockers.push('payment');

@@ -1,3 +1,4 @@
+import { pricedProducts } from '../services/catalogPrices.js';
 import express from "express";
 import { readStoreOpening } from '../services/storeOpening.js';
 import { buildOrderAvailability } from '../services/orderAvailability.js';
@@ -302,7 +303,7 @@ const buildTrendingPricing = (priceBySize = {}) => {
     if (!Number.isFinite(parsed) || parsed <= 0) return;
 
     basePriceBySize[size] = roundMoney(parsed);
-    floorPriceBySize[size] = roundMoney(Math.max(0, parsed - TRENDING_PRICE_BAND));
+    floorPriceBySize[size] = roundMoney(Math.max(0.01, parsed - TRENDING_PRICE_BAND));
     ceilingPriceBySize[size] = roundMoney(parsed + TRENDING_PRICE_BAND);
   });
 
@@ -655,7 +656,7 @@ const trendingCandidates = (products, discounts, storeId) =>
 // Checkout uses the same pricing rules and trending membership as the menu.
 export async function loadStorefrontPricing(prisma, { partner, store, activeTopDeals, reference = new Date() }) {
   const products = await loadStoreMenuProducts(prisma, partner.id, store.id);
-  const references = products.filter(p => p.stocks[0]?.active === true &&
+  const references = pricedProducts(products).filter(p => p.stocks[0]?.active === true &&
     (!p.launchAt || p.launchAt <= reference) && (!p.availableUntil || p.availableUntil > reference));
   const available = references.filter(p => p.ingredients.every(r => r.ingredient.status === "ACTIVE" && r.ingredient.storeStocks[0]?.active === true));
   const discounts = activeTopDeals.filter(d => !isDirectDiscountSoldOut(d));
@@ -671,7 +672,7 @@ export async function loadStorefrontPricing(prisma, { partner, store, activeTopD
     const discount = chooseBestDiscountForPizza(p, discounts, store.id);
     return applyDirectDiscountToPizza(discount ? p : applyPriceAdjustmentRulesToPizza(p, rules, store.id), discount);
   };
-  return { menu:available.map(price), references:references.map(price), products };
+  return { menu: pricedProducts(available.map(price)), references: pricedProducts(references.map(price)), products };
 }
 
 const attachStorePublicMenu = (router, prisma) => {
@@ -723,7 +724,7 @@ const attachStorePublicMenu = (router, prisma) => {
       ]);
 
 
-      const availablePizzas = pizzas.filter((pizza) => {
+      const availablePizzas = pricedProducts(pizzas).filter((pizza) => {
         const storePizzaState = pizza.stocks?.[0];
 
         if (!storePizzaState || storePizzaState.active !== true) {
@@ -877,7 +878,7 @@ const attachStorePublicMenu = (router, prisma) => {
           .map((pizza) => [Number(pizza.pizzaId), pizza])
           .filter(([pizzaId]) => Number.isInteger(pizzaId) && pizzaId > 0)
       );
-      const baseMenu = menu.map((pizza) =>
+      const baseMenu = pricedProducts(menu.map((pizza) =>
         trendingByPizzaId.has(Number(pizza.pizzaId))
           ? {
               ...pizza,
@@ -892,10 +893,10 @@ const attachStorePublicMenu = (router, prisma) => {
               categoryHalfAndHalf: pizza.categoryHalfAndHalf,
             }
           : pizza
-      );
+      ));
       const promoWindowNow = nowInTZ();
       const visiblePromos = promos.filter((promo) =>
-        isPromoWithinWindow(promo, promoWindowNow) && isPromoAvailable(promo, menu)
+        isPromoWithinWindow(promo, promoWindowNow) && isPromoAvailable(promo, baseMenu)
       );
       const payload = {
         store: {
@@ -912,7 +913,7 @@ const attachStorePublicMenu = (router, prisma) => {
         },
         menu: baseMenu,
         trending,
-        upcoming,
+        upcoming: pricedProducts(upcoming),
         boostSettings,
         incentiveStats: {
           averageTicket: Number(salesSummary._avg.total || 0),

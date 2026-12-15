@@ -1,3 +1,4 @@
+import { pricedSizes } from '../services/catalogPrices.js';
 import express from "express";
 import { ensureStoreIngredientsActive } from "../services/storeMenuActivation.js";
 
@@ -8,6 +9,9 @@ const parsePositiveInt = (value) => {
 
 const getPizzaAvailability = (pizza, stockRow) => {
   const blockers = [];
+  if (!pricedSizes(pizza).length) {
+    blockers.push({ type: 'product_prices_required', label: 'Configura un precio válido en al menos un tamaño.' });
+  }
 
   if (!stockRow) {
     blockers.push({
@@ -170,7 +174,7 @@ export default function stockRoutes(prisma) {
           partnerId: store.partnerId,
           ...(req.posSession ? { type: "SELLABLE", status: "ACTIVE" } : {}),
         },
-        select: { id: true },
+        select: { id: true, selectSize: true, priceBySize: true },
       });
 
       if (!pizza) {
@@ -189,7 +193,7 @@ export default function stockRoutes(prisma) {
           storeId,
           pizzaId,
           stock: Number(set ?? delta ?? 0),
-          active: true,
+          active: pricedSizes(pizza).length > 0,
         },
       });
 
@@ -230,7 +234,7 @@ export default function stockRoutes(prisma) {
           ...(req.posSession ? { type: "SELLABLE", status: "ACTIVE" } : {}),
         },
         select: {
-          id: true,
+          id: true, selectSize: true, priceBySize: true,
           ingredients: {
             select: { ingredientId: true },
           },
@@ -239,6 +243,10 @@ export default function stockRoutes(prisma) {
 
       if (!pizza) {
         return res.status(404).json({ error: "Pizza not found for store partner" });
+      }
+
+      if (active && !pricedSizes(pizza).length) {
+        return res.status(409).json({ error: 'product_prices_required' });
       }
 
       // POS availability is independent: restoring a dish must never restore

@@ -1,5 +1,18 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
+// CAR-04 · Borrador pendiente de publicación y verificación.
+export const storefrontCatalogPricesAnnouncementDraft = {
+  id: 'storefront-catalog-prices-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Tamaños con precio en la carta',
+  message: 'La carta muestra solo los tamaños con precio base válido. Si falta un producto, abre su ficha en el backoffice, revisa los tamaños marcados y guarda sus precios. Los descuentos se aplican después.',
+  translations: {
+    en: { title: 'Priced sizes on the menu', message: 'Only sizes with a valid base price appear on the menu. If a product is missing, open it in the backoffice, check the selected sizes and save their prices. Discounts apply afterwards.' },
+    it: { title: 'Formati con prezzo nel menu', message: 'Il menu mostra solo i formati con un prezzo base valido. Se manca un prodotto, apri la scheda nel backoffice, controlla i formati selezionati e salva i prezzi. Gli sconti si applicano dopo.' },
+    fr: { title: 'Formats avec prix à la carte', message: 'Seuls les formats avec un prix de base valide figurent à la carte. Si un produit manque, ouvrez sa fiche dans le backoffice, vérifiez les formats sélectionnés et enregistrez leurs prix. Les remises s’appliquent ensuite.' },
+    pt: { title: 'Tamanhos com preço na ementa', message: 'A ementa mostra apenas tamanhos com um preço base válido. Se faltar um produto, abra a ficha no backoffice, reveja os tamanhos selecionados e guarde os preços. Os descontos são aplicados depois.' },
+  },
+};
+
 // CAR-03 · Publicada con la validación del backend el 15 de diciembre de 2026.
 export const checkoutTrendingPriceAnnouncementDraft = {
   id: 'storefront-trending-checkout-2026-12', revision: 1, category: 'improvement', severity: 'info',

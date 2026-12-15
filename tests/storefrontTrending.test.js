@@ -10,12 +10,18 @@ const clearance = {
   productIds: [1], discountType: 'PERCENT', value: 40,
 };
 
-async function compare(t, { storeId = 9, discount = clearance, sales = true } = {}) {
+async function compare(t, { storeId = 9, discount = clearance, sales = true, incomplete = false } = {}) {
   const store = { id: storeId, partnerId: partner.id, active: true, latitude: 40, longitude: -3 };
   const rows = [1, 2, 3, 4, 5].map(id => ({
     id, name: 'Dish ' + id, category: 'Pizza', priceBySize: { M: 10 },
     selectSize: ['M'], productActive: true,
   }));
+  if (incomplete) {
+    rows[0].priceBySize = { M:'', L:12 };
+    rows[1].selectSize = ['S','M'];
+    rows[1].priceBySize = { S:0, M:10, XL:12 };
+    rows.push({ ...rows[0], id: 6, launchAt: new Date('2099-01-01') });
+  }
   const db = {
     partner: { findUnique: async () => partner }, store: { findFirst: async () => store },
     $queryRawUnsafe: async (sql, ...ids) => {
@@ -42,7 +48,13 @@ async function compare(t, { storeId = 9, discount = clearance, sales = true } = 
   t.after(() => server.close());
   const response = await fetch('http://127.0.0.1:' + server.address().port + '/partner/store/menu');
   assert.equal(response.status, 200);
-  const { menu, trending } = await response.json();
+  const { menu, trending, upcoming } = await response.json();
+  if (incomplete) {
+    assert.equal(menu.some(p=>p.id===1),false);
+    assert.deepEqual(upcoming,[]);
+    assert.deepEqual(menu.find(p=>p.id===2).selectSize,['M']);
+    assert.deepEqual(trending.find(p=>p.id===2).trendingPricing.basePriceBySize,{M:10});
+  }
   const pricing = await loadStorefrontPricing(db, { partner, store, activeTopDeals: [discount] });
   const ids = trending.map(p => p.pizzaId);
   assert.deepEqual(pricing.menu.filter(p => p.trending).map(p => p.id), ids);
@@ -78,4 +90,11 @@ test('another store, exhausted clearance or ordinary deal keeps its normal ranki
     { discount: { ...clearance, isClearance: false } }]) {
     assert.deepEqual((await compare(t, options)).ids, [1, 2, 3]);
   }
+});
+
+test('unpriced bestseller and upcoming product are excluded before ranking and checkout', async t => {
+  const { ids, pricing } = await compare(t,{incomplete:true,storeId:10});
+  assert.deepEqual(ids,[2,3,4]);
+  assert.equal(pricing.menu.some(p=>p.id===1),false);
+  assert.deepEqual(pricing.menu.find(p=>p.id===2).priceBySize,{M:10});
 });

@@ -1,3 +1,4 @@
+import { pricedProducts } from '../services/catalogPrices.js';
 import { isFoodManaged, categoryAllowed } from '../services/foodPackages.js';
 import express from "express";
 
@@ -115,7 +116,7 @@ export default function menuDisponibleRoutes(prisma) {
       });
 
       const now = new Date();
-      const menu = rows
+      const menu = pricedProducts(rows)
         .filter((row) => (!row.launchAt || row.launchAt <= now) && (!row.availableUntil || row.availableUntil > now))
         .map((row) => {
           const ingredientsAll = Array.isArray(row.ingredients)

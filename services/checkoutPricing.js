@@ -1,3 +1,4 @@
+import { sellableSize, validPrice } from './catalogPrices.js';
 import { categoryBuilder } from './foodPackages.js';
 import { loadStorefrontPricing } from '../routes/stores.js';
 import { normalizeBoostSettings } from './boostSettings.js';
@@ -29,7 +30,7 @@ export const offerInWindow = (offer, now = new Date()) => {
   return from <= to ? minute >= from && minute < to : minute >= from || minute < to;
 };
 const productPrice = (product, size, line) => {
-  if (!product || !array(product.selectSize).includes(size) || !Number.isFinite(Number(product.priceBySize?.[size])) || Number(product.priceBySize[size]) <= 0) fail(line, 'cart_item_unavailable');
+  if (!product || !array(product.selectSize).includes(size) || !sellableSize(product, size)) fail(line, 'cart_item_unavailable');
   return Number(product.priceBySize[size]);
 };
 const categorySame = (a,b) => a.categoryId != null ? Number(a.categoryId) === Number(b.categoryId) : a.category === b.category;
@@ -123,7 +124,7 @@ export function priceCheckoutLines(lines, context) {
       if (!selected.length || array(line.extras).length || (line.customMeta?.categoryId && Number(line.customMeta.categoryId) !== product.categoryId)) fail(line,'cart_line_invalid');
       const availableCategory = menu.filter(p=>categorySame(product,p));
       const category = availableCategory.length ? availableCategory : references.filter(p=>categorySame(product,p));
-      const sizeProducts = category.filter(p=>array(p.selectSize).includes(line.size) && Number(p.priceBySize[line.size])>0);
+      const sizeProducts = category.filter(p=>array(p.selectSize).includes(line.size) && validPrice(p.priceBySize[line.size]));
       if (!sizeProducts.length) fail(line,'cart_item_unavailable');
       base = configuredCategoryBasePrice(product.categoryBasePriceBySize, line.size);
       if (base === null) fail(line, 'cart_item_unavailable');
@@ -151,7 +152,7 @@ export function priceCheckoutLines(lines, context) {
       base=Math.max(productPrice(left,line.size,line),productPrice(right,line.size,line));
     } else {
       base=productPrice(product,line.size,line);
-      if (product.trending && Number(line.price)>=Math.max(0,base-0.5) && Number(line.price)<=base+0.5) base=Number(line.price);
+      if (product.trending && Number(line.price)>=Math.max(0.01,base-0.5) && Number(line.price)<=base+0.5) base=Number(line.price);
       directDiscount=product.directDiscount || null;
       if (line.directDiscount && Number(line.directDiscount.id)!==directDiscount?.id) fail(line,'cart_offer_unavailable');
       if (line.directDiscount && Boolean(line.directDiscount.isClearance) !== Boolean(directDiscount?.isClearance)) fail(line,'cart_offer_unavailable');
@@ -174,7 +175,7 @@ export function priceCheckoutLines(lines, context) {
     const trendingPricing = product.trending && !custom(line) && !half(line) ? {
       mode:'FLOATING_BAND',band:0.5,size:line.size,basePrice:Number(product.priceBySize[line.size]),chargedPrice:base,
       adjustment:money(base-Number(product.priceBySize[line.size])),adjustmentTotal:money((base-Number(product.priceBySize[line.size]))*line.qty),
-      floorPrice:money(Math.max(0,Number(product.priceBySize[line.size])-0.5)),ceilingPrice:money(Number(product.priceBySize[line.size])+0.5),
+      floorPrice:money(Math.max(0.01,Number(product.priceBySize[line.size])-0.5)),ceilingPrice:money(Number(product.priceBySize[line.size])+0.5),
     } : null;
     return {...line, categoryId:product.categoryId, category:product.category, deliveryUnits:isPizzaCategory(product.category) || half(line) ? 1 : 0, directDiscount, trendingPricing, subtotal:total,
       ...(custom(line) ? { customDetails:{...line.customDetails, ingredients:selected} } : {})};
