@@ -1,6 +1,6 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
-// PRO-02 · Activar tras publicar y verificar el storefront.
+// PRO-02 · Publicada tras verificar el storefront el 15 de diciembre de 2026.
 export const storefrontProductCardAnnouncementDraft = {
   id: 'storefront-product-card-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Un toque para abrir el producto',
@@ -13,7 +13,7 @@ export const storefrontProductCardAnnouncementDraft = {
   },
 };
 
-// CAR-02 · Activar tras publicar y verificar el storefront.
+// CAR-02 · Publicada tras verificar el storefront el 15 de diciembre de 2026.
 export const storefrontMinimumHintAnnouncementDraft = {
   id: 'storefront-minimum-hint-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'El pedido mínimo se ve en la carta',
@@ -1465,3 +1465,9 @@ backofficeAnnouncements.push({ ...storefrontStudyAnnouncementDraft,
 
 backofficeAnnouncements.push({ ...storefrontPaymentRecoveryAnnouncementDraft,
   publishedAt: '2026-12-14T12:20:41.674Z', expiresAt: '2027-03-14T23:59:59.000Z' });
+
+backofficeAnnouncements.push({ ...storefrontMinimumHintAnnouncementDraft,
+  publishedAt: '2026-12-15T10:35:59.757Z', expiresAt: '2027-03-15T23:59:59.000Z' });
+
+backofficeAnnouncements.push({ ...storefrontProductCardAnnouncementDraft,
+  publishedAt: '2026-12-15T10:35:59.757Z', expiresAt: '2027-03-15T23:59:59.000Z' });
