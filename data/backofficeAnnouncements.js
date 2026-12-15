@@ -1,5 +1,18 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
+// CAR-03 · Borrador pendiente de publicación y verificación.
+export const checkoutTrendingPriceAnnouncementDraft = {
+  id: 'storefront-trending-checkout-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Precios de Trending al pagar',
+  message: 'La carta y el carrito ya excluyen las liquidaciones antes de elegir los productos Trending. Puedes mantener tus ofertas sin cambiar la configuración de la tienda.',
+  translations: {
+    en: { title: 'Trending prices at checkout', message: 'The menu and cart now exclude clearance items before selecting Trending products. You can keep your offers without changing store settings.' },
+    it: { title: 'Prezzi Trending al pagamento', message: 'Il menu e il carrello ora escludono gli articoli in liquidazione prima di scegliere i prodotti Trending. Puoi mantenere le offerte senza modificare le impostazioni del negozio.' },
+    fr: { title: 'Prix Trending au paiement', message: 'La carte et le panier excluent les articles en liquidation avant de sélectionner les produits Trending. Vous pouvez conserver vos offres sans modifier les paramètres de la boutique.' },
+    pt: { title: 'Preços Trending no pagamento', message: 'A ementa e o carrinho excluem os artigos em liquidação antes de selecionar os produtos Trending. Pode manter as suas ofertas sem alterar a configuração da loja.' },
+  },
+};
+
 // PRO-02 · Publicada tras verificar el storefront el 15 de diciembre de 2026.
 export const storefrontProductCardAnnouncementDraft = {
   id: 'storefront-product-card-2026-12', revision: 1, category: 'improvement', severity: 'info',

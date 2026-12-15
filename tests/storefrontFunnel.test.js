@@ -8,6 +8,7 @@ import { collectEvent, day, linkAttempt, report, validEvent } from '../services/
 const input = { partnerId: 7, storeId: 8, token: 'a'.repeat(32), sequence: 1, mode: 'pickup', step: 'product', consent: true, reason: null };
 test('public events never accept CRM fields, payment results, arbitrary reasons or mismatched stores', async () => {
   assert.ok(validEvent(input));
+  assert.ok(validEvent({ ...input, step: 'submit', reason: 'price_changed' }));
   for (const extra of [{ consent: false }, { name: 'test' }, { saleId: 2 }, { reason: 'text' }, { step: 'cash' }, { sequence: -4 }, { token: 'phone' }]) {
     assert.equal(validEvent({ ...input, ...extra }), false);
   }

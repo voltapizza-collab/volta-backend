@@ -9,6 +9,8 @@ import { validCount, validDay, localDay, midnight, summary, zone } from '../serv
 const hit = { partnerId:1, storeId:2, studyId:3, step:'cart', mode:'pickup', reason:'minimum' };
 test('aggregate payload is closed and cannot carry journey, order or contact data', () => {
   assert.ok(validCount(hit));
+  assert.ok(validCount({ ...hit, step: 'submit', reason: 'price_changed' }));
+  assert.ok(!validCount({ ...hit, step: 'submit', reason: 'price_changed', price: 7 }));
   for (const extra of [{journey:'abc'}, {token:'abc'}, {sequence:2}, {saleId:4}, {phone:'x'},
     {reason:'free'}, {step:'paid'}, {storeId:null}, {mode:'pos'}, {studyId:-1}, {partnerId:'1'}]) {
     assert.ok(!validCount({...hit,...extra}));

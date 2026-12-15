@@ -7,7 +7,7 @@ export const modes = ['pickup', 'delivery'];
 export const services = ['open', 'scheduled', 'closed', 'hours_missing'];
 export const steps = ['entry', 'destination', 'address', 'terms', 'menu', 'product', 'added', 'cart',
   'methods', 'method_selected', 'checkout', 'schedule', 'schedule_done', 'contact', 'contact_done', 'review', 'submit'];
-export const reasons = ['coverage', 'address', 'minimum', 'coupon', 'service', 'schedule', 'phone', 'name', 'payment', 'technical'];
+export const reasons = ['coverage', 'address', 'minimum', 'coupon', 'service', 'schedule', 'phone', 'name', 'payment', 'price_changed', 'technical'];
 const keys = new Set(['partnerId','storeId','token','sequence','step','mode','reason','consent']);
 export const id = n => Number.isInteger(n) && n > 0 && n <= 2147483647;
 const validToken = token => typeof token === 'string' && /^[a-f0-9]{32}$/.test(token);

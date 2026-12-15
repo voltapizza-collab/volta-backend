@@ -647,18 +647,28 @@ const applyDirectDiscountToPizza = (pizza, discount) => {
   };
 };
 
+// Remove clearance before ranking, otherwise a bestseller can consume a slot
+// and make the third product shown on the storefront fail checkout.
+const trendingCandidates = (products, discounts, storeId) =>
+  products.filter(p => !chooseBestDiscountForPizza(p, discounts, storeId)?.isClearance);
+
 // Checkout uses the same pricing rules and trending membership as the menu.
 export async function loadStorefrontPricing(prisma, { partner, store, activeTopDeals, reference = new Date() }) {
   const products = await loadStoreMenuProducts(prisma, partner.id, store.id);
   const references = products.filter(p => p.stocks[0]?.active === true &&
     (!p.launchAt || p.launchAt <= reference) && (!p.availableUntil || p.availableUntil > reference));
   const available = references.filter(p => p.ingredients.every(r => r.ingredient.status === "ACTIVE" && r.ingredient.storeStocks[0]?.active === true));
-  const trending = await buildTrendingMenu(prisma, { storeId: store.id, menu: available.map(p => ({ ...p, pizzaId: p.id })), now: reference });
+  const discounts = activeTopDeals.filter(d => !isDirectDiscountSoldOut(d));
+  const trending = await buildTrendingMenu(prisma, {
+    storeId: store.id,
+    menu: trendingCandidates(available, discounts, store.id).map(p => ({ ...p, pizzaId: p.id })),
+    now: reference,
+  });
   const trendIds = new Set(trending.map(p => p.pizzaId));
   const rules = normalizePriceAdjustmentRules(partner.priceAdjustmentRules).filter(rule => isPriceAdjustmentWithinWindow(rule, nowInTZ()));
   const price = p => {
-    const discount = chooseBestDiscountForPizza(p, activeTopDeals.filter(d => !isDirectDiscountSoldOut(d)), store.id);
-    if (trendIds.has(p.id) && !discount?.isClearance) return { ...p, trending: true, directDiscount: null };
+    if (trendIds.has(p.id)) return { ...p, trending: true, directDiscount: null };
+    const discount = chooseBestDiscountForPizza(p, discounts, store.id);
     return applyDirectDiscountToPizza(discount ? p : applyPriceAdjustmentRulesToPizza(p, rules, store.id), discount);
   };
   return { menu:available.map(price), references:references.map(price), products };
@@ -843,12 +853,10 @@ const attachStorePublicMenu = (router, prisma) => {
 
         return applyDirectDiscountToPizza(publicPizza, bestDiscount);
       };
-      const menu = availablePizzas
-        .filter((pizza) => (!pizza.launchAt || pizza.launchAt <= now) && (!pizza.availableUntil || pizza.availableUntil > now))
-        .map((pizza) => mapPublicPizza(pizza, true));
-      const trendingSourceMenu = availablePizzas
-        .filter(pizza => !chooseBestDiscountForPizza(pizza, activeDirectDiscounts, store.id)?.isClearance)
-        .filter((pizza) => (!pizza.launchAt || pizza.launchAt <= now) && (!pizza.availableUntil || pizza.availableUntil > now))
+      const currentPizzas = availablePizzas
+        .filter((pizza) => (!pizza.launchAt || pizza.launchAt <= now) && (!pizza.availableUntil || pizza.availableUntil > now));
+      const menu = currentPizzas.map((pizza) => mapPublicPizza(pizza, true));
+      const trendingSourceMenu = trendingCandidates(currentPizzas, activeDirectDiscounts, store.id)
         .map((pizza) =>
           mapPublicPizza(pizza, true, {
             applyDiscount: false,
