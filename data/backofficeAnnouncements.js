@@ -1,5 +1,18 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
+// PRO-02 · Activar tras publicar y verificar el storefront.
+export const storefrontProductCardAnnouncementDraft = {
+  id: 'storefront-product-card-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Un toque para abrir el producto',
+  message: 'Tocar la foto, el nombre, el precio o el carrito abre la misma ficha. El cliente puede revisar la descripción y elegir sus opciones antes de pulsar «Añadir». Las promociones conservan su funcionamiento.',
+  translations: {
+    en: { title: 'Tap anywhere on a product to see details', message: 'The photo, name, price and cart icon all open the same product details. Customers can review the description and choose options before tapping “Add”. Promotions work as before.' },
+    it: { title: 'Un tocco per aprire il prodotto', message: 'Foto, nome, prezzo e icona del carrello aprono la stessa scheda. Il cliente può leggere la descrizione e scegliere le opzioni prima di toccare «Aggiungi». Le promozioni funzionano come prima.' },
+    fr: { title: 'Un geste pour ouvrir la fiche produit', message: 'La photo, le nom, le prix et l’icône du panier ouvrent la même fiche. Le client peut lire la description et choisir ses options avant de toucher « Ajouter ». Les promotions fonctionnent comme avant.' },
+    pt: { title: 'Um toque para abrir o produto', message: 'A foto, o nome, o preço e o ícone do carrinho abrem a mesma ficha. O cliente pode ler a descrição e escolher as opções antes de tocar em «Adicionar». As promoções funcionam como antes.' },
+  },
+};
+
 // CAR-02 · Activar tras publicar y verificar el storefront.
 export const storefrontMinimumHintAnnouncementDraft = {
   id: 'storefront-minimum-hint-2026-12', revision: 1, category: 'improvement', severity: 'info',
