@@ -45,6 +45,14 @@ function spans(s) {
   return [start, end];
 }
 
+function validSegment(row) {
+  return row && [row.dayOfWeek, row.openTime, row.closeTime].every(Number.isInteger) &&
+    row.dayOfWeek >= 0 && row.dayOfWeek <= 6 &&
+    row.openTime >= 0 && row.openTime < 1440 &&
+    row.closeTime >= 0 && row.closeTime <= 1440 &&
+    row.openTime !== row.closeTime;
+}
+
 export function validateSegments(segments, hours) {
   if (!Array.isArray(segments) || segments.length > 56) throw problem(400, 'Turnos no válidos.');
   const openings = hours
@@ -58,17 +66,7 @@ export function validateSegments(segments, hours) {
   }
   const used = [];
   return segments.map((row) => {
-    if (
-      !row ||
-      ![row.dayOfWeek, row.openTime, row.closeTime].every(Number.isInteger) ||
-      row.dayOfWeek < 0 ||
-      row.dayOfWeek > 6 ||
-      row.openTime < 0 ||
-      row.openTime >= 1440 ||
-      row.closeTime < 0 ||
-      row.closeTime > 1440 ||
-      row.openTime === row.closeTime
-    )
+    if (!validSegment(row))
       throw problem(400, 'Tramo no válido.');
     const { dayOfWeek, openTime, closeTime } = row;
     const [start, end] = spans(row);
@@ -143,7 +141,7 @@ export function matchShift(segments, now, zone, exceptions = []) {
         zone,
         true,
       );
-      if (+now >= +start - 120 * minute && +now < +end && +end > +start) choices.push({ start, end });
+      if (+now >= +start - 120 * minute && +now < +end && +end > +start) choices.push({ start, end, segment: row });
     }
   }
   // Prefer a segment already underway over the next segment's early entry window.
@@ -154,6 +152,22 @@ export function matchShift(segments, now, zone, exceptions = []) {
         Math.abs(a.start - now) - Math.abs(b.start - now),
     )[0] || null
   );
+}
+
+// Only new clock-ins use the current schedule. Never revalidate an exit,
+// a retried operation or a historical record against today's opening hours.
+export function requireEntryShift(assignment, now) {
+  const { attendanceZone: zone, hours } = assignment.store;
+  if (!zone) throw problem(422, 'Configura primero la zona horaria de la tienda.');
+  const openings = hours.filter(validSegment);
+  if (!openings.length)
+    throw problem(422, 'La tienda no tiene horario configurado. Consulta al responsable.');
+  const planned = matchShift(assignment.segments, now, zone, assignment.exceptions || []);
+  if (!planned)
+    throw problem(422, 'No tienes un turno asignado para esta hora en esta tienda. Consulta al responsable.');
+  // A store may have changed its hours since the assignment was saved.
+  validateSegments([planned.segment], openings);
+  return planned;
 }
 
 export function monthRange(month, zone) {

@@ -4,6 +4,7 @@ import {
   validateSegments,
   validateExceptions,
   matchShift,
+  requireEntryShift,
   deadline,
   unplannedDeadline,
   summarize,
@@ -112,4 +113,22 @@ test('overnight opening stays with its original day across midnight and DST', ()
   for (const entered of ['2026-10-24T21:00Z','2026-10-25T00:10Z','2026-10-25T01:10Z'])
     assert.equal(unplannedDeadline(hours,new Date(entered),zone).toISOString(), '2026-10-25T03:30:00.000Z');
   assert.equal(unplannedDeadline(hours,new Date('2026-03-28T20:00Z'),zone).toISOString(), '2026-03-29T03:30:00.000Z');
+});
+
+test('clock-in requires both a valid local store opening and an assigned segment', () => {
+  const hours = [slot(2, 840, 1410)];
+  const scheduled = slot(2, 840, 1020);
+  const assignment = {store:{hours,attendanceZone:zone},segments:[scheduled]};
+  const entry = (time,patch={}) => requireEntryShift({...assignment,...patch}, new Date(time));
+  const inside = '2026-12-08T14:00:00Z';
+  for (const invalid of [[],[slot(2,0,0)],[slot(2,600,900)],[slot(3,840,1410)]])
+    assert.throws(() => entry(inside,{store:{hours:invalid,attendanceZone:zone}}),{attendanceStatus:422});
+  assert.throws(() => entry(inside,{segments:[]}),{attendanceStatus:422});
+  assert.throws(() => entry(inside,{exceptions:[{date:'2026-12-08',segments:[]}]}),{attendanceStatus:422});
+  assert.equal(entry(inside,{segments:[],exceptions:[{date:'2026-12-08',segments:[scheduled]}]}).end.toISOString(), '2026-12-08T16:00:00.000Z');
+  assert.throws(() => entry('2026-12-08T10:59:59.999Z'),{attendanceStatus:422});
+  assert.equal(entry('2026-12-08T11:00:00Z').start.toISOString(),'2026-12-08T13:00:00.000Z');
+  assert.throws(() => entry('2026-12-08T16:00:00Z'),{attendanceStatus:422});
+  const night = {store:{attendanceZone:zone,hours:[slot(2,1080,180)]},segments:[slot(2,1200,120)]};
+  assert.equal(entry('2026-12-09T00:30:00Z',night).end.toISOString(),'2026-12-09T01:00:00.000Z');
 });

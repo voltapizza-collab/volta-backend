@@ -1,7 +1,7 @@
 import { deliverAttendanceReviews } from './attendanceNotifications.js';
 import { verifyPin } from './posIdentity.js';
 import { attendanceEnabled, digest, limitAttempts, checkAttempts } from './attendanceAccess.js';
-import { deadline, unplannedDeadline, matchShift, problem, entryNeedsReview } from './attendanceRules.js';
+import { deadline, unplannedDeadline, requireEntryShift, problem, entryNeedsReview } from './attendanceRules.js';
 
 async function missingDeadline(db, shift) {
   if (shift.plannedEnd) return deadline(shift.plannedEnd);
@@ -80,7 +80,9 @@ export async function punch(db, session, body, terminal, clock = () => new Date(
         where: { workerId_storeId: { workerId: worker.id, storeId } },
         include: {
           worker: { select: { pinLookup: true, name: true } },
-          store: { select: { attendanceZone: true } },
+          store: { select: { attendanceZone: true,
+            hours: action === 'in' ? { select: { dayOfWeek: true, openTime: true, closeTime: true } } : false,
+          } },
         },
       });
       if (!assignment || assignment.worker.pinLookup !== pinLookup)
@@ -114,14 +116,13 @@ export async function punch(db, session, body, terminal, clock = () => new Date(
         if (!assignment.active) throw problem(422, 'PIN o asignación no válidos.');
         if (last?.openWorkerId && (!last.dueAt || last.dueAt > now))
           throw problem(409, 'Ya hay una entrada abierta.');
+        const planned = requireEntryShift(assignment, now);
         if (last?.openWorkerId)
           await tx.attendanceShift.update({
             where: { id: last.id },
             data: { openWorkerId: null, dueAt: last.dueAt, flaggedAt: last.dueAt },
           });
         const zone = assignment.store.attendanceZone;
-        if (!zone) throw problem(422, 'Configura primero la zona horaria de la tienda.');
-        const planned = matchShift(assignment.segments, now, zone, assignment.exceptions || []);
         const created = await tx.attendanceShift.create({
           data: {
             workerId: worker.id,
@@ -132,12 +133,12 @@ export async function punch(db, session, body, terminal, clock = () => new Date(
             enteredAt: now,
             entryOrigin: terminal,
             entryKey: operationId,
-            plannedStart: planned?.start,
-            plannedEnd: planned?.end,
-            dueAt: planned ? deadline(planned.end) : await missingDeadline(tx, { partnerId, storeId, enteredAt: now, zone }),
+            plannedStart: planned.start,
+            plannedEnd: planned.end,
+            dueAt: deadline(planned.end),
           },
         });
-        if (entryNeedsReview(planned?.start, now)) await tx.attendanceReview.create({ data: { shiftId: created.id, kind: 'ENTRY' } });
+        if (entryNeedsReview(planned.start, now)) await tx.attendanceReview.create({ data: { shiftId: created.id, kind: 'ENTRY' } });
       } else {
         if (
           !last ||

@@ -1516,3 +1516,16 @@ backofficeAnnouncements.push({
     pt: { title: 'Fecho provisório dos registos sem turno', message: 'Se faltar a saída e não existir um turno associado, a jornada é encerrada provisoriamente duas horas após o fecho da loja. A pessoa pode voltar a registar a entrada. Em Pessoal → Registos e incidências, indique a hora real de saída em Histórico e correções.' },
   },
 });
+
+backofficeAnnouncements.push({
+  id: 'attendance-required-shift-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  publishedAt: '2026-12-18T09:14:00.000Z', expiresAt: '2027-03-18T23:59:59.000Z',
+  title: 'Turno obligatorio para marcar la entrada',
+  message: 'En Personal, asigna un turno semanal o para una fecha dentro del horario de la tienda. Se puede marcar la entrada hasta dos horas antes. Si se adelanta más de 15 minutos, requiere revisión. La salida de una jornada iniciada sigue disponible aunque cambie el horario.',
+  translations: {
+    en: { title: 'Clocking in requires a shift', message: 'In Staff, assign a weekly or date-specific shift within store hours. Employees can clock in up to two hours early. Clock-ins more than 15 minutes early need review. Staff can still clock out if the schedule changes.' },
+    it: { title: 'Turno obbligatorio per timbrare l’ingresso', message: 'In Personale, assegna un turno settimanale o per una data entro gli orari del negozio. Si può timbrare fino a due ore prima. Oltre 15 minuti di anticipo è necessaria una verifica. È possibile timbrare l’uscita anche se l’orario cambia.' },
+    fr: { title: 'Un service est obligatoire pour pointer à l’arrivée', message: 'Dans Personnel, attribuez un service hebdomadaire ou ponctuel pendant les horaires du magasin. Le pointage est possible deux heures avant le début. Au-delà de 15 minutes d’avance, une vérification est nécessaire. Le pointage de sortie reste possible en cas de changement d’horaire.' },
+    pt: { title: 'Turno obrigatório para registar a entrada', message: 'Em Pessoal, atribua um turno semanal ou para uma data dentro do horário da loja. É possível registar a entrada até duas horas antes. Uma antecedência superior a 15 minutos exige revisão. A saída continua disponível mesmo que o horário mude.' },
+  },
+});
