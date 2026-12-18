@@ -1,5 +1,18 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
+// ENT-06 · Borrador pendiente de publicación y verificación.
+export const storefrontServiceModesAnnouncementDraft = {
+  id: 'storefront-service-modes-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Recogida y reparto desde la entrada',
+  message: 'Cuando una tienda ofrece ambas opciones, el cliente puede elegir recogida o reparto al entrar y cambiar desde la carta sin perder el carrito. Se mantienen los horarios y las zonas de reparto que ya tienes configurados.',
+  translations: {
+    en: { title: 'Pickup and delivery from the start', message: 'When a store offers both options, customers can choose pickup or delivery on arrival and switch from the menu without losing their basket. Your existing hours and delivery areas still apply.' },
+    it: { title: 'Ritiro e consegna dalla prima schermata', message: 'Se il punto vendita offre entrambe le opzioni, il cliente può scegliere subito tra ritiro e consegna e cambiare dal menu senza perdere il carrello. Restano validi gli orari e le zone di consegna configurati.' },
+    fr: { title: 'Retrait et livraison dès l’accueil', message: 'Si le point de vente propose les deux options, les clients peuvent choisir le retrait ou la livraison dès l’accueil puis changer depuis la carte sans perdre leur panier. Vos horaires et zones de livraison restent en vigueur.' },
+    pt: { title: 'Recolha e entrega logo à entrada', message: 'Quando a loja oferece as duas opções, o cliente pode escolher recolha ou entrega à entrada e mudar na ementa sem perder o carrinho. Mantêm-se os horários e as zonas de entrega já configurados.' },
+  },
+};
+
 // PAG-04 · Publicada tras verificar el backend y el storefront el 18 de diciembre de 2026.
 export const storefrontPaymentSwitchAnnouncementDraft = {
   id: 'storefront-payment-switch-2026-12', revision: 1, category: 'improvement', severity: 'info',
