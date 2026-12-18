@@ -17,6 +17,22 @@ test('aggregate payload is closed and cannot carry journey, order or contact dat
   }
   assert.ok(validCount({...hit, step:'entry', storeId:null, mode:null, reason:null}));
 });
+test('pickup origins and confirmed switches are restricted to anonymous counters and valid destinations', () => {
+  for (const mode of ['pickup_auto','pickup_user']) {
+    assert.ok(validCount({...hit, mode}));
+    assert.ok(validCount({...hit, mode, step:'from_delivery', reason:null}));
+    assert.ok(!validCount({...hit, mode, step:'from_delivery'}));
+    assert.ok(!validCount({...hit, mode, step:'from_auto_pickup', reason:null}));
+  }
+  for (const step of ['from_auto_pickup','from_chosen_pickup','from_pickup']) {
+    const change = {...hit, step, mode:'delivery', reason:null};
+    assert.ok(validCount(change));
+    for (const invalid of [{mode:'pickup'}, {mode:null}, {storeId:null}, {reason:'coupon'}, {source:'abc'}])
+      assert.ok(!validCount({...change, ...invalid}));
+  }
+  assert.ok(!validCount({...hit, mode:'pickup_old'}));
+});
+
 test('date filters follow operational time, even at daylight savings changes', () => {
   assert.ok(!validDay('2026-02-29'));
   assert.ok(!validDay(['2026-02-28']));
@@ -128,10 +144,27 @@ test('real MySQL: serialize starts, isolate scopes, count, filter, stop, expire 
   assert.equal(combined.consented.blocks.minimum.seen,2);
   assert.equal((await call('/'+studyId+'/report?storeId='+b.id)).status,400);
   assert.equal((await (await call(path)).json()).consented.journeys,1);
+  for (const [mode,step] of [['pickup_auto','menu'],['pickup_user','menu'],['pickup_user','from_delivery'],['delivery','from_auto_pickup']]) {
+    const body = {...event, mode, step, reason:null};
+    assert.equal((await call('/count',body)).status,204);
+    assert.equal((await call('/count',{...body,storeId:b.id})).status,409);
+  }
+  const picked = await (await call(path+'&storeId='+a.id+'&mode=pickup')).json();
+  assert.equal(picked.orders,1);
+  assert.equal(picked.daily.length,4);
+  assert.ok(picked.daily.every(row=>row.mode==='pickup'));
+  assert.deepEqual(picked.daily.filter(r=>r.step==='menu').map(r=>r.pickupOrigin).sort(),['automatic','chosen']);
+  assert.equal(picked.daily.find(r=>r.step==='cart').pickupOrigin,undefined);
+  assert.equal(picked.daily.find(r=>r.step==='from_delivery').total,1);
+  const shipped = await (await call(path+'&mode=delivery')).json();
+  assert.equal(shipped.orders,0);
+  assert.equal(shipped.daily.length,2);
+  assert.equal(shipped.daily.find(r=>r.step==='from_auto_pickup').total,1);
+  assert.equal((await call(path+'&mode=pickup_user')).status,400);
   assert.equal((await call('/'+studyId+'/stop',{})).status,204);
   assert.equal((await call('/count',event)).status,409);
   const history=await (await call(path)).json();
-  assert.equal(history.daily.length,2);
+  assert.equal(history.daily.length,6);
   assert.equal(history.consented.journeys,1);
   const next=await (await call('/',body)).json();
   assert.ok(next.id); studies.push(next.id);

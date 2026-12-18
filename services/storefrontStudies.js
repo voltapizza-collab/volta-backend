@@ -23,12 +23,24 @@ export function midnight(date) {
 }
 
 const actions = [...steps, 'return_product', 'return_cart', 'return_contact'];
+// Only anonymous counters encode pickup provenance in the existing mode key.
+// Legacy 'pickup' has no known origin. Orders, Stripe and MET-01 keep their two modes.
+const pickupOrigins = new Map([['pickup_auto','automatic'], ['pickup_user','chosen']]);
+const switches = new Map([
+  ['from_auto_pickup','delivery'], ['from_chosen_pickup','delivery'],
+  ['from_pickup','delivery'], ['from_delivery','pickup'],
+]);
 const fields = ['studyId','partnerId','storeId','mode','step','reason'];
 export function validCount(e) {
-  return e && Object.keys(e).length === fields.length && fields.every(k => Object.hasOwn(e,k)) &&
-    id(e.studyId) && id(e.partnerId) && actions.includes(e.step) &&
+  if (!e || Object.keys(e).length !== fields.length || !fields.every(k => Object.hasOwn(e,k)) ||
+      !id(e.studyId) || !id(e.partnerId)) return false;
+  if (switches.has(e.step)) {
+    return id(e.storeId) && e.reason === null &&
+      (switches.get(e.step) === 'delivery' ? e.mode === 'delivery' : pickupOrigins.has(e.mode));
+  }
+  return actions.includes(e.step) &&
     (id(e.storeId) || (e.storeId === null && ['entry','destination','address'].includes(e.step))) &&
-    (e.mode === null || modes.includes(e.mode)) && (e.reason === null || reasons.includes(e.reason));
+    (e.mode === null || modes.includes(e.mode) || pickupOrigins.has(e.mode)) && (e.reason === null || reasons.includes(e.reason));
 }
 
 export function running(now) {
@@ -89,7 +101,7 @@ export async function summary(db, study, { from, to, mode, partnerId, storeId },
   const daily = await db.storefrontCount.groupBy({
     by: ['localDay','mode','step','reason'],
     where: { studyId:study.id, ...(partnerId && {partnerId}), localDay:{ gte:from, lte:to },
-      ...(mode && {mode}), ...(storeId && {storeScope:storeId}) },
+      ...(mode && {mode:mode === 'pickup' ? {in:['pickup', ...pickupOrigins.keys()]} : mode}), ...(storeId && {storeScope:storeId}) },
     _sum: { total:true }, orderBy:{ localDay:'asc' },
   });
   // Independent operational total. Never join actions with orders.
@@ -127,5 +139,8 @@ export async function summary(db, study, { from, to, mode, partnerId, storeId },
     console.warn("[studies] payment recovery unavailable");
   }
   return { firstDay, lastDay, from, to, start, cutoff, zone, steps, consented, orders, recovery,
-    daily:daily.map(({ _sum, ...row }) => ({...row, total:_sum.total})) };
+    daily:daily.map(({ _sum, ...row }) => ({
+      ...row, total:_sum.total,
+      ...(pickupOrigins.has(row.mode) && { mode:'pickup', pickupOrigin:pickupOrigins.get(row.mode) }),
+    })) };
 }
