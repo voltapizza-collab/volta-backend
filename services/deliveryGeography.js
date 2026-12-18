@@ -37,6 +37,7 @@ export async function geocodeAddress(address, region, key) {
     lng: Number(result.geometry.location.lng),
     locationType: result.geometry.location_type,
     partialMatch: Boolean(result.partial_match),
+    ambiguous: response.data.results.length > 1,
     types: Array.isArray(result.types) ? result.types : [],
   };
 }
@@ -45,7 +46,10 @@ export async function geocodeCustomerAddress(address, partner, stores, key) {
   const directMatch = await geocodeAddress(address, partner.country || "ES", key);
   if (directMatch) return directMatch;
 
-  const fallbackCity = stores.find((store) => store?.city)?.city;
+  // A partner can operate in different cities. Never choose by list order.
+  const cities = new Set(stores.map(store => String(store?.city || "").trim()));
+  if (cities.size !== 1 || cities.has("")) return null;
+  const [fallbackCity] = cities;
   const enrichedAddress = [address, fallbackCity, partner.country]
     .filter(Boolean)
     .join(", ");
@@ -178,7 +182,7 @@ export function isPreciseCustomerGeocode(geocode) {
   ]);
 
   return (
-    geocode.partialMatch !== true &&
+    geocode.partialMatch !== true && geocode.ambiguous !== true &&
     (geocode.types || []).some((type) => preciseTypes.has(type))
   );
 }

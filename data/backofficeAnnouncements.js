@@ -1,5 +1,18 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
+// ENT-05B · Borrador pendiente de publicación y verificación.
+export const storefrontAddressSuggestionAnnouncementDraft = {
+  id: 'storefront-address-suggestion-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Confirmar una dirección escrita a mano',
+  message: 'Si hace falta calcular la distancia y el cliente escribe su dirección sin elegir una sugerencia, puede revisar una coincidencia precisa antes de continuar. La tienda mantiene sus reglas de reparto y tarifas.',
+  translations: {
+    en: { title: 'Confirm a typed address', message: 'When distance is needed and the customer types an address without selecting a suggestion, they can review a precise match before continuing. Your delivery rules and fees still apply.' },
+    it: { title: 'Confermare un indirizzo digitato', message: 'Se serve la distanza e il cliente digita un indirizzo senza scegliere un suggerimento, può controllare una corrispondenza precisa prima di proseguire. Restano valide le regole e le tariffe di consegna del negozio.' },
+    fr: { title: 'Confirmer une adresse saisie', message: 'Si la distance est nécessaire et que le client saisit une adresse sans choisir de suggestion, il peut vérifier une correspondance précise avant de continuer. Vos règles et tarifs de livraison restent en vigueur.' },
+    pt: { title: 'Confirmar uma morada escrita à mão', message: 'Quando é preciso calcular a distância e o cliente escreve a morada sem escolher uma sugestão, pode rever uma correspondência precisa antes de continuar. Mantêm-se as regras e tarifas de entrega da loja.' },
+  },
+};
+
 // ENT-06 · Publicada tras verificar el backend y el storefront el 18 de diciembre de 2026.
 export const storefrontServiceModesAnnouncementDraft = {
   id: 'storefront-service-modes-2026-12', revision: 1, category: 'improvement', severity: 'info',

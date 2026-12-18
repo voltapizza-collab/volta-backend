@@ -219,7 +219,7 @@ async function getPartnerPolicyBySlug(slug) {
   return rows?.[0] || null;
 }
 
-export function buildManualDeliveryResolution({ address, partner, stores, reason }) {
+export function buildManualDeliveryResolution({ address, partner, stores, reason, allowBrowserLookup = false }) {
   const radiusKm =
     partner.deliveryRadiusKm == null ? null : Number(partner.deliveryRadiusKm);
   // An unverified address cannot select an arbitrary branch or bypass its delivery radius.
@@ -243,6 +243,9 @@ export function buildManualDeliveryResolution({ address, partner, stores, reason
     pricingMode: partner.deliveryPricingMode,
     geocodingStatus: "MANUAL_FALLBACK",
     geocodingReason: reason,
+    // Ask for a browser suggestion only if the server could not run geocoding.
+    // The confirmed coordinates still go through this same coverage endpoint.
+    canSuggestAddress: !withinRange && stores.length > 0 && allowBrowserLookup,
     coverageDistanceRequired: radiusKm == null ? null : "MANUAL_REVIEW",
     coverageDistanceAvailable: withinRange && radiusKm == null,
     nearestStore: fallbackStore
@@ -1144,6 +1147,7 @@ router.post("/:slug/delivery/resolve", async (req, res) => {
           partner,
           stores,
           reason: googleKey ? "ADDRESS_NOT_FOUND" : "GOOGLE_GEOCODING_KEY not configured",
+          allowBrowserLookup: !googleKey,
         })
       );
     }
@@ -1162,7 +1166,12 @@ router.post("/:slug/delivery/resolve", async (req, res) => {
       );
     }
 
-    const preciseCustomerGeocode = isPreciseCustomerGeocode(customerGeocode);
+    // A street or city centroid must not decide the store, radius or price.
+    if (!isPreciseCustomerGeocode(customerGeocode)) {
+      return res.json(buildManualDeliveryResolution({
+        address, partner, stores, reason: "ADDRESS_NOT_PRECISE",
+      }));
+    }
 
     const storesWithResolvedCoords = await Promise.all(
       stores.map(async (store) => {
@@ -1272,8 +1281,8 @@ router.post("/:slug/delivery/resolve", async (req, res) => {
         partner.deliveryMaxPizzasPerOrder
       ),
       pricingMode: partner.deliveryPricingMode,
-      geocodingStatus: preciseCustomerGeocode ? "GEOCODED" : "GEOCODED_APPROXIMATE",
-      geocodingReason: preciseCustomerGeocode ? null : "ADDRESS_NOT_PRECISE",
+      geocodingStatus: "GEOCODED",
+      geocodingReason: null,
       coverageDistanceRequired: radiusKm == null ? null : "DRIVING_ROUTE_OR_ESTIMATE",
       coverageDistanceAvailable: true,
       nearestStore: {
@@ -1295,7 +1304,7 @@ router.post("/:slug/delivery/resolve", async (req, res) => {
       },
     });
   } catch (e) {
-    console.error("DELIVERY RESOLVE ERROR:", e?.response?.data || e);
+    console.error("DELIVERY RESOLVE ERROR:", e?.response?.status || e?.code || "unavailable");
     try {
       await ensurePartnerSettingsColumns();
       const address = String(req.body?.address || "").trim();

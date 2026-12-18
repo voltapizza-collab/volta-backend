@@ -94,7 +94,16 @@ test('delivery resolution pins the requested store, respects closures and uses s
   assert.equal(unscoped.withinRange, false); // Ourense cannot serve Vigo across 70 km.
   assert.equal(unscoped.deliveryFee, null);
   const unknownAddress = await request({});
+  assert.equal(unknownAddress.canSuggestAddress, true);
   assert.equal(unknownAddress.withinRange, false);
+  partner.deliveryRadiusKm = null;
+  const manual = await request({storeSlug:'ourense'});
+  assert.equal(manual.withinRange,true);
+  assert.equal(manual.canSuggestAddress,false);
+  partner.deliveryPricingMode = 'VARIABLE';
+  assert.equal((await request({storeSlug:'ourense'})).canSuggestAddress,true);
+  partner.deliveryPricingMode = 'FIXED';
+  partner.deliveryRadiusKm = 5;
   assert.equal(unknownAddress.nearestStore, null);
   vigo.acceptingOrders = true; vigo.operationsPaused = true;
   const scheduled = await request({ storeSlug: 'vigo', coords });
@@ -139,6 +148,10 @@ test('manual geocoding uses the server key and the requested branch for coverage
   const queries = [];
   t.mock.method(axios, 'get', async (_, { params }) => {
     queries.push([params.address, params.region, params.key === 'test-server-key']);
+    const candidate = { geometry:{location:{lat:41.16,lng:-8.62}}, formatted_address:params.address, types:['street_address'] };
+    if (params.address === 'Rua sem número') return {data:{results:[{...candidate,types:['route']}]}};
+    if (params.address === 'Parcial') return {data:{results:[{...candidate,partial_match:true}]}};
+    if (params.address === 'Ambígua') return {data:{results:[candidate,candidate]}};
     const results = params.address === 'Rua A 1, Porto, PT' ? [{
       geometry: { location: { lat: 41.16, lng: -8.62 } }, types: ['street_address'],
       formatted_address: 'Rua A 1, Porto, PT',
@@ -169,6 +182,13 @@ test('manual geocoding uses the server key and the requested branch for coverage
   const unknown = await request('Sin coincidencias');
   assert.equal(unknown.withinRange, false);
   assert.equal(unknown.nearestStore, null);
+  for (const address of ['Rua sem número','Parcial','Ambígua']) {
+    const incomplete = await request(address);
+    assert.equal(incomplete.withinRange,false);
+    assert.equal(incomplete.geocodingReason,'ADDRESS_NOT_PRECISE');
+    assert.equal(incomplete.deliveryFee,null);
+    assert.equal(incomplete.canSuggestAddress,false);
+  }
   assert.equal(route.mock.callCount(), 2);
 });
 
@@ -235,4 +255,12 @@ test("delivery coverage ignores stores without delivery enabled", () => {
     selectedStores.map((item) => item.slug),
     ["delivery"]
   );
+});
+
+test('unscoped lookup never adds the first city when delivery spans several cities', async t => {
+  const { geocodeCustomerAddress } = await import('../services/deliveryGeography.js');
+  const lookup = t.mock.method(axios,'get',async()=>({data:{results:[]}}));
+  const result = await geocodeCustomerAddress('Rua A 1',{country:'PT'},[{city:'Porto'},{city:'Braga'}],'test');
+  assert.equal(result,null);
+  assert.equal(lookup.mock.callCount(),1);
 });
