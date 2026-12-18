@@ -1,6 +1,6 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
-// PAG-04 · Activar solo después de comprobar el backend y el storefront publicados.
+// PAG-04 · Publicada tras verificar el backend y el storefront el 18 de diciembre de 2026.
 export const storefrontPaymentSwitchAnnouncementDraft = {
   id: 'storefront-payment-switch-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Cambiar de método de pago al volver de Stripe',
@@ -1542,3 +1542,6 @@ backofficeAnnouncements.push({
     pt: { title: 'Turno obrigatório para registar a entrada', message: 'Em Pessoal, atribua um turno semanal ou para uma data dentro do horário da loja. É possível registar a entrada até duas horas antes. Uma antecedência superior a 15 minutos exige revisão. A saída continua disponível mesmo que o horário mude.' },
   },
 });
+
+backofficeAnnouncements.push({ ...storefrontPaymentSwitchAnnouncementDraft,
+  publishedAt: '2026-12-18T09:49:33.539Z', expiresAt: '2027-03-18T23:59:59.000Z' });

@@ -1,3 +1,7 @@
+# PAG-04 · Cambio de método tras volver de Stripe · Publicada el 18 de diciembre de 2026
+
+Se activa la revisión 1 de `storefrontPaymentSwitchAnnouncementDraft` en ES, EN, IT, FR y PT tras publicar el backend `831d666` y luego el storefront `1f84392`. Se verificaron 16 escenarios en Chrome móvil con las cartas y políticas publicadas de ocho sucursales y respuestas de pago simuladas. Tres admitían pedidos programados y dos de ellas ofrecían efectivo. El cambio conserva el carrito y espera a que se confirme el cierre anterior. No se hicieron pedidos ni pagos.
+
 # Recuperación de pago en el storefront · Publicada el 14 de diciembre de 2026
 
 Se activa la revisión 1 de `storefrontPaymentRecoveryAnnouncementDraft` en ES, EN, IT, FR y PT tras publicar el backend `299d12d` y `9c3e335`, seguido del storefront `b30ea3a`. Se verificaron la migración y el acceso de invitados con claves sintéticas en las ocho sucursales. Las pruebas móviles del código publicado usaron respuestas de pago simuladas. Tres sucursales admitieron retomar el pago y cinco mantuvieron las restricciones de servicio. No se hicieron pedidos ni pagos.
