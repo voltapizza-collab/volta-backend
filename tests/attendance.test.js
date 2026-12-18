@@ -5,6 +5,7 @@ import {
   validateExceptions,
   matchShift,
   deadline,
+  unplannedDeadline,
   summarize,
   monthRange,
   entryNeedsReview,
@@ -94,4 +95,21 @@ test('five-minute margin never rounds recorded time or awards time to an unclose
   assert.equal(open.workedMinutes, null);
   assert.equal(open.extraMinutes, null);
   assert.equal(summarize({ ...base, exitedAt: new Date(+end + 40 * 60_000) }).extraMinutes, 40);
+});
+
+test('missing shift uses the last closing on the entry day plus two hours in the store zone', () => {
+  const hours = [slot(2, 1140, 1410), slot(2, 840, 1020)];
+  const entered = new Date('2026-12-08T10:26:59Z');
+  assert.equal(matchShift([hours[1]], entered, zone), null);
+  assert.equal(unplannedDeadline(hours, entered, zone).toISOString(), '2026-12-09T00:30:00.000Z');
+  assert.equal(unplannedDeadline(hours, entered, 'America/New_York').toISOString(), '2026-12-09T06:30:00.000Z');
+  assert.equal(unplannedDeadline([], entered, zone).toISOString(), '2026-12-09T01:00:00.000Z');
+  assert.equal(unplannedDeadline([slot(2, 480, 600)], new Date('2026-12-08T18:00Z'), zone).toISOString(), '2026-12-09T01:00:00.000Z');
+});
+
+test('overnight opening stays with its original day across midnight and DST', () => {
+  const hours = [slot(6, 1080, 150), slot(0, 840, 1410)];
+  for (const entered of ['2026-10-24T21:00Z','2026-10-25T00:10Z','2026-10-25T01:10Z'])
+    assert.equal(unplannedDeadline(hours,new Date(entered),zone).toISOString(), '2026-10-25T03:30:00.000Z');
+  assert.equal(unplannedDeadline(hours,new Date('2026-03-28T20:00Z'),zone).toISOString(), '2026-03-29T03:30:00.000Z');
 });

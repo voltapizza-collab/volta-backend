@@ -167,6 +167,32 @@ export function monthRange(month, zone) {
   };
 }
 export const deadline = (end) => new Date(+end + 120 * minute);
+
+// The store's closing time is only a deadline anchor. It must not be used as
+// an assigned shift, a clock-out or a duration worked.
+export function unplannedDeadline(hours, enteredAt, zone) {
+  const localDate = Math.floor(wallTime(enteredAt, zone) / day) * day;
+  const weekday = new Date(localDate).getUTCDay();
+  let overnight = null, lastClose = null;
+  for (const { dayOfWeek, openTime, closeTime } of hours) {
+    if (!Number.isInteger(openTime) || !Number.isInteger(closeTime) ||
+        openTime < 0 || openTime >= 1440 || closeTime < 0 || closeTime > 1440 || openTime === closeTime) continue;
+    if (dayOfWeek === (weekday + 6) % 7 && closeTime < openTime) {
+      const end = instantFor(localDate + closeTime * minute, zone, true);
+      if (end > enteredAt && (!overnight || end > overnight)) overnight = end;
+    }
+    if (dayOfWeek === weekday) {
+      const end = instantFor(localDate + closeTime * minute + (closeTime < openTime ? day : 0), zone, true);
+      if (!lastClose || end > lastClose) lastClose = end;
+    }
+  }
+  // Prefer a previous day's service still in progress at the punch.
+  const close = overnight || lastClose;
+  if (close && deadline(close) > enteredAt) return deadline(close);
+  // No usable opening on this date, or the grace period had already elapsed.
+  return deadline(instantFor(localDate + day, zone, true));
+}
+
 export const entryNeedsReview = (start, enteredAt) => !start || +enteredAt < +start - 15 * minute;
 export const reviewSelection = { id: true, kind: true, status: true, actor: true, reason: true, decidedAt: true, createdAt: true, notificationSentAt: true, notificationError: true };
 export function summarize(row) {
@@ -191,6 +217,7 @@ export function summarize(row) {
     exitReviewPending: lateExit && !exitReview,
     provisionalEnd: row.flaggedAt ? row.plannedEnd : null,
     recordedMinutes: row.exitedAt ? Math.floor((row.exitedAt - row.enteredAt) / minute) : null,
+    dueAt: row.dueAt,
     entryOrigin: row.entryOrigin,
     exitOrigin: row.exitOrigin,
     enteredAt: row.enteredAt,

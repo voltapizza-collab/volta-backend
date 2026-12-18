@@ -159,3 +159,9 @@ Validación de entrega: 384 pruebas backend aprobadas, dos omitidas y cero fallo
 ### Fecha y hora compactas — 8 de diciembre de 2026
 
 Storefront `37379bb`, Railway `43324c6a-5455-4627-a3ce-f707fa6699e3` SUCCESS. Entrada y Salida muestran DD/MM/AAAA HH:mm en una sola línea, conservando la zona de la tienda y la fecha siguiente cuando el turno cruza medianoche. En pantallas estrechas la tabla conserva el desplazamiento horizontal si lo necesita. Verificado en Edge a 1366 y 390 píxeles sobre localhost y producción, con dos marcas sintéticas interceptadas solo en el navegador; ninguna modificación de fichajes reales. Catorce pruebas del módulo y compilación aprobadas. Se amplía la nota existente en cinco idiomas sin cambiar su revisión; diez pruebas del catálogo aprobadas. No requiere APK nueva.
+
+## Cierre sin turno · 18 de diciembre de 2026
+
+Los fichajes con turno conservan el vencimiento dos horas después del fin previsto. Para una entrada sin turno se guarda el vencimiento dos horas después de la última franja de apertura de esa fecha en la zona horaria del fichaje. Si continúa el servicio nocturno del día anterior, se usa su cierre. Si no hay apertura válida o ya había vencido el margen al entrar, se usa la medianoche local siguiente más dos horas. El vencimiento se calcula al fichar y se conserva aunque luego cambien los horarios.
+
+El proceso recupera las jornadas abiertas sin vencimiento al arrancar y periódicamente en lotes, usando el horario disponible de la tienda original. La siguiente entrada también comprueba el vencimiento. Al vencer se libera el bloqueo y queda visible la incidencia, incluso si se aceptó la entrada. La salida original y las horas trabajadas quedan vacías hasta un fichaje de salida o una regularización auditada. El cierre provisional nunca acredita una duración trabajada.

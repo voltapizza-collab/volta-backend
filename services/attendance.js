@@ -1,7 +1,16 @@
 import { deliverAttendanceReviews } from './attendanceNotifications.js';
 import { verifyPin } from './posIdentity.js';
 import { attendanceEnabled, digest, limitAttempts, checkAttempts } from './attendanceAccess.js';
-import { deadline, matchShift, problem, entryNeedsReview } from './attendanceRules.js';
+import { deadline, unplannedDeadline, matchShift, problem, entryNeedsReview } from './attendanceRules.js';
+
+async function missingDeadline(db, shift) {
+  if (shift.plannedEnd) return deadline(shift.plannedEnd);
+  const store = await db.store.findFirst({
+    where: { id: shift.storeId, partnerId: shift.partnerId },
+    select: { hours: { select: { dayOfWeek: true, openTime: true, closeTime: true } } },
+  });
+  return unplannedDeadline(store?.hours || [], shift.enteredAt, shift.zone);
+}
 
 export function workerLock(tx, id) {
   return tx.$queryRaw`SELECT id FROM AttendanceWorker WHERE id=${id} FOR UPDATE`;
@@ -97,6 +106,10 @@ export async function punch(db, session, body, terminal, clock = () => new Date(
         orderBy: { id: 'desc' },
         include: { adjustments: { take: 1, orderBy: { id: 'desc' } } },
       });
+      // A punch may arrive before the first sweep after an upgrade.
+      if (last?.openWorkerId && !last.dueAt) {
+        last.dueAt = await missingDeadline(tx, last);
+      }
       if (action === 'in') {
         if (!assignment.active) throw problem(422, 'PIN o asignación no válidos.');
         if (last?.openWorkerId && (!last.dueAt || last.dueAt > now))
@@ -104,7 +117,7 @@ export async function punch(db, session, body, terminal, clock = () => new Date(
         if (last?.openWorkerId)
           await tx.attendanceShift.update({
             where: { id: last.id },
-            data: { openWorkerId: null, flaggedAt: last.dueAt },
+            data: { openWorkerId: null, dueAt: last.dueAt, flaggedAt: last.dueAt },
           });
         const zone = assignment.store.attendanceZone;
         if (!zone) throw problem(422, 'Configura primero la zona horaria de la tienda.');
@@ -121,7 +134,7 @@ export async function punch(db, session, body, terminal, clock = () => new Date(
             entryKey: operationId,
             plannedStart: planned?.start,
             plannedEnd: planned?.end,
-            dueAt: planned ? deadline(planned.end) : null,
+            dueAt: planned ? deadline(planned.end) : await missingDeadline(tx, { partnerId, storeId, enteredAt: now, zone }),
           },
         });
         if (entryNeedsReview(planned?.start, now)) await tx.attendanceReview.create({ data: { shiftId: created.id, kind: 'ENTRY' } });
@@ -137,6 +150,7 @@ export async function punch(db, session, body, terminal, clock = () => new Date(
           where: { id: last.id },
           data: {
             exitedAt: now,
+            dueAt: last.dueAt,
             exitKey: operationId,
             exitOrigin: terminal,
             openWorkerId: null,
@@ -155,7 +169,26 @@ export async function punch(db, session, body, terminal, clock = () => new Date(
   );
 }
 
-export async function flagOverdue(db, now = new Date()) {
+// Only open legacy punches lack a deadline. Match their original store and
+// recheck the open state on write so an exit or correction always wins.
+async function restoreDeadlines(db) {
+  const missing = { dueAt: null, flaggedAt: null, exitedAt: null, openWorkerId: { not: null } };
+  const rows = await db.attendanceShift.findMany({
+    where: missing, orderBy: { id: 'asc' }, take: 100,
+    select: { id: true, partnerId: true, storeId: true, enteredAt: true, plannedEnd: true, zone: true },
+  });
+  for (const row of rows) {
+    const dueAt = await missingDeadline(db, row);
+    await db.attendanceShift.updateMany({
+      where: { ...missing, id: row.id, partnerId: row.partnerId, storeId: row.storeId },
+      data: { dueAt },
+    });
+  }
+  return rows.length;
+}
+
+export async function flagOverdue(db, now = new Date(), restore = true) {
+  if (restore) await restoreDeadlines(db);
   return db.$executeRaw`UPDATE AttendanceShift SET flaggedAt=dueAt,openWorkerId=NULL
     WHERE flaggedAt IS NULL AND exitedAt IS NULL AND openWorkerId IS NOT NULL AND dueAt<=${now}
     ORDER BY dueAt LIMIT 500`;
@@ -164,12 +197,25 @@ export async function flagOverdue(db, now = new Date()) {
 export function startAttendanceSweep(db) {
   if (!attendanceEnabled()) return;
   let mailRunning = false;
+  let nextRestore = 0;
   let stopped = false,
     timer;
   const tick = async () => {
     let delay = 15_000;
     try {
-      if ((await flagOverdue(db)) === 500) delay = 1000;
+      const now = new Date();
+      if ((await flagOverdue(db, now, false)) === 500) delay = 1000;
+      // Recover old rows at startup and after a rolling upgrade. A recovery
+      // failure must not stop scheduled closures or notifications.
+      if (+now >= nextRestore) {
+        try {
+          const restored = await restoreDeadlines(db);
+          if (restored) await flagOverdue(db, now, false);
+          nextRestore = +now + (restored === 100 ? 1000 : 600_000);
+        } catch {
+          console.error('[attendance] No se pudieron completar los plazos de cierre.');
+        }
+      }
       if (!mailRunning) {
         mailRunning = true;
         void deliverAttendanceReviews(db).catch(() => console.error('[attendance] Avisos pendientes de reintento.')).finally(() => { mailRunning = false; });

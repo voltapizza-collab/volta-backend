@@ -159,7 +159,7 @@ test(
     assert.equal((await send({ ...entry, operationId: crypto.randomUUID() })).status, 409);
     const row = await db.attendanceShift.findFirst({ where: { workerId: w.id } });
     if (!row.plannedStart) {
-      assert.equal(row.dueAt, null);
+      assert.ok(row.dueAt > row.enteredAt);
       assert.equal(await db.attendanceReview.count({ where: { shiftId: row.id, kind: 'ENTRY' } }), 1);
     }
     const now = Date.now();
@@ -335,6 +335,58 @@ test(
       await deliverAttendanceReviews(db, { sendEmail, now: new Date(+future + 18 * 60_000) });
       assert.equal(mails.length, pending.length + 1);
       assert.equal(sentEmails.length, 3); // Worker PIN emails only, no employee review notifications.
+    });
+    await t.test('unplanned entry survives approval, recovers a legacy deadline and releases the next punch', async () => {
+      const person = (await request(base + '/workers', 'POST', { name: 'Sin tramo' })).data;
+      const workerId = person.workerId;
+      await db.storeHours.updateMany({ where: { storeId: store.id, dayOfWeek: 2 }, data: { openTime: 840, closeTime: 1410 } });
+      assert.equal((await request(base + '/workers/' + workerId, 'PUT', {
+        active: true, revision: 1, segments: [{ dayOfWeek: 2, openTime: 840, closeTime: 1020 }],
+      })).status, 200);
+      const at = (action, time) => punch(db, { partnerId: partner.id, storeId: store.id },
+        { pin: person.pin, action, operationId: crypto.randomUUID() }, 'clock', () => new Date(time));
+      await at('in', '2026-12-08T10:26:59Z');
+      const first = await db.attendanceShift.findFirstOrThrow({ where: { workerId } });
+      const due = '2026-12-09T00:30:00.000Z';
+      assert.equal(first.plannedEnd, null);
+      assert.equal(first.dueAt.toISOString(), due);
+      const where = { id: first.id };
+      const path = base + '/shifts/' + first.id;
+      const incidents = () => request(base + '/incidents?workerId=' + workerId);
+      assert.equal((await request(path + '/reviews', 'POST', {
+        kind: 'ENTRY', decision: 'ACCEPTED', originalExit: null, revision: 0,
+      })).status, 200);
+      await db.attendanceShift.update({ where, data: { dueAt: null } });
+      await flagOverdue(db, new Date('2026-12-09T00:29:59.999Z'));
+      const before = await db.attendanceShift.findUnique({ where });
+      assert.equal(before.dueAt.toISOString(), due);
+      assert.equal(before.openWorkerId, workerId);
+      assert.equal(before.flaggedAt, null);
+      await flagOverdue(db, new Date(due));
+      await flagOverdue(db, new Date(due));
+      const closed = await db.attendanceShift.findUnique({ where });
+      assert.equal(closed.openWorkerId, null);
+      assert.equal(closed.flaggedAt.toISOString(), due);
+      assert.equal(closed.exitedAt, null);
+      assert.deepEqual(closed.enteredAt, first.enteredAt);
+      const rows = (await incidents()).data.items;
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0].entryReview.status, 'ACCEPTED');
+      assert.equal(rows[0].effectiveEnd, null);
+      assert.equal(rows[0].workedMinutes, null);
+      assert.equal((await request(base + '/incidents?workerId=' + workerId, 'GET', undefined, otherPartner)).status, 404);
+      await at('in', '2026-12-09T10:00:00Z');
+      assert.equal((await request(path + '/adjustments', 'POST', {
+        at: '2026-12-08T16:30:00Z', reason: 'Prueba', revision: 0, originalExit: null,
+      })).status, 201);
+      assert.ok(!(await incidents()).data.items.some(r => r.id === first.id));
+      const open = await db.attendanceShift.findFirstOrThrow({ where: { openWorkerId: workerId } });
+      await db.attendanceShift.update({ where: { id: open.id }, data: { dueAt: null } });
+      await at('in', '2026-12-10T10:00:00Z');
+      assert.equal((await db.attendanceShift.findUnique({where:{id:open.id}})).flaggedAt.toISOString(), '2026-12-10T01:00:00.000Z');
+      await at('out', '2026-12-11T01:01:00Z');
+      const late = await db.attendanceShift.findFirst({ where: { workerId }, orderBy: { id: 'desc' }, include: { reviews:true } });
+      assert.ok(late.reviews.some(r => r.kind === 'EXIT' && r.status === 'PENDING'));
     });
     const deactivated = await request(base + '/workers/' + w.id + '/deactivate', 'POST', {});
     assert.equal(deactivated.status, 200);

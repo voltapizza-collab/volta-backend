@@ -1503,3 +1503,16 @@ backofficeAnnouncements.push({ ...checkoutTrendingPriceAnnouncementDraft,
 
 backofficeAnnouncements.push({ ...storefrontCatalogPricesAnnouncementDraft,
   publishedAt: '2026-12-15T11:21:16.022Z', expiresAt: '2027-03-15T23:59:59.000Z' });
+
+backofficeAnnouncements.push({
+  id: 'attendance-store-closure-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  publishedAt: '2026-12-18T09:05:00.000Z', expiresAt: '2027-03-18T23:59:59.000Z',
+  title: 'Cierre provisional de fichajes sin turno',
+  message: 'Si falta la salida y no hay turno asociado, la jornada se cierra provisionalmente dos horas después del cierre de la tienda. La persona puede volver a fichar. En Personal → Fichajes e incidencias, confirma la hora real en Historial y correcciones.',
+  translations: {
+    en: { title: 'Provisional closure for unscheduled clock-ins', message: 'If a clock-out is missing and no shift was matched, the record closes provisionally two hours after the store closes. The employee can clock in again. In Staff → Time records and incidents, enter the actual clock-out time under History and corrections.' },
+    it: { title: 'Chiusura provvisoria delle timbrature senza turno', message: 'Se manca l’uscita e non è associato un turno, la giornata viene chiusa provvisoriamente due ore dopo la chiusura del negozio. È possibile timbrare di nuovo. In Personale → Timbrature e anomalie, conferma l’ora di uscita effettiva nella cronologia delle correzioni.' },
+    fr: { title: 'Clôture provisoire des pointages sans horaire attribué', message: 'En l’absence de pointage de sortie et de service associé, la journée est close provisoirement deux heures après la fermeture du magasin. La personne peut de nouveau pointer. Dans Personnel → Pointages et incidents, indiquez l’heure de sortie réelle dans l’historique des corrections.' },
+    pt: { title: 'Fecho provisório dos registos sem turno', message: 'Se faltar a saída e não existir um turno associado, a jornada é encerrada provisoriamente duas horas após o fecho da loja. A pessoa pode voltar a registar a entrada. Em Pessoal → Registos e incidências, indique a hora real de saída em Histórico e correções.' },
+  },
+});
