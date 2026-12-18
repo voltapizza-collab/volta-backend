@@ -1,7 +1,8 @@
 import storefrontModeRoutes from './storefrontMode.js';
 import { getPaymentCollector } from '../services/platformIdentity.js';
 import { issueWebSession, createAuthLimiter, backofficeCredential } from '../services/webSessions.js';
-import { COVERAGE_ROUTE_ESTIMATE_FACTOR, getGoogleGeocodingKey, geocodeAddress, geocodeCustomerAddress, computeDrivingDistances, haversineKm, isPreciseCustomerGeocode } from "../services/deliveryGeography.js";
+import { calculateDeliveryFee } from "../services/checkoutDelivery.js";
+import { requiresDeliveryDistance, getGoogleGeocodingKey, geocodeAddress, geocodeCustomerAddress, computeDrivingDistances, validCoordinates, isPreciseCustomerGeocode } from "../services/deliveryGeography.js";
 export { isPreciseCustomerGeocode } from "../services/deliveryGeography.js";
 import express from "express";
 import { buildOrderAvailability } from '../services/orderAvailability.js';
@@ -223,7 +224,7 @@ export function buildManualDeliveryResolution({ address, partner, stores, reason
   const radiusKm =
     partner.deliveryRadiusKm == null ? null : Number(partner.deliveryRadiusKm);
   // An unverified address cannot select an arbitrary branch or bypass its delivery radius.
-  const fallbackStore = radiusKm == null && stores.length === 1 && partner.deliveryPricingMode !== "VARIABLE"
+  const fallbackStore = stores.length === 1 && !requiresDeliveryDistance(partner)
     ? stores[0] : null;
   const withinRange = Boolean(fallbackStore);
 
@@ -261,18 +262,7 @@ export function buildManualDeliveryResolution({ address, partner, stores, reason
   };
 }
 
-export function computeDeliveryFee(partner, distanceKm) {
-  if (partner.deliveryPricingMode === "VARIABLE") {
-    const base = Number(partner.deliveryFeeBase || 0);
-    const baseKm = Number(partner.deliveryBaseKm || 0);
-    const extraPerKm = Number(partner.deliveryExtraPerKm || 0);
-    const extraDistance = Math.max(0, distanceKm - baseKm);
-    const extraBlocks = Math.ceil(extraDistance);
-    return Number((base + extraBlocks * extraPerKm).toFixed(2));
-  }
-
-  return Number((partner.deliveryFeeFixed || 0).toFixed(2));
-}
+export const computeDeliveryFee = calculateDeliveryFee;
 
 const toNumberOrNull = (value) => {
   if (value === "" || value == null) return null;
@@ -1126,6 +1116,15 @@ router.post("/:slug/delivery/resolve", async (req, res) => {
       status: "store_unavailable", message: "La tienda no está disponible para delivery. No se cambiará a otra tienda." });
 
     const requestCoords = normalizeRequestCoords(req.body?.coords);
+    if (stores.length === 1 && !requiresDeliveryDistance(partner)) {
+      const result = buildManualDeliveryResolution({ address, partner, stores, reason: "DISTANCE_NOT_REQUIRED" });
+      if (requestCoords) {
+        result.coords = requestCoords;
+        result.formattedAddress = String(req.body?.formattedAddress || address).trim() || address;
+        result.geocodingStatus = "PLACE_AUTOCOMPLETE";
+      }
+      return res.json(result);
+    }
     const customerGeocode = requestCoords
       ? {
           formattedAddress: String(req.body?.formattedAddress || address).trim() || address,
@@ -1155,7 +1154,7 @@ router.post("/:slug/delivery/resolve", async (req, res) => {
     const lat = Number(customerGeocode.lat);
     const lng = Number(customerGeocode.lng);
 
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    if (!validCoordinates(customerGeocode.lat, customerGeocode.lng)) {
       return res.json(
         buildManualDeliveryResolution({
           address,
@@ -1175,10 +1174,7 @@ router.post("/:slug/delivery/resolve", async (req, res) => {
 
     const storesWithResolvedCoords = await Promise.all(
       stores.map(async (store) => {
-        if (
-          typeof store.latitude === "number" &&
-          typeof store.longitude === "number"
-        ) {
+        if (validCoordinates(store.latitude, store.longitude)) {
           return store;
         }
 
@@ -1194,7 +1190,7 @@ router.post("/:slug/delivery/resolve", async (req, res) => {
           googleKey
         );
 
-        if (!storeGeocode) return store;
+        if (!validCoordinates(storeGeocode?.lat, storeGeocode?.lng)) return store;
 
         try {
           await prisma.store.update({
@@ -1220,8 +1216,7 @@ router.post("/:slug/delivery/resolve", async (req, res) => {
     );
 
     const eligibleStores = storesWithResolvedCoords.filter(
-      (store) =>
-        typeof store.latitude === "number" && typeof store.longitude === "number"
+      (store) => validCoordinates(store.latitude, store.longitude)
     );
 
     if (!eligibleStores.length) {
@@ -1235,30 +1230,19 @@ router.post("/:slug/delivery/resolve", async (req, res) => {
       );
     }
 
-    const fallbackDistances = eligibleStores
-      .map((store) => ({
-        ...store,
-        straightLineDistanceKm: haversineKm(lat, lng, store.latitude, store.longitude),
-        routeDuration: null,
-        distanceSource: "HAVERSINE_ROUTE_ESTIMATE",
-      }))
-      .map((store) => ({
-        ...store,
-        distanciaKm: store.straightLineDistanceKm * COVERAGE_ROUTE_ESTIMATE_FACTOR,
-      }))
-      .sort((a, b) => a.distanciaKm - b.distanciaKm);
-
-    const drivingDistances = googleKey ? await computeDrivingDistances(
-      { lat, lng },
-      eligibleStores,
-      googleKey
-    ) : null;
-
-    const hasDrivingDistances = Boolean(drivingDistances?.length);
-    const distanceRows = (hasDrivingDistances ? drivingDistances : fallbackDistances)
-      .slice()
-      .sort((a, b) => a.distanciaKm - b.distanciaKm);
-    const nearestStore = distanceRows[0];
+    const drivingDistances = await computeDrivingDistances({ lat, lng }, eligibleStores, googleKey);
+    if (drivingDistances === null) {
+      return res.json(buildManualDeliveryResolution({
+        address, partner, stores, reason: "ROUTE_UNAVAILABLE",
+      }));
+    }
+    if (!drivingDistances.length) {
+      return res.json({
+        withinRange: false, nearestStore: null, deliveryFee: null, status: "route_not_found",
+        coverageDistanceRequired: "DRIVING_ROUTE", coverageDistanceAvailable: true,
+      });
+    }
+    const nearestStore = drivingDistances.sort((a, b) => a.distanciaKm - b.distanciaKm)[0];
 
     const radiusKm =
       partner.deliveryRadiusKm == null
@@ -1283,7 +1267,7 @@ router.post("/:slug/delivery/resolve", async (req, res) => {
       pricingMode: partner.deliveryPricingMode,
       geocodingStatus: "GEOCODED",
       geocodingReason: null,
-      coverageDistanceRequired: radiusKm == null ? null : "DRIVING_ROUTE_OR_ESTIMATE",
+      coverageDistanceRequired: "DRIVING_ROUTE",
       coverageDistanceAvailable: true,
       nearestStore: {
         id: nearestStore.id,
@@ -1291,14 +1275,8 @@ router.post("/:slug/delivery/resolve", async (req, res) => {
         storeName: nearestStore.storeName,
         city: nearestStore.city,
         distanceKm: Number(nearestStore.distanciaKm.toFixed(2)),
-        straightLineDistanceKm:
-          nearestStore.straightLineDistanceKm == null
-            ? null
-            : Number(nearestStore.straightLineDistanceKm.toFixed(2)),
-        routeEstimateFactor:
-          nearestStore.distanceSource === "HAVERSINE_ROUTE_ESTIMATE"
-            ? COVERAGE_ROUTE_ESTIMATE_FACTOR
-            : null,
+        straightLineDistanceKm: null,
+        routeEstimateFactor: null,
         distanceSource: nearestStore.distanceSource,
         routeDuration: nearestStore.routeDuration,
       },

@@ -63,7 +63,7 @@ test('manual address entry is allowed only for a single fixed-fee store without 
   assert.equal(buildManualDeliveryResolution({ ...input, stores: [store, { ...store, id: 13 }] }).nearestStore, null);
 });
 
-test('delivery resolution pins the requested store, respects closures and uses supplied coordinates without a Google key', async t => {
+test('delivery resolution pins the requested store and never approves coverage without a route', async t => {
   const partner = { id: 1, deliveryRadiusKm: 5, deliveryPricingMode: 'FIXED', deliveryFeeFixed: 2.5 };
   const ourense = { id: 1, slug: 'ourense', active: true, acceptingOrders: true, latitude: 42.34, longitude: -7.86 };
   const vigo = { id: 2, slug: 'vigo', active: true, acceptingOrders: false, latitude: 42.238, longitude: -8.725 };
@@ -107,13 +107,14 @@ test('delivery resolution pins the requested store, respects closures and uses s
   assert.equal(unknownAddress.nearestStore, null);
   vigo.acceptingOrders = true; vigo.operationsPaused = true;
   const scheduled = await request({ storeSlug: 'vigo', coords });
-  assert.equal(scheduled.withinRange, true);
-  assert.equal(scheduled.nearestStore.slug, 'vigo');
-  assert.equal(scheduled.deliveryFee, 2.5);
-  assert.equal(scheduled.coverageDistanceAvailable, true);
-  const outside = await request({ storeSlug: 'ourense', coords });
-  assert.equal(outside.withinRange, false);
-  assert.equal(outside.nearestStore.slug, 'ourense');
+  assert.equal(scheduled.withinRange, false);
+  assert.equal(scheduled.nearestStore, null);
+  assert.equal(scheduled.geocodingReason, 'ROUTE_UNAVAILABLE');
+  partner.deliveryRadiusKm = null;
+  const fixed = await request({storeSlug:'vigo', coords});
+  assert.equal(fixed.nearestStore.slug,'vigo');
+  assert.deepEqual(fixed.coords,coords);
+  assert.equal(fixed.deliveryFee,2.5);
 });
 
 test("delivery fee still applies the kilometer policy when distance is known", () => {
@@ -160,7 +161,7 @@ test('manual geocoding uses the server key and the requested branch for coverage
   });
   let distanceMeters = 4100;
   const route = t.mock.method(axios, 'post', async () => ({
-    data: [{ destinationIndex: 0, distanceMeters, condition: 'ROUTE_EXISTS' }],
+    data: distanceMeters === null ? [] : [{ originIndex: 0, destinationIndex: 0, distanceMeters, condition: distanceMeters === -1 ? 'ROUTE_NOT_FOUND' : 'ROUTE_EXISTS' }],
   }));
   const app = express();
   app.use(express.json(), router);
@@ -190,6 +191,24 @@ test('manual geocoding uses the server key and the requested branch for coverage
     assert.equal(incomplete.canSuggestAddress,false);
   }
   assert.equal(route.mock.callCount(), 2);
+  partner.deliveryPricingMode = 'FIXED';
+  partner.deliveryFeeFixed = 2.5;
+  assert.equal((await request('Rua A 1')).withinRange, false);
+  distanceMeters = 5000;
+  const edge = await request('Rua A 1');
+  assert.equal(edge.deliveryFee, 2.5);
+  assert.equal(edge.nearestStore.distanceSource, 'DRIVING_ROUTE');
+  distanceMeters = -1;
+  assert.equal((await request('Rua A 1')).status,'route_not_found');
+  distanceMeters = null;
+  const outage = await request('Rua A 1');
+  assert.equal(outage.geocodingReason,'ROUTE_UNAVAILABLE');
+  assert.equal(outage.withinRange,false);
+  const calls = queries.length;
+  partner.deliveryRadiusKm = null;
+  assert.equal((await request('Rua A 1')).deliveryFee,2.5);
+  assert.equal(queries.length,calls);
+  assert.equal(route.mock.callCount(),6);
 });
 
 test("manual text geocodes can be approximate while still carrying usable coords", () => {

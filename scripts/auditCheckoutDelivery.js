@@ -19,7 +19,7 @@ axios.get=async url=>{
 };
 axios.post=async url=>{
  assert.equal(url,'https://routes.googleapis.com/distanceMatrix/v2:computeRouteMatrix');mapCalls++;
- return {data:routeKm==null?[]:[{destinationIndex:0,condition:'ROUTE_EXISTS',distanceMeters:routeKm*1000}]}};
+ return {data:routeKm==null?[]:[{originIndex:0,destinationIndex:0,condition:'ROUTE_EXISTS',distanceMeters:routeKm*1000}]}};
 const {default:prisma}=await import('../services/prisma.js');
 const {default:checkoutRoutes}=await import('../routes/checkout.js');
 const {default:storesRoutes}=await import('../routes/stores.js');
@@ -59,13 +59,13 @@ try {
   {name:'forged_short_distance',delivery:{...baseDelivery,deliveryFee:3,distanceKm:0},error:'delivery_price_changed'},
   {name:'kilometer_boundary',km:3.001,delivery:{...baseDelivery,deliveryFee:4.25},error:'delivery_price_changed'},
   {name:'outside_radius',km:8.001,delivery:baseDelivery,error:'delivery_outside_area'},
-  {name:'manual_review_notice',km:null,delivery:{...baseDelivery,deliveryFee:3},error:'delivery_price_changed'},
-  {name:'manual_review_accepted',km:null,delivery:{...baseDelivery,deliveryFee:3,manualReviewAccepted:true},accepted:true,fee:3,manual:true},
-  {name:'manual_forged_fee',km:null,delivery:{...baseDelivery,deliveryFee:0,manualReviewAccepted:true},error:'delivery_price_changed'},
+  {name:'radius_without_route',km:null,delivery:{...baseDelivery,deliveryFee:3},error:'delivery_unavailable'},
+  {name:'radius_manual_bypass',km:null,delivery:{...baseDelivery,manualReviewAccepted:true},error:'delivery_unavailable'},
+  {name:'fixed_outside',fixed:true,km:8.001,delivery:{...baseDelivery,deliveryFee:2.5},error:'delivery_outside_area'},
   {name:'missing_address',delivery:{...baseDelivery,address:''},error:'delivery_address_required'},
   {name:'policy_changes_before_sale',delivery:baseDelivery,error:'delivery_policy_changed',mutate:tx=>tx.partner.update({where:{id:targetPartner.id},data:{deliveryFeeBase:4}})},
   {name:'store_disables_delivery',delivery:baseDelivery,error:'delivery_method_not_allowed',mutate:tx=>tx.store.update({where:{id:targetStore.id},data:{deliveryEnabled:false}})},
-  {name:'fixed_control',fixed:true,delivery:{...baseDelivery,deliveryFee:2.5},accepted:true,fee:2.5,noMaps:true},
+  {name:'fixed_control',fixed:true,delivery:{...baseDelivery,deliveryFee:2.5},accepted:true,fee:2.5},
   {name:'pickup_control',delivery:{method:'PICKUP'},accepted:true,fee:0,noMaps:true},
   {name:'free_delivery_exceeds_products',km:7.1,delivery:{...baseDelivery,deliveryFee:10.5},accepted:true,fee:10.5,freeDelivery:true},
  ];
@@ -81,7 +81,7 @@ try {
     assert.equal(attemptedSale.total,Math.round((price+(entry.freeDelivery?0:entry.fee))*100)/100);
     assert.equal(attemptedSale.delivery.deliveryFee,entry.fee);
     assert.equal(attemptedSale.delivery.manualReviewRequired,entry.manual===true);
-    if(entry.name==='valid_server_route') {assert.equal(attemptedSale.delivery.distanceKm,4.1);assert.equal(attemptedSale.delivery.lat,40.42)}
+    if(entry.name==='valid_server_route'||entry.name==='fixed_control') {assert.equal(attemptedSale.delivery.distanceKm,4.1);assert.equal(attemptedSale.delivery.lat,40.42)}
    }else{assert.equal(response.status,409,JSON.stringify(body));assert.equal(body.error,entry.error);assert.equal(attemptedSale,null)}
    if(entry.noMaps)assert.equal(mapCalls,0);
    checks.push({name:entry.name,paymentMode,status:response.status,error:body.error,acceptedAndRolledBack:Boolean(attemptedSale),quotedFee:body.deliveryQuote?.deliveryFee,chargedFee:attemptedSale?.delivery.deliveryFee,mapCalls,manualReview:attemptedSale?.delivery.manualReviewRequired});

@@ -1,5 +1,17 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
+export const storefrontDrivingRoutesAnnouncementDraft = {
+  id: 'storefront-driving-routes-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Reparto por carretera',
+  message: 'El radio de reparto se comprueba por carretera desde la tienda al cliente, también antes de pagar y con tarifa fija. Revisa la ubicación de cada tienda y el radio configurado en Entregas.',
+  translations: {
+    en: { title: 'Delivery by road', message: 'The delivery radius is checked by road from store to customer, including before payment and for flat fees. Check each store’s location and the radius in Delivery settings.' },
+    it: { title: 'Consegna su strada', message: 'Il raggio di consegna viene verificato su strada dal negozio al cliente, anche prima del pagamento e con tariffa fissa. Controlla la posizione di ogni negozio e il raggio nelle impostazioni di consegna.' },
+    fr: { title: 'Livraison par la route', message: 'Le rayon de livraison est vérifié par la route du magasin au client, y compris avant le paiement et pour les tarifs fixes. Vérifiez la position de chaque magasin et le rayon dans les paramètres de livraison.' },
+    pt: { title: 'Entrega por estrada', message: 'O raio de entrega é verificado por estrada da loja até ao cliente, também antes do pagamento e com tarifa fixa. Confirme a localização de cada loja e o raio nas definições de entrega.' },
+  },
+};
+
 // ENT-05B · Publicada tras verificar el backend y el storefront el 18 de diciembre de 2026.
 export const storefrontAddressSuggestionAnnouncementDraft = {
   id: 'storefront-address-suggestion-2026-12', revision: 1, category: 'improvement', severity: 'info',

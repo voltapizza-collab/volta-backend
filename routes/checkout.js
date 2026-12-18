@@ -931,7 +931,7 @@ export default function checkoutRoutes(prisma) {
       sanitizedDelivery.distanceKm = deliveryQuote.distanceKm;
       sanitizedDelivery.distanceSource = deliveryQuote.source;
       sanitizedDelivery.manualReviewRequired = deliveryQuote.manualReviewRequired === true;
-      if(partner.deliveryPricingMode === "VARIABLE" && sanitizedDelivery.method === "COURIER") {
+      if(sanitizedDelivery.method === "COURIER" && deliveryQuote.source !== "FIXED") {
         sanitizedDelivery.lat = deliveryQuote.coords?.lat ?? null;
         sanitizedDelivery.lng = deliveryQuote.coords?.lng ?? null;
       }

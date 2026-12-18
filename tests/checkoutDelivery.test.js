@@ -20,10 +20,10 @@ test('full route precision is retained across kilometer billing boundaries',asyn
  assert.equal(quote.deliveryFee,5.5);assert.equal(quote.distanceKm,3.001);
  assert.equal(calculateDeliveryFee(partner,3),4.25);
 });
-test('pickup and fixed delivery do not require a maps request',async()=>{
+test('pickup and fixed delivery without a radius do not require a maps request',async()=>{
  const noMaps={getKey:()=>{throw Error('unexpected lookup')}};
  assert.equal((await resolveCheckoutDelivery(partner,store,{method:'PICKUP'},noMaps)).deliveryFee,0);
- assert.equal((await resolveCheckoutDelivery({...partner,deliveryPricingMode:'FIXED',deliveryFeeFixed:2.5},store,delivery,noMaps)).deliveryFee,2.5);
+ assert.equal((await resolveCheckoutDelivery({...partner,deliveryRadiusKm:null,deliveryPricingMode:'FIXED',deliveryFeeFixed:2.5},store,delivery,noMaps)).deliveryFee,2.5);
 });
 test('unverifiable addresses and routes return explicit unresolved facts, not a client fee',async()=>{
  const variants=[
@@ -51,10 +51,10 @@ test('route matrix rejects explicit failures even when distance or status are mi
   {condition:'ROUTE_EXISTS',status:{code:7},distanceMeters:1000},
   {condition:'ROUTE_EXISTS',distanceMeters:null},
  ]) {
-  axios.post=async()=>({data:[{destinationIndex:0,...row}]});
-  assert.equal(await computeDrivingDistances({lat:40,lng:0},[store],'test'),null);
+  axios.post=async()=>({data:[{originIndex:0,destinationIndex:0,...row}]});
+  assert.deepEqual(await computeDrivingDistances({lat:40,lng:0},[store],'test'),row.condition==='ROUTE_NOT_FOUND'?[]:null);
  }
- axios.post=async()=>({data:[{destinationIndex:0,condition:'ROUTE_EXISTS',distanceMeters:3100}]});
+ axios.post=async()=>({data:[{originIndex:0,destinationIndex:0,condition:'ROUTE_EXISTS',distanceMeters:3100}]});
  assert.equal((await computeDrivingDistances({lat:40,lng:0},[store],'test'))[0].distanciaKm,3.1);
 });
 test('a different delivery fee requires confirmation before checkout continues',async()=>{
@@ -62,14 +62,47 @@ test('a different delivery fee requires confirmation before checkout continues',
  const result=await validateCheckoutDelivery(partner,store,{...delivery,deliveryFee:6.75},deps);
  assert.equal(result.distanceKm,4.1);
 });
-test('manual fallback preserves server base, requires customer notice, and reaches POS formatting',async()=>{
+test('manual fallback without a radius preserves server base and reaches POS formatting',async()=>{
+ const noLimit={...partner,deliveryRadiusKm:null};
  const missing={...deps,route:async()=>null};
- await assert.rejects(validateCheckoutDelivery(partner,store,{...delivery,deliveryFee:3},missing),error=>error.details.deliveryQuote.manualReviewRequired===true);
- await assert.rejects(validateCheckoutDelivery(partner,store,{...delivery,deliveryFee:0,manualReviewAccepted:true},missing),/delivery_price_changed/);
- const quote=await validateCheckoutDelivery(partner,store,{...delivery,deliveryFee:3,manualReviewAccepted:true},missing);
+ await assert.rejects(validateCheckoutDelivery(noLimit,store,{...delivery,deliveryFee:3},missing),error=>error.details.deliveryQuote.manualReviewRequired===true);
+ await assert.rejects(validateCheckoutDelivery(noLimit,store,{...delivery,deliveryFee:0,manualReviewAccepted:true},missing),/delivery_price_changed/);
+ const quote=await validateCheckoutDelivery(noLimit,store,{...delivery,deliveryFee:3,manualReviewAccepted:true},missing);
  assert.equal(quote.deliveryFee,3);assert.equal(quote.manualReviewRequired,true);assert.equal(quote.distanceKm,null);
  assert.equal(formatSale({customerData:{delivery:{manualReviewRequired:true}}}).deliveryReviewRequired,true);
  assert.equal(formatSale({customerData:{}}).deliveryReviewRequired,false);
  await assert.rejects(validateCheckoutDelivery(partner,store,{...delivery,manualReviewAccepted:true},{...deps,route:async()=>[{id:3,distanciaKm:9}]}),/delivery_outside_area/);
  await assert.rejects(validateCheckoutDelivery(partner,store,{...delivery,address:''},missing),/delivery_address_required/);
+});
+
+test('matrix uses branches as origins, the customer as destination, and matches unordered results',async t=>{
+ let request;
+ t.mock.method(axios,'post',async(url,body)=>{
+  request=body;
+  return {data:[
+   {originIndex:1,destinationIndex:0,condition:'ROUTE_EXISTS',distanceMeters:2500},
+   {originIndex:0,destinationIndex:0,condition:'ROUTE_NOT_FOUND'},
+   {originIndex:2,destinationIndex:0,condition:'ROUTE_EXISTS',distanceMeters:1100},
+  ]};
+ });
+ const result=await computeDrivingDistances({lat:41,lng:0},[store,{...store,id:4,latitude:42},{...store,id:5,latitude:43}],'test');
+ assert.deepEqual(request.origins.map(x=>x.waypoint.location.latLng.latitude),[40.4,42,43]);
+ assert.deepEqual(request.destinations.map(x=>x.waypoint.location.latLng),[{latitude:41,longitude:0}]);
+ assert.deepEqual(result.map(x=>[x.id,x.distanciaKm]),[[4,2.5],[5,1.1]]);
+});
+
+test('radius is mandatory for both tariffs even when client accepts a manual review',async()=>{
+ for(const policy of [partner,{...partner,deliveryPricingMode:'FIXED',deliveryFeeFixed:2.5}]){
+  const payload={...delivery,manualReviewAccepted:true,deliveryFee:calculateDeliveryFee(policy,8)};
+  const verify=overrides=>validateCheckoutDelivery(policy,store,payload,{...deps,...overrides});
+  const edge=await verify({route:async()=>[{id:3,distanciaKm:8}]});
+  assert.equal(edge.distanceKm,8);
+  assert.deepEqual(edge.coords,{lat:40.42,lng:-3.75});
+  await assert.rejects(verify({route:async()=>[{id:3,distanciaKm:8.001}]}),/delivery_outside_area/);
+  await assert.rejects(verify({route:async()=>[]}),/delivery_outside_area/);
+  await assert.rejects(verify({route:async()=>null}),/delivery_unavailable/);
+  await assert.rejects(verify({getKey:()=>''}),/delivery_unavailable/);
+  await assert.rejects(verify({geocode:async()=>null}),/delivery_unavailable/);
+  await assert.rejects(verify({geocode:async()=>({...await deps.geocode(),ambiguous:true})}),/delivery_unavailable/);
+ }
 });

@@ -1,6 +1,6 @@
 import {
   getGoogleGeocodingKey, geocodeCustomerAddress, computeDrivingDistances,
-  isPreciseCustomerGeocode, validCoordinates,
+  isPreciseCustomerGeocode, validCoordinates, requiresDeliveryDistance,
 } from './deliveryGeography.js';
 import { getDeliveryBlocks } from './fulfillmentPolicy.js';
 
@@ -25,10 +25,10 @@ export function calculateDeliveryFee(partner, distanceKm) {
 // Dependencies are injectable so tests never contact mapping or payment services.
 export async function resolveCheckoutDelivery(partner, store, delivery, dependencies = {}) {
   if(delivery.method !== 'COURIER') return { resolved:true, deliveryFee:0, distanceKm:null, source:'PICKUP', coords:null };
-  if(partner.deliveryPricingMode !== 'VARIABLE')
-    return { resolved:true, deliveryFee:calculateDeliveryFee(partner,0), distanceKm:null, source:'FIXED', coords:null };
   const address=String(delivery.address || '').trim();
   if(!address) return unresolved('ADDRESS_REQUIRED');
+  if(!requiresDeliveryDistance(partner))
+    return { resolved:true, deliveryFee:calculateDeliveryFee(partner,0), distanceKm:null, source:'FIXED', coords:null };
   if(!validCoordinates(store.latitude,store.longitude)) return unresolved('STORE_COORDINATES_UNAVAILABLE');
   const key=(dependencies.getKey || getGoogleGeocodingKey)();
   if(!key) return unresolved('GEOCODING_NOT_CONFIGURED');
@@ -41,6 +41,7 @@ export async function resolveCheckoutDelivery(partner, store, delivery, dependen
     if(!location || !validCoordinates(location.lat,location.lng) || !isPreciseCustomerGeocode(location))
       return unresolved('ADDRESS_NOT_VERIFIED');
     const routes=await route({lat:Number(location.lat),lng:Number(location.lng)},[store],key);
+    if(Array.isArray(routes) && routes.length === 0) return unresolved('OUTSIDE_DELIVERY_AREA');
     const matched=routes?.find(row=>Number(row.id)===Number(store.id));
     if(!matched || matched.distanciaKm == null || !nonNegative(matched.distanciaKm)) return unresolved('ROUTE_UNAVAILABLE');
     const distanceKm=Number(matched.distanciaKm);
@@ -61,7 +62,8 @@ export async function validateCheckoutDelivery(partner, store, delivery, depende
   if(!quote.resolved) {
     if(quote.reason==='ADDRESS_REQUIRED') reject('delivery_address_required');
     if(quote.reason==='OUTSIDE_DELIVERY_AREA') reject('delivery_outside_area');
-    if(quote.reason==='INVALID_DELIVERY_POLICY') reject('delivery_unavailable');
+    // A customer cannot waive a branch's coverage limit by accepting manual review.
+    if(partner.deliveryRadiusKm != null || quote.reason==='INVALID_DELIVERY_POLICY') reject('delivery_unavailable');
     // Preserve the application's existing manual fallback policy. The server
     // supplies the base fee, and both customer and operator must see the review.
     quote={resolved:true,deliveryFee:calculateDeliveryFee(partner,0),distanceKm:null,coords:null,
