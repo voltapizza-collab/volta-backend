@@ -1,3 +1,7 @@
+# RUT-01 y RUT-02 · Cobertura por carretera · 2026-12-18
+
+Activamos la revisión 1 de `storefrontDrivingRoutesAnnouncementDraft` tras verificar el backend `08270fd`. En Chrome móvil, Plaza Diario aceptó una dirección a 1,22 km con una tarifa de 2,50 € y rechazó una a 101,86 km. Magic Pizza y Parrillas Ssergio conservaron el reparto de tarifa fija sin radio. Las configuraciones públicas de los 11 negocios no cambiaron. El validador de pago se probó en local con las distancias obtenidas en producción, sin pedidos ni pagos. Si la tienda limita el radio y la ruta no se puede verificar, se bloquea el reparto y el cliente conserva el carrito.
+
 # ENT-05B · Dirección escrita a mano · Publicada el 18 de diciembre de 2026
 
 Se activa la revisión 1 de `storefrontAddressSuggestionAnnouncementDraft` en ES, EN, IT, FR y PT tras publicar el backend `b55fdc2` y el storefront `bb8ac23`. En Chrome móvil, el navegador localizó el texto de dos direcciones sin seleccionar el autocompletado. Plaza Diario admitió Ourense con 2,50 € de envío y rechazó Vigo con la estimación de distancia existente. Magic Pizza y Parrillas Ssergio permitieron texto directo conforme a su tarifa fija sin radio. Otras cinco sucursales conservaron las restricciones de servicio. Los 11 negocios revisados mantuvieron su configuración pública. Sin pedidos ni pagos. La comprobación de rutas por carretera sigue pendiente de la credencial central del servidor.

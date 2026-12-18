@@ -1589,3 +1589,6 @@ backofficeAnnouncements.push({ ...storefrontServiceModesAnnouncementDraft,
 
 backofficeAnnouncements.push({ ...storefrontAddressSuggestionAnnouncementDraft,
   publishedAt: '2026-12-18T10:42:22.487Z', expiresAt: '2027-03-18T23:59:59.000Z' });
+
+backofficeAnnouncements.push({ ...storefrontDrivingRoutesAnnouncementDraft,
+  publishedAt: '2026-12-18T11:45:17.393Z', expiresAt: '2027-03-18T23:59:59.000Z' });
