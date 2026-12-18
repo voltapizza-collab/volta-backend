@@ -1,3 +1,7 @@
+# ENT-06 · Recogida y reparto · Publicada el 18 de diciembre de 2026
+
+Se activa la revisión 1 de `storefrontServiceModesAnnouncementDraft` en ES, EN, IT, FR y PT tras publicar el backend `39e27a0` y el storefront `a8fe8e1`. En Chrome móvil se comprobó la elección desde la entrada y el cambio en ambos sentidos en las tres sucursales que admitían pedidos programados. Se usaron coordenadas públicas y la validación de cobertura de producción. Cuatro sucursales con recepción cerrada y una sin horarios mantuvieron sus restricciones. Sin pedidos ni pagos.
+
 # PAG-04 · Cambio de método tras volver de Stripe · Publicada el 18 de diciembre de 2026
 
 Se activa la revisión 1 de `storefrontPaymentSwitchAnnouncementDraft` en ES, EN, IT, FR y PT tras publicar el backend `831d666` y luego el storefront `1f84392`. Se verificaron 16 escenarios en Chrome móvil con las cartas y políticas publicadas de ocho sucursales y respuestas de pago simuladas. Tres admitían pedidos programados y dos de ellas ofrecían efectivo. El cambio conserva el carrito y espera a que se confirme el cierre anterior. No se hicieron pedidos ni pagos.

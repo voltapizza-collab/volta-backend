@@ -1,6 +1,6 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
-// ENT-06 · Borrador pendiente de publicación y verificación.
+// ENT-06 · Publicada tras verificar el backend y el storefront el 18 de diciembre de 2026.
 export const storefrontServiceModesAnnouncementDraft = {
   id: 'storefront-service-modes-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Recogida y reparto desde la entrada',
@@ -1558,3 +1558,6 @@ backofficeAnnouncements.push({
 
 backofficeAnnouncements.push({ ...storefrontPaymentSwitchAnnouncementDraft,
   publishedAt: '2026-12-18T09:49:33.539Z', expiresAt: '2027-03-18T23:59:59.000Z' });
+
+backofficeAnnouncements.push({ ...storefrontServiceModesAnnouncementDraft,
+  publishedAt: '2026-12-18T10:20:54.872Z', expiresAt: '2027-03-18T23:59:59.000Z' });
