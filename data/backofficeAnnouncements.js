@@ -1604,3 +1604,6 @@ backofficeAnnouncements.push({ ...storefrontAddressSuggestionAnnouncementDraft,
 
 backofficeAnnouncements.push({ ...storefrontDrivingRoutesAnnouncementDraft,
   publishedAt: '2026-12-18T11:45:17.393Z', expiresAt: '2027-03-18T23:59:59.000Z' });
+
+backofficeAnnouncements.push({ ...storefrontDeliveryReviewAnnouncementDraft,
+  publishedAt: '2026-12-18T12:18:50.072Z', expiresAt: '2027-03-18T23:59:59.000Z' });

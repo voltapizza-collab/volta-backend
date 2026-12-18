@@ -1,3 +1,7 @@
+# ENT-07 · Corregir el reparto desde el carrito · 18 de diciembre de 2026
+
+Activamos la revisión 1 de `storefrontDeliveryReviewAnnouncementDraft` en los cinco idiomas tras verificar backend `5c9c260` y storefront `9f56da9`. En Chrome móvil se interceptó el inicio del pago para simular el aviso. La consulta de cobertura fue real. Las tres tiendas operativas conservaron el carrito al corregir la dirección, cancelar o cambiar a recogida. Se conservaron las dos franjas programadas. Otras cinco tiendas mantuvieron sus restricciones y los 11 negocios conservaron la configuración consultada. Sin pedidos ni pagos.
+
 # RUT-01 y RUT-02 · Cobertura por carretera · 2026-12-18
 
 Activamos la revisión 1 de `storefrontDrivingRoutesAnnouncementDraft` tras verificar el backend `08270fd`. En Chrome móvil, Plaza Diario aceptó una dirección a 1,22 km con una tarifa de 2,50 € y rechazó una a 101,86 km. Magic Pizza y Parrillas Ssergio conservaron el reparto de tarifa fija sin radio. Las configuraciones públicas de los 11 negocios no cambiaron. El validador de pago se probó en local con las distancias obtenidas en producción, sin pedidos ni pagos. Si la tienda limita el radio y la ruta no se puede verificar, se bloquea el reparto y el cliente conserva el carrito.
