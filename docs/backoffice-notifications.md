@@ -1,3 +1,7 @@
+# ENT-05B · Dirección escrita a mano · Publicada el 18 de diciembre de 2026
+
+Se activa la revisión 1 de `storefrontAddressSuggestionAnnouncementDraft` en ES, EN, IT, FR y PT tras publicar el backend `b55fdc2` y el storefront `bb8ac23`. En Chrome móvil, el navegador localizó el texto de dos direcciones sin seleccionar el autocompletado. Plaza Diario admitió Ourense con 2,50 € de envío y rechazó Vigo con la estimación de distancia existente. Magic Pizza y Parrillas Ssergio permitieron texto directo conforme a su tarifa fija sin radio. Otras cinco sucursales conservaron las restricciones de servicio. Los 11 negocios revisados mantuvieron su configuración pública. Sin pedidos ni pagos. La comprobación de rutas por carretera sigue pendiente de la credencial central del servidor.
+
 # ENT-06 · Recogida y reparto · Publicada el 18 de diciembre de 2026
 
 Se activa la revisión 1 de `storefrontServiceModesAnnouncementDraft` en ES, EN, IT, FR y PT tras publicar el backend `39e27a0` y el storefront `a8fe8e1`. En Chrome móvil se comprobó la elección desde la entrada y el cambio en ambos sentidos en las tres sucursales que admitían pedidos programados. Se usaron coordenadas públicas y la validación de cobertura de producción. Cuatro sucursales con recepción cerrada y una sin horarios mantuvieron sus restricciones. Sin pedidos ni pagos.
