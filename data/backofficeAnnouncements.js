@@ -1,5 +1,17 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
+export const storefrontDeliveryReviewAnnouncementDraft = {
+  id: 'storefront-delivery-review-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Corregir la dirección desde el carrito',
+  message: 'Si falla la comprobación del reparto al pagar, el cliente puede corregir su dirección sin perder el carrito o elegir recogida si la tienda la ofrece.',
+  translations: {
+    en: { title: 'Edit the address from the cart', message: 'If delivery cannot be confirmed at checkout, customers can edit their address without losing their cart or choose pickup if the store offers it.' },
+    it: { title: 'Correggere l’indirizzo dal carrello', message: 'Se la verifica della consegna non riesce al pagamento, il cliente può correggere l’indirizzo senza perdere il carrello o scegliere il ritiro se disponibile.' },
+    fr: { title: 'Corriger l’adresse depuis le panier', message: 'Si la livraison ne peut pas être confirmée au paiement, le client peut modifier son adresse sans perdre son panier ou choisir le retrait si le magasin le propose.' },
+    pt: { title: 'Corrigir a morada no carrinho', message: 'Se a entrega não puder ser confirmada no pagamento, o cliente pode corrigir a morada sem perder o carrinho ou escolher a recolha se a loja a disponibilizar.' },
+  },
+};
+
 export const storefrontDrivingRoutesAnnouncementDraft = {
   id: 'storefront-driving-routes-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Reparto por carretera',
