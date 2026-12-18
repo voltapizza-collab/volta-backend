@@ -1,5 +1,18 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
+// PAG-04 · Activar solo después de comprobar el backend y el storefront publicados.
+export const storefrontPaymentSwitchAnnouncementDraft = {
+  id: 'storefront-payment-switch-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Cambiar de método de pago al volver de Stripe',
+  message: 'Si un pago queda abierto, el cliente puede retomarlo o elegir otra opción habilitada en la tienda. Antes de cambiar, se comprueba que el pago anterior esté cerrado. El efectivo solo aparece donde ya lo permites.',
+  translations: {
+    en: { title: 'Switch payment methods after returning from Stripe', message: 'Customers can resume an open payment or choose another option enabled at the store. We verify the previous session is closed before switching. Cash only appears where you already allow it.' },
+    it: { title: 'Cambiare metodo di pagamento al ritorno da Stripe', message: 'Il cliente può riprendere un pagamento aperto o scegliere un altro metodo abilitato nel punto vendita. Prima del cambio verifichiamo la chiusura del pagamento precedente. I contanti compaiono solo dove li accetti già.' },
+    fr: { title: 'Changer de moyen de paiement au retour de Stripe', message: 'Le client peut reprendre un paiement ouvert ou choisir une autre option activée dans votre point de vente. Nous vérifions que le paiement précédent est clôturé avant le changement. Les espèces apparaissent uniquement là où vous les acceptez déjà.' },
+    pt: { title: 'Mudar de método de pagamento ao regressar do Stripe', message: 'O cliente pode retomar um pagamento em aberto ou escolher outra opção ativa na loja. Antes da mudança, verificamos se o pagamento anterior está encerrado. O dinheiro só aparece nas lojas onde já o aceita.' },
+  },
+};
+
 // CAR-04 · Publicada con el filtro de precios del backend el 15 de diciembre de 2026.
 export const storefrontCatalogPricesAnnouncementDraft = {
   id: 'storefront-catalog-prices-2026-12', revision: 1, category: 'improvement', severity: 'info',

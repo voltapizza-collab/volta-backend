@@ -42,7 +42,7 @@ function fixture(t) {
   t.mock.method(globalThis, "fetch", async (url, options) => {
     const post = options.method === "POST";
     calls.push(options.method);
-    assert.equal(url, "https://api.stripe.com/v1/checkout/sessions/cs_test_unit" + (post ? "/expire" : ""));
+    assert.equal(url, "https://api.stripe.com/v1/checkout/sessions/cs_test_unit" + (post ? "/expire" : "?expand[]=payment_intent"));
     if (post) control.expire();
     return { ok: true, text: async () => JSON.stringify(session) };
   });
@@ -212,4 +212,31 @@ test("resume rechecks store hours, stock and pricing before returning the existi
   product.priceBySize.M = 11;
   assert.equal((await request()).data.error, "cart_price_changed");
   assert.deepEqual(calls, ["GET"]);
+});
+
+test("recovery reports a failed attempt without disclosing Stripe or issuer details", async t => {
+  const { db, session, calls } = fixture(t);
+  const intent = { status:"requires_payment_method", last_payment_error:{
+    code:"card_declined", decline_code:"fraudulent", message:"internal reason", payment_method:{id:"private"}
+  }};
+  session.payment_intent=intent;
+  assert.deepEqual(await resolveCheckout(db,ctx),{ status:"OPEN",paymentMethod:"card",paymentFailed:true });
+  intent.status="requires_action";
+  assert.deepEqual(await resolveCheckout(db,ctx),{ status:"OPEN",paymentMethod:"card" });
+  intent.status="requires_payment_method";
+  intent.last_payment_error=null;
+  assert.deepEqual(await resolveCheckout(db,ctx),{ status:"OPEN",paymentMethod:"card" });
+  assert.deepEqual(calls,["GET","GET","GET"]);
+});
+
+test("a stale error never authorizes closing or resuming an in-flight payment", async t => {
+  const { db, session, calls, attempt } = fixture(t);
+  for(const status of ["processing","requires_capture","succeeded"]){
+    session.payment_intent={ status,last_payment_error:{code:"card_declined"} };
+    assert.deepEqual(await resolveCheckout(db,ctx,true),{status:"PENDING"});
+    await assert.rejects(resumeCheckout(attempt,attempt.quoteHash),/checkout_recheck/);
+  }
+  session.payment_status="paid";
+  assert.deepEqual(await resolveCheckout(db,ctx,true),{status:"PAID",sessionId:session.id});
+  assert.ok(calls.every(call=>call==="GET"));
 });

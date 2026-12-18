@@ -60,18 +60,28 @@ async function inspect(attempt, close = false) {
     return { status: "CASH", orderCode: sale.code };
   }
   if (!sale.stripeCheckoutSessionId) return { status: attempt.failed ? "EXPIRED" : "PENDING" };
-  const lookup = async () => checkStripeSession(await retrieveCheckoutSession(sale.stripeCheckoutSessionId), sale);
+  const lookup = async () => checkStripeSession(
+    await retrieveCheckoutSession(sale.stripeCheckoutSessionId, { expandPayment: true }), sale
+  );
   let session = await lookup();
+  // A stale failure must never allow replacing a payment that is now in progress.
+  const settling = s => ["processing", "requires_capture", "succeeded"].includes(s.payment_intent?.status);
+  if (session.payment_status !== "paid" && settling(session)) return { status: "PENDING" };
   if (close && sale.status === "AWAITING_PAYMENT" && session.status === "open" && session.payment_status === "unpaid") {
     // Stripe atomically refuses expiration when confirmation wins the race.
     try { await expireOrderSession(session.id); } catch { /* Re-read even on timeout or conflict. */ }
     session = await lookup();
   }
   if (session.payment_status === "paid") return { status: "PAID", sessionId: session.id };
-  if (sale.status !== "AWAITING_PAYMENT" || session.payment_status !== "unpaid") return { status: "PENDING" };
-  if (session.status === "expired") return { status: "EXPIRED", session };
+  if (sale.status !== "AWAITING_PAYMENT" || session.payment_status !== "unpaid" || settling(session)) return { status: "PENDING" };
+  // Only surface a generic signal. Neither the intent nor the bank/risk details leave this service.
+  const intent = session.payment_intent;
+  const failed = intent?.last_payment_error &&
+    (intent.status === "requires_payment_method" || (intent.status === "canceled" && session.status === "expired"));
+  const failure = failed ? { paymentFailed: true } : {};
+  if (session.status === "expired") return { status: "EXPIRED", session, ...failure };
   if (session.status === "open" && session.url) {
-    return { status: "OPEN", session, paymentMethod: sale.customerData.paymentMethod };
+    return { status: "OPEN", session, paymentMethod: sale.customerData.paymentMethod, ...failure };
   }
   return { status: "PENDING" };
 }

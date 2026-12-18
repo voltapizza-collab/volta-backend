@@ -67,7 +67,7 @@ const stripeApiRequest = async ({ method = "POST", path, params, idempotencyKey 
 const stripeRequest = (path, params, idempotencyKey) =>
   stripeApiRequest({ method: "POST", path, params, idempotencyKey });
 
-export const retrieveCheckoutSession = async (sessionId) => {
+export const retrieveCheckoutSession = async (sessionId, { expandPayment = false } = {}) => {
   const cleanSessionId = String(sessionId || "").trim();
   if (!cleanSessionId) {
     throw new Error("stripe_session_id_required");
@@ -75,7 +75,7 @@ export const retrieveCheckoutSession = async (sessionId) => {
 
   return stripeApiRequest({
     method: "GET",
-    path: `/checkout/sessions/${encodeURIComponent(cleanSessionId)}`,
+    path: `/checkout/sessions/${encodeURIComponent(cleanSessionId)}${expandPayment ? "?expand[]=payment_intent" : ""}`,
   });
 };
 
@@ -151,11 +151,11 @@ export const createSmsCreditsCheckoutSession = async ({
 };
 
 const orderCopy = {
-  es: ["Pedido", "Pedido programado", "Cobro gestionado por", "Restaurante"],
-  en: ["Order", "Scheduled order", "Payment managed by", "Restaurant"],
-  it: ["Ordine", "Ordine programmato", "Pagamento gestito da", "Ristorante"],
-  fr: ["Commande", "Commande programmée", "Paiement géré par", "Restaurant"],
-  pt: ["Pedido", "Pedido agendado", "Pagamento gerido por", "Restaurante"],
+  es: ["Pedido", "Pedido programado", "Cobro gestionado por", "Restaurante", "Para cambiar de método de pago, vuelve al carrito."],
+  en: ["Order", "Scheduled order", "Payment managed by", "Restaurant", "Return to your cart to change payment methods."],
+  it: ["Ordine", "Ordine programmato", "Pagamento gestito da", "Ristorante", "Per cambiare metodo di pagamento, torna al carrello."],
+  fr: ["Commande", "Commande programmée", "Paiement géré par", "Restaurant", "Pour changer de moyen de paiement, revenez au panier."],
+  pt: ["Pedido", "Pedido agendado", "Pagamento gerido por", "Restaurante", "Para mudar o método de pagamento, volte ao carrinho."],
 };
 
 export const createOrderCheckoutSession = async ({
@@ -166,6 +166,7 @@ export const createOrderCheckoutSession = async ({
   amountCents,
   currency = "eur",
   paymentMethod = "card",
+  cashAvailable = false,
   successUrl,
   cancelUrl,
 }) => {
@@ -181,13 +182,14 @@ export const createOrderCheckoutSession = async ({
   // Commercial identity comes from the partner loaded by checkout, never the client.
   // This does not change the Stripe account, settlement merchant or bank descriptor.
   const language = typeof locale === "string" && Object.hasOwn(orderCopy, locale) ? locale : "es";
-  const [order, scheduled, managedBy, fallback] = orderCopy[language];
+  const [order, scheduled, managedBy, fallback, changeHint] = orderCopy[language];
+  const canChange = cashAvailable || getOrderCheckoutPaymentMethods().some(method => method !== paymentMethod);
   const checkoutName = String(partner.name || "").trim() || String(store.storeName || "").trim() || fallback;
   const customerData = sale.customerData && typeof sale.customerData === "object" ? sale.customerData : {};
 
   appendParam(params, "mode", "payment");
   appendParam(params, "branding_settings[display_name]", checkoutName);
-  appendParam(params, "custom_text[submit][message]", `${managedBy} ${getPaymentCollector().displayName}.`);
+  appendParam(params, "custom_text[submit][message]", `${managedBy} ${getPaymentCollector().displayName}.${canChange ? " " + changeHint : ""}`);
   appendParam(params, "payment_method_types[0]", paymentMethod);
   appendParam(params, "wallet_options[link][display]", "never");
   if (paymentMethod === "klarna") {

@@ -206,7 +206,8 @@ test("order identity follows each partner and current name without changing sett
     });
     const { headers, body } = requests.at(-1);
     assert.equal(body.get("branding_settings[display_name]"), expected);
-    assert.equal(body.get("custom_text[submit][message]"), `Cobro gestionado por ${process.env.STRIPE_CHECKOUT_DISPLAY_NAME?.trim() || "Volta Pizza"}.`);
+    const hint = process.env.STRIPE_ENABLE_KLARNA === "0" ? "" : " Para cambiar de método de pago, vuelve al carrito.";
+    assert.equal(body.get("custom_text[submit][message]"), `Cobro gestionado por ${process.env.STRIPE_CHECKOUT_DISPLAY_NAME?.trim() || "Volta Pizza"}.${hint}`);
     assert.equal(body.get("line_items[0][price_data][product_data][name]"), `Pedido ${expected} - WEB-${79 + requests.length}`);
     assert.equal(body.get("line_items[0][price_data][currency]"), currency.toLowerCase());
     assert.equal(body.get("line_items[0][price_data][unit_amount]"), "1590");
@@ -272,5 +273,27 @@ test("scheduled checkout shows the date in Stripe and lets Stripe collect missin
     if (previousSecret == null) delete process.env.STRIPE_SECRET_KEY;
     else process.env.STRIPE_SECRET_KEY = previousSecret;
     globalThis.fetch = previousFetch;
+  }
+});
+
+test("only orders with another available method include translated instructions to return",async t=>{
+  const previous={STRIPE_ENABLE_KLARNA:process.env.STRIPE_ENABLE_KLARNA,STRIPE_SECRET_KEY:process.env.STRIPE_SECRET_KEY};
+  process.env.STRIPE_ENABLE_KLARNA="0";
+  process.env.STRIPE_SECRET_KEY="sk_test_offline";
+  t.after(()=>{for(const [k,v] of Object.entries(previous))if(v===undefined)delete process.env[k];else process.env[k]=v;});
+  let body;
+  t.mock.method(globalThis,"fetch",async (_,opts)=>{
+    body=new URLSearchParams(opts.body);
+    return {ok:true,text:async()=>"{}"};
+  });
+  const options={partner:{id:5,name:"Test"},store:{id:1,storeName:"Centro"},sale:{id:3,code:"123"},amountCents:1900,
+    successUrl:"https://example.test/ok",cancelUrl:"https://example.test/cancel"};
+  for(const [locale,cart] of Object.entries({es:"carrito",en:"cart",it:"carrello",fr:"panier",pt:"carrinho"})){
+    for(const cashAvailable of [false,true]){
+      await createOrderCheckoutSession({...options,locale,cashAvailable});
+      assert.equal(body.get("custom_text[submit][message]").includes(cart),cashAvailable);
+      assert.equal(body.get("payment_method_types[0]"),"card");
+      assert.equal(body.get("cancel_url"),options.cancelUrl);
+    }
   }
 });

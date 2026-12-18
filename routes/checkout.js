@@ -864,7 +864,8 @@ export default function checkoutRoutes(prisma) {
 
       const paymentPolicySettings = normalizePaymentPolicySettings(partner.paymentPolicySettings);
 
-      if (paymentMode === "cash" && !isPaymentMethodAllowedForStore(paymentPolicySettings, "cash", storeId)) {
+      const cashAvailable = isPaymentMethodAllowedForStore(paymentPolicySettings, "cash", storeId);
+      if (paymentMode === "cash" && !cashAvailable) {
         return res.status(403).json({ ok: false, error: "cash_payment_not_allowed" });
       }
 
@@ -1201,6 +1202,7 @@ export default function checkoutRoutes(prisma) {
       }
 
       const sessionOptions = {
+        cashAvailable,
         locale: req.body.locale,
         sale,
         partner,
