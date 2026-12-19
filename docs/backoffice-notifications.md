@@ -1,3 +1,7 @@
+# CAR-05 · Completar el mínimo en el carrito · 19 de diciembre de 2026
+
+Se activa la revisión 1 de `storefrontCartMinimumAnnouncementDraft` en los cinco idiomas tras verificar backend `1579ab6` y storefront `460c453`. En Chrome móvil, Plaza Diario ofreció dos productos de su carta para completar el mínimo en recogida y reparto. Volver conservó el carrito, confirmar desbloqueó el siguiente paso y eliminar el producto volvió a aplicar el mínimo. Dos sucursales sin mínimo y cinco con pedidos cerrados o sin horarios mantuvieron sus condiciones. Los 11 negocios conservaron la configuración consultada. Sin pedidos ni pagos.
+
 # ENT-07 · Corregir el reparto desde el carrito · 18 de diciembre de 2026
 
 Activamos la revisión 1 de `storefrontDeliveryReviewAnnouncementDraft` en los cinco idiomas tras verificar backend `5c9c260` y storefront `9f56da9`. En Chrome móvil se interceptó el inicio del pago para simular el aviso. La consulta de cobertura fue real. Las tres tiendas operativas conservaron el carrito al corregir la dirección, cancelar o cambiar a recogida. Se conservaron las dos franjas programadas. Otras cinco tiendas mantuvieron sus restricciones y los 11 negocios conservaron la configuración consultada. Sin pedidos ni pagos.
