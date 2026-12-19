@@ -1,5 +1,17 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
+export const storefrontCartMinimumAnnouncementDraft = {
+  id: 'storefront-cart-minimum-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Completar el pedido mínimo desde el carrito',
+  message: 'Si faltan productos para alcanzar el mínimo, el carrito puede sugerir hasta dos opciones de la carta de la tienda. El cliente revisa el tamaño y el precio antes de añadir. Se aplica el mínimo que ya tienes configurado.',
+  translations: {
+    en: { title: 'Reach the order minimum from the cart', message: 'Below the order minimum, the cart can suggest up to two items from the store menu. Customers check sizes and prices before adding an item. Your existing minimum applies.' },
+    it: { title: 'Raggiungere il minimo dal carrello', message: 'Se il minimo non è raggiunto, il carrello può suggerire fino a due prodotti del menu del negozio. Il cliente verifica formato e prezzo prima di aggiungere. Si applica il minimo già configurato.' },
+    fr: { title: 'Atteindre le minimum depuis le panier', message: 'Sous le minimum de commande, le panier peut proposer jusqu’à deux articles de la carte du magasin. Le client vérifie la taille et le prix avant l’ajout. Le minimum configuré reste en vigueur.' },
+    pt: { title: 'Atingir o mínimo no carrinho', message: 'Abaixo do mínimo, o carrinho pode sugerir até dois produtos da ementa da loja. O cliente confirma o tamanho e o preço antes de adicionar. Mantém-se o mínimo configurado.' },
+  },
+};
+
 export const storefrontDeliveryReviewAnnouncementDraft = {
   id: 'storefront-delivery-review-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Corregir la dirección desde el carrito',
