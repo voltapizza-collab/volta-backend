@@ -1,5 +1,17 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
+export const storefrontScheduleEditAnnouncementDraft = {
+  id: 'storefront-schedule-edit-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Cambiar la hora desde el carrito',
+  message: 'El cliente puede revisar las franjas de tu tienda y cambiar la hora de recogida o reparto desde el carrito. Si cierra el selector sin confirmar, conserva la hora anterior.',
+  translations: {
+    en: { title: 'Change the time from the cart', message: 'Customers can review your store’s time slots and change pickup or delivery time from the cart. Closing without confirming keeps the previous time.' },
+    it: { title: 'Cambiare orario dal carrello', message: 'Il cliente può consultare le fasce del negozio e cambiare l’orario di ritiro o consegna dal carrello. Se chiude senza confermare, mantiene l’orario precedente.' },
+    fr: { title: 'Modifier l’heure depuis le panier', message: 'Le client peut consulter vos créneaux et modifier l’heure du retrait ou de la livraison depuis le panier. Fermer sans confirmer conserve l’heure précédente.' },
+    pt: { title: 'Alterar a hora no carrinho', message: 'O cliente pode consultar os horários da loja e alterar a hora de recolha ou entrega no carrinho. Se fechar sem confirmar, mantém a hora anterior.' },
+  },
+};
+
 export const storefrontCartMinimumAnnouncementDraft = {
   id: 'storefront-cart-minimum-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Completar el pedido mínimo desde el carrito',
