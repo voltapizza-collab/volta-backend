@@ -1,3 +1,7 @@
+# HOR-01 · Cambiar la hora desde el carrito · 19 de diciembre de 2026
+
+Se activa la revisión 1 de `storefrontScheduleEditAnnouncementDraft` en los cinco idiomas tras verificar backend `1e7783f` y storefront `79b4aa5`. En Chrome, las tres sucursales que admitían pedidos ofrecieron sus propias franjas de recogida y reparto. Volver al carrito y cerrar con la X conservaron la hora anterior. Al confirmar y recargar se mantuvieron la hora nueva y el producto. Las cinco sucursales con recepción cerrada o sin horarios conservaron sus restricciones. Se compararon las configuraciones de los 11 negocios y los horarios de sus 12 sucursales, sin cambios. Las pruebas utilizaron carritos locales sin crear pedidos ni pagos.
+
 # CAR-05 · Completar el mínimo en el carrito · 19 de diciembre de 2026
 
 Se activa la revisión 1 de `storefrontCartMinimumAnnouncementDraft` en los cinco idiomas tras verificar backend `1579ab6` y storefront `460c453`. En Chrome móvil, Plaza Diario ofreció dos productos de su carta para completar el mínimo en recogida y reparto. Volver conservó el carrito, confirmar desbloqueó el siguiente paso y eliminar el producto volvió a aplicar el mínimo. Dos sucursales sin mínimo y cinco con pedidos cerrados o sin horarios mantuvieron sus condiciones. Los 11 negocios conservaron la configuración consultada. Sin pedidos ni pagos.
