@@ -1649,3 +1649,6 @@ backofficeAnnouncements.push({ ...storefrontCartMinimumAnnouncementDraft,
 
 backofficeAnnouncements.push({ ...storefrontScheduleEditAnnouncementDraft,
   publishedAt: '2026-12-19T11:55:07.848Z', expiresAt: '2027-03-19T23:59:59.000Z' });
+
+backofficeAnnouncements.push({ ...operationsPauseAnnouncementDraft,
+  publishedAt: '2026-12-20T10:04:52.991Z', expiresAt: '2027-03-20T23:59:59.000Z' });
