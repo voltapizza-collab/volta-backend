@@ -582,6 +582,8 @@ model CheckoutAttempt {
   interruptedAt DateTime?
   resumedAt     DateTime?
   confirmedAt   DateTime?
+  paymentFailedAt DateTime?
+  expiredAt       DateTime?
 
   @@index([nextKeyHash])
 }

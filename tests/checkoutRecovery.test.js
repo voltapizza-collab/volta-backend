@@ -240,3 +240,17 @@ test("a stale error never authorizes closing or resuming an in-flight payment", 
   assert.deepEqual(await resolveCheckout(db,ctx,true),{status:"PAID",sessionId:session.id});
   assert.ok(calls.every(call=>call==="GET"));
 });
+
+test("only verified failure and expiration signal an interruption, without exposing error details",async t=>{
+  const {db,session,control}=fixture(t);
+  const signals=[];
+  const read=close=>resolveCheckout(db,ctx,close,(...args)=>signals.push(args));
+  await read(false);
+  assert.deepEqual(signals,[]);
+  session.payment_intent={status:"requires_payment_method",last_payment_error:{message:"private"}};
+  await read(false);
+  control.expire=()=>{session.status="expired";delete session.payment_intent;};
+  await read(true);
+  await read(false);
+  assert.deepEqual(signals,[[8,session.id,"failed"],[8,session.id,"failedExpired"],[8,session.id,"expired"]]);
+});

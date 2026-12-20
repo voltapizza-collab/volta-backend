@@ -64,6 +64,9 @@ async function inspect(attempt, close = false) {
     await retrieveCheckoutSession(sale.stripeCheckoutSessionId, { expandPayment: true }), sale
   );
   let session = await lookup();
+  // Expiration can clear last_payment_error. Keep only the verified yes/no signal.
+  const failedBeforeClose = session.payment_status === "unpaid" && session.status === "open" &&
+    session.payment_intent?.status === "requires_payment_method" && !!session.payment_intent.last_payment_error;
   // A stale failure must never allow replacing a payment that is now in progress.
   const settling = s => ["processing", "requires_capture", "succeeded"].includes(s.payment_intent?.status);
   if (session.payment_status !== "paid" && settling(session)) return { status: "PENDING" };
@@ -78,7 +81,7 @@ async function inspect(attempt, close = false) {
   const intent = session.payment_intent;
   const failed = intent?.last_payment_error &&
     (intent.status === "requires_payment_method" || (intent.status === "canceled" && session.status === "expired"));
-  const failure = failed ? { paymentFailed: true } : {};
+  const failure = failed || (failedBeforeClose && session.status === "expired") ? { paymentFailed: true } : {};
   if (session.status === "expired") return { status: "EXPIRED", session, ...failure };
   if (session.status === "open" && session.url) {
     return { status: "OPEN", session, paymentMethod: sale.customerData.paymentMethod, ...failure };
@@ -93,7 +96,7 @@ export async function resumeCheckout(attempt, quoteHash) {
   return { ok: true, sessionId: session.id, url: session.url, resumed: true };
 }
 
-export async function resolveCheckout(db, context, close = false, onClosed) {
+export async function resolveCheckout(db, context, close = false, onSignal) {
   const attempt = await findCheckoutAttempt(db, context);
   // A concurrent first POST can still commit. Retry only with the same unique key.
   if (!attempt) return { status: "UNSTARTED" };
@@ -101,10 +104,13 @@ export async function resolveCheckout(db, context, close = false, onClosed) {
   if (result.status === "EXPIRED") {
     if (session && close) {
       await releaseCouponReservation(db, session);
-      onClosed?.(attempt.saleId, session.id);
     }
     // All tabs derive the same successor even if both observed expiry at once.
     result.nextKey = successor(context.attemptKey);
+  }
+  if (session && (result.paymentFailed || result.status === "EXPIRED")) {
+    const signal = result.status === "EXPIRED" ? (result.paymentFailed ? "failedExpired" : "expired") : "failed";
+    onSignal?.(attempt.saleId, session.id, signal);
   }
   return result;
 }

@@ -781,8 +781,11 @@ export default function checkoutRoutes(prisma) {
     if (!partnerId || !storeId) return res.status(400).json({ ok: false, error: "invalid_checkout_context" });
     try {
       const result = await resolveCheckout(prisma, { partnerId, storeId, attemptKey: req.body.attemptKey }, close,
-        (saleId, sessionId) => {
-          void paymentSignal(prisma, saleId, sessionId, acceptsRecoveryMeasurement(req) ? "interrupted" : "exclude");
+        (saleId, sessionId, signal) => {
+          if (acceptsRecoveryMeasurement(req)) void paymentSignal(prisma, saleId, sessionId, signal);
+          else if (close || req.body.measureRecovery === false || req.get("Sec-GPC") === "1" || req.get("DNT") === "1") {
+            void paymentSignal(prisma, saleId, sessionId, "exclude");
+          }
         });
       return res.json({ ok: true, partnerId, storeId, ...result });
     } catch (error) {
@@ -1583,7 +1586,7 @@ export default function checkoutRoutes(prisma) {
         await releaseCouponReservation(prisma, session);
         if (session.metadata?.purpose === "order_checkout" && session.id) {
           const outcome = event.type === "checkout.session.expired" ? "expired" : "failed";
-          void paymentSignal(prisma, Number(session.metadata.saleId), session.id, "interrupted");
+          void paymentSignal(prisma, Number(session.metadata.saleId), session.id, outcome);
           void noteOutcome(prisma, Number(session.metadata.saleId), outcome, {
             sale: { stripeCheckoutSessionId: session.id },
           });
