@@ -7,8 +7,9 @@ Implementación local del 4 de octubre de 2026. Pendiente de despliegue conjunto
 1. Completar la ubicación y habilitar la tienda en **Tiendas**.
 2. Configurar horarios, recogida/delivery y al menos un producto con precio, activo en esa tienda y con sus ingredientes disponibles.
 3. Revisar la nueva columna **Pedidos online**. Indica lo que falta; no hay que buscar un campo llamado «Aceptación de pedidos».
-4. Pulsar **Abrir pedidos**. El servidor vuelve a comprobar los requisitos. Si conserva una pausa o está fuera de horario, solo se ofrecerán los pedidos programados permitidos por sus horarios.
-5. **Cerrar pedidos** detiene nuevas compras inmediatas y programadas. Los pedidos existentes conservan su estado.
+4. Pulsar **Abrir pedidos**. El servidor vuelve a comprobar los requisitos. Si está fuera de horario sin pausa, se ofrecen las franjas permitidas. Una pausa del POS bloquea los pedidos nuevos inmediatos y programados, incluso si se abre la recepción desde el backoffice.
+5. **Pausar operaciones** afecta solo a esa sucursal. La carta sigue visible. No se admiten pedidos nuevos por recogida ni por reparto, en efectivo ni con tarjeta. Los pagos ya abiertos en Stripe pueden terminar y los pedidos previos siguen vigentes. Al reanudar, se vuelven a aplicar el estado de recepción y los horarios guardados.
+6. **Cerrar pedidos** detiene nuevas compras inmediatas y programadas. Los pedidos existentes conservan su estado.
 
 **Habilitada** significa que la tienda está disponible como establecimiento. **Recibiendo pedidos**, **Pedidos cerrados**, **En pausa** y **Fuera de horario** explican el estado comercial. El POS utiliza la misma apertura/cierre y conserva su control separado de pausa.
 

@@ -1,5 +1,17 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
+export const operationsPauseAnnouncementDraft = {
+  id: 'pos-operations-pause-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Pausa todos los pedidos nuevos desde el POS',
+  message: 'Pausar operaciones bloquea los pedidos inmediatos y programados de esa tienda. La carta muestra la pausa. Los pagos ya abiertos en Stripe pueden terminar. Pulsa Reanudar operaciones para volver al horario habitual.',
+  translations: {
+    en: { title: 'Pause all new orders from the POS', message: 'Pausing operations blocks immediate and scheduled orders for that store. The menu shows the pause. Stripe payments already open can finish. Resume operations to return to regular hours.' },
+    it: { title: 'Sospendi tutti i nuovi ordini dal POS', message: 'La pausa blocca gli ordini immediati e programmati del punto vendita. Il menu mostra la pausa. I pagamenti già aperti su Stripe possono concludersi. Riprendi le operazioni per tornare agli orari abituali.' },
+    fr: { title: 'Suspendez les nouvelles commandes depuis le POS', message: 'La pause bloque les commandes immédiates et programmées du point de vente. Le menu indique la pause. Les paiements déjà ouverts sur Stripe peuvent se terminer. Reprenez les opérations pour retrouver les horaires habituels.' },
+    pt: { title: 'Pause todos os novos pedidos no POS', message: 'A pausa bloqueia os pedidos imediatos e agendados da loja. O menu indica a pausa. Os pagamentos já abertos no Stripe podem ser concluídos. Retome as operações para voltar ao horário habitual.' },
+  },
+};
+
 export const storefrontScheduleEditAnnouncementDraft = {
   id: 'storefront-schedule-edit-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Cambiar la hora desde el carrito',

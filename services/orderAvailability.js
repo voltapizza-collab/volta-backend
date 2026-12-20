@@ -71,7 +71,8 @@ export const buildOrderAvailability = (store, now = new Date(), timeZone = proce
   const today = Math.floor(wallNow / DAY_MS) * DAY_MS;
   const hours = Array.isArray(store?.hours) ? store.hours.filter(isValidStoreHoursRow) : [];
   const hoursConfigured = hours.length > 0;
-  const acceptingOrders = receptionEnabled && hoursConfigured;
+  const operationsPaused = store?.operationsPaused === true;
+  const acceptingOrders = receptionEnabled && hoursConfigured && !operationsPaused;
   const windows = [];
   for (let day = -1; day < DAYS; day += 1) {
     const date = today + day * DAY_MS;
@@ -84,8 +85,7 @@ export const buildOrderAvailability = (store, now = new Date(), timeZone = proce
     }
   }
   const currentWindow = windows.find((window) => wallNow >= window.start && wallNow < window.end);
-  const operationsPaused = store?.operationsPaused === true;
-  const serviceOpen = acceptingOrders && !operationsPaused && Boolean(currentWindow);
+  const serviceOpen = acceptingOrders && Boolean(currentWindow);
   const days = Array.from({ length: DAYS }, (_, offset) => {
     const date = new Date(today + offset * DAY_MS).toISOString().slice(0, 10);
     return { date, slots: [] };
@@ -104,13 +104,14 @@ export const buildOrderAvailability = (store, now = new Date(), timeZone = proce
     : !receptionEnabled ? 'reception_closed' : !hoursConfigured ? 'hours_missing' : operationsPaused ? 'paused'
     : !serviceOpen ? 'outside_hours' : 'open';
   const serviceClosesAt = serviceOpen ? serviceClose(windows, now, wallNow, timeZone, today + DAYS * DAY_MS) : null;
-  return { acceptingOrders, serviceOpen, operationsPaused, hoursConfigured, status, requiresSchedule: hoursConfigured && !serviceOpen, timeZone, days, serviceClosesAt };
+  return { acceptingOrders, serviceOpen, operationsPaused, hoursConfigured, status, requiresSchedule: acceptingOrders && !serviceOpen, timeZone, days, serviceClosesAt };
 };
 
 export const validateOrderSchedule = (store, scheduledFor, now = new Date()) => {
   const availability = buildOrderAvailability(store, now);
   let error = null;
   if (availability.status === "hours_missing") error = "store_hours_not_configured";
+  else if (availability.status === "paused") error = "store_paused";
   else if (!availability.acceptingOrders) error = "store_closed";
   else if (scheduledFor == null || scheduledFor === "") {
     if (availability.requiresSchedule) error = "schedule_required";

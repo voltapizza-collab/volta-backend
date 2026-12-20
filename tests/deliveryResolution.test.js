@@ -109,7 +109,10 @@ test('delivery resolution pins the requested store and never approves coverage w
   const scheduled = await request({ storeSlug: 'vigo', coords });
   assert.equal(scheduled.withinRange, false);
   assert.equal(scheduled.nearestStore, null);
-  assert.equal(scheduled.geocodingReason, 'ROUTE_UNAVAILABLE');
+  assert.equal(scheduled.status, 'store_unavailable');
+  assert.equal((await request({storeSlug:'vigo'})).nearestStore, null);
+  vigo.operationsPaused = false;
+  assert.equal((await request({storeSlug:'vigo', coords})).geocodingReason, 'ROUTE_UNAVAILABLE');
   partner.deliveryRadiusKm = null;
   const fixed = await request({storeSlug:'vigo', coords});
   assert.equal(fixed.nearestStore.slug,'vigo');

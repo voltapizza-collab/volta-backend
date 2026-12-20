@@ -26,12 +26,12 @@ test('opening identifies every missing requirement and available payment scope',
   }
 });
 
-test('status distinguishes reception, pause and service hours without disabling scheduled orders', () => {
+test('status distinguishes reception, pause and service hours with scheduling only outside a pause', () => {
   const store = { ...readyStore(), acceptingOrders: true };
   const now = new Date('2026-09-07T15:00:00Z');
   assert.equal(buildOrderAvailability(store, now).status, 'paused');
-  const slot = buildOrderAvailability(store, now).days[0].slots[0].scheduledFor;
-  assert.doesNotThrow(() => validateOrderSchedule(store, slot, now));
+  const slot = buildOrderAvailability({ ...store, operationsPaused: false }, now).days[0].slots[0].scheduledFor;
+  assert.throws(() => validateOrderSchedule(store, slot, now), /store_paused/);
   assert.equal(buildOrderAvailability({ ...store, operationsPaused: false }, now).status, 'open');
   assert.equal(buildOrderAvailability({ ...store, operationsPaused: false }, new Date('2026-09-07T08:00:00Z')).status, 'outside_hours');
   const closed = buildOrderAvailability({ ...store, acceptingOrders: false }, now);

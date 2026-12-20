@@ -1042,6 +1042,9 @@ export default function checkoutRoutes(prisma) {
         }) : null;
         if (lockedCoupon && Math.abs(lockedCoupon.evaluation.discount - discounts) > 0.004)
           throwCheckoutError("coupon_changed", 409);
+        // Serialize the last availability check and order creation with changes from the POS.
+        // Confirmations of already issued Stripe sessions use the separate confirmation path.
+        await tx.$queryRawUnsafe("SELECT id FROM Store WHERE id = ? FOR UPDATE", storeId);
         const currentStore = await tx.store.findUnique({ where: { id: storeId }, include: { hours: true } });
         validateOrderSchedule(currentStore, req.body.scheduledFor);
         const topDealQuantities = getDirectDiscountCartQuantities(lines);

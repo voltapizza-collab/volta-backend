@@ -110,7 +110,7 @@ const hashResetToken = (token) =>
 
 export const selectDeliveryCoverageStores = (stores = [], { storeSlug } = {}) => {
   const activeStores = stores.filter(
-    (store) => store?.active !== false && store?.acceptingOrders !== false && store?.deliveryEnabled !== false &&
+    (store) => store?.active !== false && store?.acceptingOrders !== false && store?.operationsPaused !== true && store?.deliveryEnabled !== false &&
       (!storeSlug || store.slug === storeSlug)
   );
   return activeStores;
@@ -613,6 +613,7 @@ router.get("/global/summary", async (_req, res) => {
               city: true,
               active: true,
               acceptingOrders: true,
+              operationsPaused: true,
               posPinHash: true,
               posPinEncrypted: true,
               posPinUpdatedAt: true,
@@ -659,7 +660,7 @@ router.get("/global/summary", async (_req, res) => {
       const stores = (partner.stores || []).map(sanitizeSummaryStore);
       const activeStores = stores.filter((store) => store.active !== false).length;
       const acceptingStores = stores.filter(
-        (store) => store.active !== false && store.acceptingOrders !== false
+        (store) => store.active !== false && store.acceptingOrders !== false && !store.operationsPaused
       ).length;
 
       return {

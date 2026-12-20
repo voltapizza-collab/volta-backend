@@ -72,22 +72,25 @@ test("manual closures disable every slot and cannot be bypassed with a schedule"
   }
 });
 
-test("pause requires scheduling during service, preserves future slots and resumes immediate orders", () => {
+test("pause blocks immediate and previously selected future slots until resumed", () => {
   const now = new Date("2026-09-07T15:00:00Z");
   const paused = { ...store, operationsPaused: true };
   const availability = buildOrderAvailability(paused, now);
-  assert.equal(availability.acceptingOrders, true);
+  const slot = buildOrderAvailability(store, now).days[0].slots[0].scheduledFor;
+  assert.equal(availability.acceptingOrders, false);
   assert.equal(availability.serviceOpen, false);
   assert.equal(availability.operationsPaused, true);
-  assert.equal(availability.requiresSchedule, true);
-  assert.ok(availability.days[0].slots.length > 0);
-  assert.throws(() => validateOrderSchedule(paused, null, now), /schedule_required/);
-  assert.doesNotThrow(() => validateOrderSchedule(paused, availability.days[0].slots[0].scheduledFor, now));
+  assert.equal(availability.requiresSchedule, false);
+  assert.ok(availability.days.every(day => !day.slots.length));
+  for (const at of [now, monday]) {
+    for (const when of [null, slot]) assert.throws(() => validateOrderSchedule(paused, when, at), /store_paused/);
+  }
+  assert.doesNotThrow(() => validateOrderSchedule(store, slot, now));
   assert.doesNotThrow(() => validateOrderSchedule({ ...paused, operationsPaused: false }, null, now));
-  assert.throws(() => validateOrderSchedule({ ...paused, active: false }, availability.days[0].slots[0].scheduledFor, now), /store_closed/);
+  assert.throws(() => validateOrderSchedule({ ...paused, active: false }, slot, now), /store_closed/);
 });
 
-test("pause rejects immediate cash and card checkout before payment or sale creation", async (t) => {
+test("pause rejects immediate and scheduled cash and card checkout before payment or sale creation", async (t) => {
   const paused = { ...store, operationsPaused: true };
   const prisma = {
     $executeRawUnsafe: async () => {}, $queryRawUnsafe: async () => [{ id: 1 }],
@@ -98,13 +101,20 @@ test("pause rejects immediate cash and card checkout before payment or sale crea
   const server = app.listen(0, "127.0.0.1");
   await new Promise(resolve => server.once("listening", resolve));
   t.after(() => new Promise(resolve => server.close(resolve)));
-  for (const paymentMode of ["cash", "card"]) {
+  const availability = await fetch(`http://127.0.0.1:${server.address().port}/availability/1`).then(r => r.json());
+  assert.equal(availability.status, "paused");
+  assert.equal(availability.requiresSchedule, false);
+  assert.ok(availability.days.every(day => day.slots.length === 0));
+  for (const paymentMode of ["cash", "card"]) for (const scheduledFor of [null, new Date(Date.now()+3600000).toISOString()]) {
     const response = await fetch(`http://127.0.0.1:${server.address().port}/session`, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ storeId: 1, partnerId: 1, paymentMode, cart: [{ qty: 1 }] }),
+      body: JSON.stringify({ storeId: 1, partnerId: 1, paymentMode, scheduledFor, cart: [{ qty: 1 }] }),
     });
     assert.equal(response.status, 409);
-    assert.equal((await response.json()).error, "schedule_required");
+    const result = await response.json();
+    assert.equal(result.error, "store_paused");
+    assert.equal(result.availability.status, "paused");
+    assert.equal(result.availability.acceptingOrders, false);
   }
 });
 
@@ -204,7 +214,7 @@ test("empty availability never accepts an immediate off-hours order", () => {
 });
 
 test("delivery coverage retains off-hours stores alongside open stores and respects manual closures", () => {
-  const stores = [store, { ...store, id: 2, hours: [] }, { ...store, id: 3, acceptingOrders: false }];
+  const stores = [store, { ...store, id: 2, hours: [] }, { ...store, id: 3, acceptingOrders: false }, { ...store, id: 4, operationsPaused: true }];
   assert.deepEqual(selectDeliveryCoverageStores(stores, monday).map((item) => item.id), [1, 2]);
 });
 
