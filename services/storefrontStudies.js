@@ -36,13 +36,28 @@ const options = new Set(['both', 'single', 'catalog', 'unknown']);
 const selectorActions = new Set(['selector_open', 'selector_same', 'selector_cancel']);
 const selectorContexts = new Set([...options].flatMap(option => ['menu_' + option, 'cart_' + option]));
 
+// Context belongs to the existing daily counter. No new event for opening
+// a product, adding it or confirming a time, and no product or slot identifiers.
+const cartContexts = new Map([
+  ['cart', ['minimum_notice']],
+  ['product', ['suggestion']], ['added', ['suggestion']],
+  ['schedule', ['cart_first','cart_edit']], ['schedule_done', ['cart_first','cart_edit']],
+  ['minimum_offer', [null]], ['minimum_met', [null, 'suggestion']],
+  ['schedule_cancel', ['cart_first','cart_edit']], ['schedule_invalid', ['cart_first','cart_edit']],
+  ['schedule_remove', ['cart_edit']],
+]);
+const cartCounter = (step, reason) => cartContexts.get(step)?.includes(reason);
+
 function publicCounter({ _sum, ...row }) {
   const result = { ...row, total:_sum.total };
   if (pickupOrigins.has(row.mode)) {
     result.mode = 'pickup';
     result.pickupOrigin = pickupOrigins.get(row.mode);
   }
-  if (row.step === 'menu' && row.mode === 'pickup_auto' && options.has(row.reason)) {
+  if (cartCounter(row.step, row.reason || null)) {
+    result.cartContext = row.reason || 'minimum';
+    result.reason = row.step === 'cart' ? 'minimum' : '';
+  } else if (row.step === 'menu' && row.mode === 'pickup_auto' && options.has(row.reason)) {
     result.serviceOptions = row.reason;
     result.reason = '';
   } else if ((selectorActions.has(row.step) || switches.has(row.step)) && selectorContexts.has(row.reason)) {
@@ -56,6 +71,9 @@ const fields = ['studyId','partnerId','storeId','mode','step','reason'];
 export function validCount(e) {
   if (!e || Object.keys(e).length !== fields.length || !fields.every(k => Object.hasOwn(e,k)) ||
       !id(e.studyId) || !id(e.partnerId)) return false;
+  if (cartCounter(e.step, e.reason)) {
+    return id(e.storeId) && (modes.includes(e.mode) || pickupOrigins.has(e.mode));
+  }
   if (selectorActions.has(e.step)) {
     return id(e.storeId) && (modes.includes(e.mode) || pickupOrigins.has(e.mode)) && selectorContexts.has(e.reason);
   }

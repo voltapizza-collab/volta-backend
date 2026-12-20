@@ -7,6 +7,25 @@ import { isPublicWebRoute } from '../services/webAccess.js';
 import { validCount, validDay, localDay, midnight, summary, zone } from '../services/storefrontStudies.js';
 
 const hit = { partnerId:1, storeId:2, studyId:3, step:'cart', mode:'pickup', reason:'minimum' };
+const cartSignals = [
+  ['cart','minimum_notice'], ['minimum_offer',null], ['product','suggestion'], ['added','suggestion'],
+  ['minimum_met','suggestion'], ['minimum_met',null], ['schedule_remove','cart_edit'],
+  ...['schedule','schedule_done','schedule_cancel','schedule_invalid'].flatMap(step =>
+    ['cart_first','cart_edit'].map(context => [step,context])),
+];
+test('cart counters only accept known actions with a store and service mode',()=>{
+  for (const [step,reason] of cartSignals) {
+    for(const mode of ['pickup','pickup_user','pickup_auto','delivery']) {
+      const row={...hit,step,reason,mode};
+      assert.ok(validCount(row));
+      for(const invalid of [{mode:null},{storeId:null},{scheduledFor:'20:00'},{price:10},{pizzaId:1},{reason:'20:00'}])
+        assert.ok(!validCount({...row,...invalid}));
+    }
+  }
+  for(const [step,reason] of [['minimum_offer',''],['schedule_remove','cart_first'],['schedule_cancel',null],
+    ['schedule_invalid','technical'],['added','cart_edit'],['menu','suggestion'],['minimum_met','cart_first']])
+    assert.ok(!validCount({...hit,step,reason}));
+});
 test('aggregate payload is closed and cannot carry journey, order or contact data', () => {
   assert.ok(validCount(hit));
   assert.ok(validCount({ ...hit, step: 'submit', reason: 'price_changed' }));
@@ -195,10 +214,25 @@ test('real MySQL: serialize starts, isolate scopes, count, filter, stop, expire 
   const switched = await (await call(path+'&mode=delivery')).json();
   assert.equal(switched.daily.filter(r=>r.step==='from_auto_pickup').reduce((n,r)=>n+r.total,0),2);
   assert.equal(switched.daily.find(r=>r.selectorSource==='menu').serviceOptions,'both');
+  for (const [step,reason] of cartSignals) {
+    const row={...event,mode:'pickup_user',step,reason};
+    assert.equal((await call('/count',row)).status,204);
+    assert.equal((await call('/count',{...row,storeId:b.id})).status,409);
+  }
+  const cartReport=await (await call(path+'&storeId='+a.id+'&mode=pickup')).json();
+  const measured=cartReport.daily.filter(r=>r.cartContext);
+  assert.equal(measured.length,cartSignals.length);
+  for(const [step,context] of cartSignals){
+    const row=measured.find(r=>r.step===step && r.cartContext===(context||'minimum'));
+    assert.equal(row.reason,step==='cart'?'minimum':'');
+    assert.equal(row.pickupOrigin,'chosen');
+    assert.equal(row.total,1);
+  }
+  assert.equal((await (await call(path+'&mode=delivery')).json()).daily.some(r=>r.cartContext),false);
   assert.equal((await call('/'+studyId+'/stop',{})).status,204);
   assert.equal((await call('/count',event)).status,409);
   const history=await (await call(path)).json();
-  assert.equal(history.daily.length,10);
+  assert.equal(history.daily.length,10+cartSignals.length);
   assert.equal(history.consented.journeys,1);
   const next=await (await call('/',body)).json();
   assert.ok(next.id); studies.push(next.id);
