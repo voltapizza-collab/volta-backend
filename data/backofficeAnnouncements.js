@@ -1676,3 +1676,9 @@ backofficeAnnouncements.push({ ...storefrontScheduleEditAnnouncementDraft,
 
 backofficeAnnouncements.push({ ...operationsPauseAnnouncementDraft,
   publishedAt: '2026-12-20T10:04:52.991Z', expiresAt: '2027-03-20T23:59:59.000Z' });
+
+backofficeAnnouncements.push({ ...pauseHistoryAnnouncementDraft,
+  publishedAt: '2026-12-20T21:42:52.875Z', expiresAt: '2027-03-20T23:59:59.000Z' });
+
+backofficeAnnouncements.push({ ...storefrontChangeModeAnnouncementDraft,
+  publishedAt: '2026-12-20T21:42:52.875Z', expiresAt: '2027-03-20T23:59:59.000Z' });
