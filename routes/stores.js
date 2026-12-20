@@ -1,5 +1,6 @@
 import { pricedProducts } from '../services/catalogPrices.js';
 import express from "express";
+import { changeStorePause, storePauseHistory } from '../services/storePauseHistory.js';
 import { readStoreOpening } from '../services/storeOpening.js';
 import { buildOrderAvailability } from '../services/orderAvailability.js';
 import { loadStoreMenuProducts } from "../services/storeMenuProducts.js";
@@ -1029,16 +1030,30 @@ export default function storesRoutes(prisma) {
     }
   });
 
+  router.get('/:id/operations-pause/history', async (req, res) => {
+    const id = parsePositiveInt(req.params.id);
+    const before = req.query.before;
+    if (!id || (before !== undefined && (typeof before !== 'string' || !/^[1-9]\d*$/.test(before) || Number(before) > 2147483647))) {
+      return res.status(400).json({ error: 'invalid_pause_history' });
+    }
+    res.set('Cache-Control', 'private, no-store');
+    try {
+      const history = await storePauseHistory(prisma, id, Number(before) || null);
+      return history ? res.json(history) : res.status(404).json({ error: 'store_not_found' });
+    } catch (error) {
+      console.error('[stores.pause-history]', error.code || error.name);
+      return res.status(503).json({ error: 'pause_history_unavailable' });
+    }
+  });
+
   router.patch("/:id/operations-pause", async (req, res) => {
     const id = parsePositiveInt(req.params.id);
     if (!id || typeof req.body?.paused !== "boolean") {
       return res.status(400).json({ error: "Valid id and body.paused boolean required" });
     }
     try {
-      const store = await prisma.store.update({
-        where: { id }, data: { operationsPaused: req.body.paused },
-        select: { id: true, active: true, acceptingOrders: true, operationsPaused: true },
-      });
+      const store = await changeStorePause(prisma, id, req.body.paused);
+      if (!store) return res.status(404).json({ error: "Store not found" });
       res.set("Cache-Control", "no-store");
       return res.json(store);
     } catch (error) {

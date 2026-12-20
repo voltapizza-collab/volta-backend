@@ -107,7 +107,7 @@ export async function authorizeBackoffice(db, req, path) {
     if (id(match[1]) !== s.partnerId) throw denied();
     return;
   }
-  if ((match = /^\/stores\/(\d+)(?:\/(?:active|operations-pause|order-reception|report|pos-credentials(?:\/regenerate)?|ingredients(?:\/\d+(?:\/details)?)?))?$/.exec(path)) ||
+  if ((match = /^\/stores\/(\d+)(?:\/(?:active|operations-pause(?:\/history)?|order-reception|report|pos-credentials(?:\/regenerate)?|ingredients(?:\/\d+(?:\/details)?)?))?$/.exec(path)) ||
       (match = /^\/stock\/(\d+)(?:\/\d+(?:\/active)?)?$/.exec(path)) ||
       (match = /^\/reservations\/(?:store|today)\/(\d+)$/.exec(path)) ||
       (match = /^\/presence\/stores\/(\d+)\/status$/.exec(path))) {

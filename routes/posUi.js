@@ -27,10 +27,11 @@ export function posUiScope(prisma) {
       if (Object.keys(query).some(k => !fields.includes(k))) return deny();
       query.storeId = String(storeId); query.partnerId = String(partnerId); allowed = true;
     }
-    const store = /^\/(?:api\/)?stores\/(\d+)\/(active|operations-pause|order-reception|ingredients(?:\/\d+)?)$/.exec(path);
+    const store = /^\/(?:api\/)?stores\/(\d+)\/(active|operations-pause(?:\/history)?|order-reception|ingredients(?:\/\d+)?)$/.exec(path);
     if (store) {
       if (Number(store[1]) !== storeId) return deny();
       allowed = (['active', 'operations-pause'].includes(store[2]) && method === 'PATCH') ||
+        (store[2] === 'operations-pause/history' && method === 'GET') ||
         (store[2] === 'order-reception' && ['GET', 'PATCH'].includes(method)) ||
         (store[2] === 'ingredients' && method === 'GET') ||
         (/^ingredients\/\d+$/.test(store[2]) && method === 'PATCH');

@@ -55,3 +55,9 @@ test('POS allows owned operational resources and denies foreign reservations',as
   for(const [path,method] of [['/api/stores/1/active','PATCH'],['/stores/1/ingredients/5','PATCH'],['/api/stores/1/ingredients','GET']])
     assert.equal((await check(path,method)).passed,true);
 });
+
+test('POS can read pause history only at its own store', async () => {
+  assert.equal((await check('/api/stores/1/operations-pause/history', 'GET', {before:'8'})).passed, true);
+  assert.equal((await check('/api/stores/3/operations-pause/history')).status, 403);
+  assert.equal((await check('/api/stores/1/operations-pause/history', 'PATCH')).status, 403);
+});

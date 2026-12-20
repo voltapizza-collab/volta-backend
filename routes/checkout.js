@@ -1347,10 +1347,15 @@ export default function checkoutRoutes(prisma) {
         ...(stripeEmail && !normalizeEmail(existingCustomerData.email) ? { email: stripeEmail } : {}),
       };
 
+      // Serialize confirmation with the POS flag. A pre-existing Stripe session can
+      // complete during a pause. Keep the first confirmation independent of analytics.
+      await tx.$queryRawUnsafe("SELECT id FROM Store WHERE id = ? FOR UPDATE", sale.storeId);
+      const [{ confirmedAt }] = await tx.$queryRawUnsafe("SELECT CURRENT_TIMESTAMP(3) AS confirmedAt");
       const paidSale = await tx.sale.update({
         where: { id: sale.id },
         data: {
           status: "PAID",
+          stripeConfirmedAt: sale.stripeConfirmedAt || confirmedAt,
           stripeCheckoutSessionId: session.id || sale.stripeCheckoutSessionId,
           stripePaymentIntentId: session.payment_intent || sale.stripePaymentIntentId,
           customerData,

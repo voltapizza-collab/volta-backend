@@ -198,6 +198,7 @@ model Partner {
   smsCreditLedger     SmsCreditLedger[]
 }
 model Store {
+  pauses StorePause[]
   funnelEvents StorefrontEvent[]
   attendanceSettings AttendanceSettings?
   attendanceAssignments AttendanceAssignment[]
@@ -588,7 +589,19 @@ model CheckoutAttempt {
   @@index([nextKeyHash])
 }
 
+model StorePause {
+  id         Int       @id @default(autoincrement())
+  storeId    Int
+  store      Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  startedAt  DateTime  @default(now()) @db.DateTime(3)
+  resumedAt  DateTime? @db.DateTime(3)
+  startKnown Boolean   @default(true)
+  endKnown   Boolean   @default(true)
+  @@index([storeId, id])
+}
+
 model Sale {
+  stripeConfirmedAt DateTime? @db.DateTime(3)
   checkoutAttempt CheckoutAttempt?
   funnelEvents StorefrontEvent[]
   id                      Int                 @id @default(autoincrement())
@@ -644,6 +657,8 @@ model Sale {
 
   @@index([date])
   @@index([partnerId])
+  @@index([storeId, createdAt])
+  @@index([storeId, stripeConfirmedAt])
   @@index([storeId, processed, status, boostActive])
   @@index([partnerId, status, processed, date])
   @@index([storeId, status, processed, date])

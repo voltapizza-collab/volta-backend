@@ -24,7 +24,7 @@ test('Stripe confirmation saves the paid method and state and remains idempotent
       email: 'saved@example.com', delivery: { method: 'PICKUP' } } };
   let writes = 0;
   const tx = {
-    $queryRawUnsafe: async () => [],
+    $queryRawUnsafe: async sql => sql.includes("AS confirmedAt") ? [{ confirmedAt: new Date("2026-12-20T14:00:00Z") }] : [],
     sale: { findUnique: async () => sale, update: async ({ data }) => {
       writes++; sale = { ...sale, ...data }; return sale;
     } },
@@ -74,6 +74,7 @@ test('Stripe confirmation saves the paid method and state and remains idempotent
   assert.equal(verifyPublicAction(confirmation.repeatReceipt, 'repeat'), 1);
   assert.equal(writes, 1);
   assert.equal(sale.status, 'PAID');
+  assert.equal(sale.stripeConfirmedAt.toISOString(), '2026-12-20T14:00:00.000Z');
   assert.equal(sale.customerData.paymentMode, 'card');
   assert.equal(sale.customerData.paymentMethod, 'card');
   assert.equal(sale.customerData.paymentStatus, 'card_paid');

@@ -1,5 +1,29 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
+export const storefrontChangeModeAnnouncementDraft = {
+  id: 'storefront-change-mode-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Más espacio para el destino en la carta',
+  message: 'La cabecera muestra la modalidad y el destino con una sola acción, Cambiar. El cliente puede pulsar la fila para revisar las opciones de la tienda sin perder el carrito.',
+  translations: {
+    en: { title: 'More room for the destination on the menu', message: 'The header shows the selected service and destination with one action, Change. Customers can tap the row to review store options without losing their cart.' },
+    it: { title: 'Più spazio per la destinazione nel menu', message: 'La testata mostra la modalità e la destinazione con una sola azione, Cambia. Il cliente può toccare la riga per rivedere le opzioni del negozio senza perdere il carrello.' },
+    fr: { title: 'Plus de place pour la destination dans le menu', message: 'L’en-tête indique le mode et la destination avec une seule action, Modifier. Le client peut toucher la ligne pour consulter les options du point de vente sans perdre son panier.' },
+    pt: { title: 'Mais espaço para o destino no menu', message: 'O cabeçalho mostra a modalidade e o destino com uma única ação, Alterar. O cliente pode tocar na linha para rever as opções da loja sem perder o carrinho.' },
+  },
+};
+
+export const pauseHistoryAnnouncementDraft = {
+  id: 'pos-pause-history-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Historial de pausas por tienda',
+  message: 'En Gestionar tienda o en el menú del POS, abre Historial de pausas para consultar cuándo se pausó y reanudó el servicio. Verás los pedidos nuevos por separado de los pagos de Stripe iniciados antes de pausar.',
+  translations: {
+    en: { title: 'Pause history by store', message: 'Open Pause history in Manage store or the POS menu to see when service paused and resumed. New orders are shown separately from Stripe payments started before the pause.' },
+    it: { title: 'Cronologia pause per negozio', message: 'Apri Cronologia pause nella gestione del negozio o nel menu del POS per vedere pause e riprese del servizio. I nuovi ordini sono separati dai pagamenti Stripe iniziati prima della pausa.' },
+    fr: { title: 'Historique des pauses par point de vente', message: 'Consultez les pauses et les reprises dans Historique des pauses depuis la gestion du point de vente ou le menu du POS. Les nouvelles commandes sont séparées des paiements Stripe lancés avant la pause.' },
+    pt: { title: 'Histórico de pausas por loja', message: 'Abre o Histórico de pausas na gestão da loja ou no menu do POS para consultar pausas e retomas. Os novos pedidos aparecem separados dos pagamentos Stripe iniciados antes da pausa.' },
+  },
+};
+
 export const operationsPauseAnnouncementDraft = {
   id: 'pos-operations-pause-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Pausa todos los pedidos nuevos desde el POS',

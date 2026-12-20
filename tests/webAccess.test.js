@@ -89,6 +89,12 @@ test('HTTP boundary denies anonymous, foreign ownership, role escalation and unk
   assert.equal((await request('/api/partners/backoffice-password/change', bo, 'POST', { partnerId: 2 })).status, 403);
   assert.equal((await request('/api/partners/backoffice-password/change', bo, 'POST', {})).status, 200);
   assert.equal((await request('/a-new-private-route')).status, 403);
+  const history = '/api/stores/11/operations-pause/history';
+  assert.equal((await request(history, null)).status, 401);
+  assert.equal((await request(history, bo)).status, 200);
+  assert.equal((await request(history, pos)).status, 200);
+  assert.equal((await request('/stores/21/operations-pause/history', bo)).status, 403);
+  assert.equal((await request('/api/stores/12/operations-pause/history', pos)).status, 403);
   const ownList = await (await request('/api/myorders/pending')).json();
   assert.equal(ownList.query.partnerId, '1');
   assert.equal((await request('/api/myorders/501/messages', pos)).status, 200);
