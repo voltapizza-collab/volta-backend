@@ -33,6 +33,24 @@ test('pickup origins and confirmed switches are restricted to anonymous counters
   assert.ok(!validCount({...hit, mode:'pickup_old'}));
 });
 
+test('MET-05 accepts only bounded contexts on the right actions', () => {
+  const opening = {...hit, step:'menu', mode:'pickup_auto'};
+  for (const reason of ['both','single','catalog','unknown']) {
+    assert.ok(validCount({...opening, reason}));
+    assert.ok(!validCount({...opening, reason, mode:'pickup_user'}));
+    assert.ok(!validCount({...opening, reason, step:'cart'}));
+    for (const step of ['selector_open','selector_same','selector_cancel']) {
+      const row = {...opening, step, reason:'cart_'+reason};
+      assert.ok(validCount(row));
+      assert.ok(validCount({...row, mode:'delivery', reason:'menu_'+reason}));
+      for (const invalid of [{mode:null},{storeId:null},{reason:null},{reason:'address'},{reason:'other_both'},
+        {reason:'menu_both_extra'},{address:'private'},{orderId:1},{selectorSource:'menu'}]) {
+        assert.ok(!validCount({...row,...invalid}));
+      }
+    }
+  }
+});
+
 test('date filters follow operational time, even at daylight savings changes', () => {
   assert.ok(!validDay('2026-02-29'));
   assert.ok(!validDay(['2026-02-28']));
@@ -161,10 +179,26 @@ test('real MySQL: serialize starts, isolate scopes, count, filter, stop, expire 
   assert.equal(shipped.daily.length,2);
   assert.equal(shipped.daily.find(r=>r.step==='from_auto_pickup').total,1);
   assert.equal((await call(path+'&mode=pickup_user')).status,400);
+  for (const [mode,step,reason] of [['pickup_auto','menu','both'],['pickup_auto','selector_open','cart_both'],
+    ['pickup_auto','selector_cancel','cart_both'],['delivery','from_auto_pickup','menu_both']]) {
+    const row={...event,mode,step,reason};
+    assert.equal((await call('/count',row)).status,204);
+    assert.equal((await call('/count',{...row,storeId:b.id})).status,409);
+  }
+  const split = await (await call(path+'&storeId='+a.id+'&mode=pickup')).json();
+  assert.equal(split.daily.length,7);
+  const menus=split.daily.filter(r=>r.step==='menu' && r.pickupOrigin==='automatic');
+  assert.equal(menus.length,2);
+  assert.equal(menus.filter(r=>!r.serviceOptions).length,1);
+  assert.equal(menus.find(r=>r.serviceOptions==='both').reason,'');
+  assert.equal(split.daily.filter(r=>r.selectorSource==='cart' && !r.reason).length,2);
+  const switched = await (await call(path+'&mode=delivery')).json();
+  assert.equal(switched.daily.filter(r=>r.step==='from_auto_pickup').reduce((n,r)=>n+r.total,0),2);
+  assert.equal(switched.daily.find(r=>r.selectorSource==='menu').serviceOptions,'both');
   assert.equal((await call('/'+studyId+'/stop',{})).status,204);
   assert.equal((await call('/count',event)).status,409);
   const history=await (await call(path)).json();
-  assert.equal(history.daily.length,6);
+  assert.equal(history.daily.length,10);
   assert.equal(history.consented.journeys,1);
   const next=await (await call('/',body)).json();
   assert.ok(next.id); studies.push(next.id);

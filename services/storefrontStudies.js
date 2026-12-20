@@ -30,12 +30,38 @@ const switches = new Map([
   ['from_auto_pickup','delivery'], ['from_chosen_pickup','delivery'],
   ['from_pickup','delivery'], ['from_delivery','pickup'],
 ]);
+// Only counters without a blocking reason use this part of the existing
+// aggregate key. A single menu opening or switch increments just one row.
+const options = new Set(['both', 'single', 'catalog', 'unknown']);
+const selectorActions = new Set(['selector_open', 'selector_same', 'selector_cancel']);
+const selectorContexts = new Set([...options].flatMap(option => ['menu_' + option, 'cart_' + option]));
+
+function publicCounter({ _sum, ...row }) {
+  const result = { ...row, total:_sum.total };
+  if (pickupOrigins.has(row.mode)) {
+    result.mode = 'pickup';
+    result.pickupOrigin = pickupOrigins.get(row.mode);
+  }
+  if (row.step === 'menu' && row.mode === 'pickup_auto' && options.has(row.reason)) {
+    result.serviceOptions = row.reason;
+    result.reason = '';
+  } else if ((selectorActions.has(row.step) || switches.has(row.step)) && selectorContexts.has(row.reason)) {
+    [result.selectorSource, result.serviceOptions] = row.reason.split('_');
+    result.reason = '';
+  }
+  return result;
+}
+
 const fields = ['studyId','partnerId','storeId','mode','step','reason'];
 export function validCount(e) {
   if (!e || Object.keys(e).length !== fields.length || !fields.every(k => Object.hasOwn(e,k)) ||
       !id(e.studyId) || !id(e.partnerId)) return false;
+  if (selectorActions.has(e.step)) {
+    return id(e.storeId) && (modes.includes(e.mode) || pickupOrigins.has(e.mode)) && selectorContexts.has(e.reason);
+  }
+  if (e.step === 'menu' && options.has(e.reason)) return id(e.storeId) && e.mode === 'pickup_auto';
   if (switches.has(e.step)) {
-    return id(e.storeId) && e.reason === null &&
+    return id(e.storeId) && (e.reason === null || selectorContexts.has(e.reason)) &&
       (switches.get(e.step) === 'delivery' ? e.mode === 'delivery' : pickupOrigins.has(e.mode));
   }
   return actions.includes(e.step) &&
@@ -139,8 +165,5 @@ export async function summary(db, study, { from, to, mode, partnerId, storeId },
     console.warn("[studies] payment recovery unavailable");
   }
   return { firstDay, lastDay, from, to, start, cutoff, zone, steps, consented, orders, recovery,
-    daily:daily.map(({ _sum, ...row }) => ({
-      ...row, total:_sum.total,
-      ...(pickupOrigins.has(row.mode) && { mode:'pickup', pickupOrigin:pickupOrigins.get(row.mode) }),
-    })) };
+    daily:daily.map(publicCounter) };
 }
