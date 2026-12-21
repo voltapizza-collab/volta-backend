@@ -3,6 +3,7 @@ import { test } from "node:test";
 import express from 'express';
 import axios from 'axios';
 import router from '../routes/partners.js';
+import { validateCheckoutDelivery } from '../services/checkoutDelivery.js';
 import prisma from '../services/prisma.js';
 import {
   buildManualDeliveryResolution,
@@ -112,7 +113,7 @@ test('delivery resolution pins the requested store and never approves coverage w
   assert.equal(scheduled.status, 'store_unavailable');
   assert.equal((await request({storeSlug:'vigo'})).nearestStore, null);
   vigo.operationsPaused = false;
-  assert.equal((await request({storeSlug:'vigo', coords})).geocodingReason, 'ROUTE_UNAVAILABLE');
+  assert.equal((await request({storeSlug:'vigo', coords})).geocodingReason, 'GEOCODING_NOT_CONFIGURED');
   partner.deliveryRadiusKm = null;
   const fixed = await request({storeSlug:'vigo', coords});
   assert.equal(fixed.nearestStore.slug,'vigo');
@@ -141,6 +142,12 @@ test('manual geocoding uses the server key and the requested branch for coverage
     if (previous === undefined) delete process.env.GOOGLE_GEOCODING_KEY;
     else process.env.GOOGLE_GEOCODING_KEY = previous;
   });
+  const signingKey = process.env.WEB_ACTION_SIGNING_KEY;
+  process.env.WEB_ACTION_SIGNING_KEY = 'test-destination';
+  t.after(() => {
+    if (signingKey === undefined) delete process.env.WEB_ACTION_SIGNING_KEY;
+    else process.env.WEB_ACTION_SIGNING_KEY = signingKey;
+  });
   const partner = { id: 8, country: 'PT', deliveryPricingMode: 'VARIABLE', deliveryRadiusKm: 5,
     deliveryFeeBase: 3, deliveryBaseKm: 2, deliveryExtraPerKm: 1.25 };
   const branch = { id: 3, slug: 'centro', city: 'Porto', latitude: 41.15, longitude: -8.61 };
@@ -152,6 +159,11 @@ test('manual geocoding uses the server key and the requested branch for coverage
   const queries = [];
   t.mock.method(axios, 'get', async (_, { params }) => {
     queries.push([params.address, params.region, params.key === 'test-server-key']);
+    if (params.place_id === 'selected-place') {
+      assert.equal(params.address, undefined);
+      return {data:{results:[{geometry:{location:{lat:41.16,lng:-8.62}},
+        formatted_address:'Rua A 1, Porto, PT',types:['street_address']}]}};
+    }
     const candidate = { geometry:{location:{lat:41.16,lng:-8.62}}, formatted_address:params.address, types:['street_address'] };
     if (params.address === 'Rua sem número') return {data:{results:[{...candidate,types:['route']}]}};
     if (params.address === 'Parcial') return {data:{results:[{...candidate,partial_match:true}]}};
@@ -171,14 +183,26 @@ test('manual geocoding uses the server key and the requested branch for coverage
   const server = app.listen(0, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));
   t.after(() => new Promise(resolve => server.close(resolve)));
-  const request = address => fetch(`http://127.0.0.1:${server.address().port}/test/delivery/resolve`, {
+  const request = (address, extra = {}) => fetch(`http://127.0.0.1:${server.address().port}/test/delivery/resolve`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ address, storeSlug: 'centro', coords: null }),
+    body: JSON.stringify({ address, storeSlug: 'centro', coords: null, ...extra }),
   }).then(r => r.json());
   const inside = await request('Rua A 1');
   assert.deepEqual(queries, [['Rua A 1', 'PT', true], ['Rua A 1, Porto, PT', 'PT', true]]);
   assert.equal(inside.nearestStore.slug, 'centro');
   assert.equal(inside.deliveryFee, 6.75);
+  assert.ok(inside.destinationProof?.signature);
+  const geocode = t.mock.fn(async () => null);
+  const routed = t.mock.fn(async point => {
+    assert.deepEqual(point, {lat:41.16,lng:-8.62});
+    return [{id:branch.id,distanciaKm:4.1}];
+  });
+  const verify = (address, result, overrides = {}) => validateCheckoutDelivery(partner, branch,
+    {method:'COURIER',address,...result.coords,destinationProof:result.destinationProof,deliveryFee:result.deliveryFee,...overrides},
+    {geocode,route:routed});
+  assert.equal((await verify('Rua A 1', inside)).deliveryFee,6.75);
+  assert.equal(geocode.mock.callCount(),0);
+  assert.equal(routed.mock.callCount(),1);
   distanceMeters = 5001;
   const outside = await request('Rua A 1');
   assert.equal(outside.withinRange, false);
@@ -194,6 +218,24 @@ test('manual geocoding uses the server key and the requested branch for coverage
     assert.equal(incomplete.canSuggestAddress,false);
   }
   assert.equal(route.mock.callCount(), 2);
+  const selected = {placeId:'selected-place',coords:{lat:0,lng:0}};
+  const suggestion = await request('Different address',selected);
+  assert.equal(suggestion.status,'confirm_address');
+  assert.equal(suggestion.withinRange,false);
+  assert.equal(suggestion.destinationProof,undefined);
+  assert.equal(route.mock.callCount(),2);
+  const canonical = suggestion.formattedAddress;
+  distanceMeters = 4100;
+  const approved = await request(canonical,selected);
+  assert.deepEqual(approved.coords,{lat:41.16,lng:-8.62});
+  assert.equal((await verify(canonical,approved)).deliveryFee,6.75);
+  assert.equal(geocode.mock.callCount(),0);
+  await assert.rejects(verify('Another city',approved),e=>e.details.deliveryReason==='ADDRESS_NOT_VERIFIED');
+  await assert.rejects(verify(canonical,approved,{lat:0}),e=>e.details.deliveryReason==='ADDRESS_NOT_VERIFIED');
+  const forged = await request('Ambígua',{coords:approved.coords});
+  assert.equal(forged.withinRange,false);
+  assert.equal(forged.destinationProof,undefined);
+  distanceMeters = 5001;
   partner.deliveryPricingMode = 'FIXED';
   partner.deliveryFeeFixed = 2.5;
   assert.equal((await request('Rua A 1')).withinRange, false);
@@ -211,7 +253,7 @@ test('manual geocoding uses the server key and the requested branch for coverage
   partner.deliveryRadiusKm = null;
   assert.equal((await request('Rua A 1')).deliveryFee,2.5);
   assert.equal(queries.length,calls);
-  assert.equal(route.mock.callCount(),6);
+  assert.equal(route.mock.callCount(),7);
 });
 
 test("manual text geocodes can be approximate while still carrying usable coords", () => {

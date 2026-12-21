@@ -21,3 +21,25 @@ export function verifyPublicAction(token, purpose, now = Date.now()) {
   if (!crypto.timingSafeEqual(expected, Buffer.from(parts[2], 'hex'))) return null;
   return Number(id);
 }
+
+// Only attest the destination. The server still checks the current route and price.
+function destinationSignature(partner, store, address, coords, expires) {
+  const values = ['delivery-destination-v1', Number(partner.id), partner.country || 'ES',
+    Number(store.id), address.trim(), coords.lat, coords.lng, expires];
+  return crypto.createHmac('sha256', signingKey()).update(JSON.stringify(values)).digest();
+}
+
+export function signDestination(partner, store, address, coords, now = Date.now()) {
+  const expires = now + 2 * 60 * 60 * 1000;
+  return { expires, signature: destinationSignature(partner, store, address, coords, expires).toString('hex') };
+}
+
+export function verifiedDestination(partner, store, address, delivery, now = Date.now()) {
+  const { signature, expires } = delivery.destinationProof || {};
+  if (!Number.isSafeInteger(expires) || expires <= now ||
+      typeof signature !== 'string' || !/^[a-f0-9]{64}$/.test(signature) ||
+      !Number.isFinite(delivery.lat) || !Number.isFinite(delivery.lng)) return null;
+  const expected = destinationSignature(partner, store, address, delivery, expires);
+  return crypto.timingSafeEqual(expected, Buffer.from(signature, 'hex'))
+    ? { lat: delivery.lat, lng: delivery.lng } : null;
+}

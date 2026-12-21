@@ -922,6 +922,7 @@ export default function checkoutRoutes(prisma) {
       }
       const deliveryQuote = await validateCheckoutDelivery(partner, store, {
         ...sanitizedDelivery,
+        destinationProof: delivery.destinationProof,
         deliveryFee: delivery.deliveryFee,
         lines,
         manualReviewAccepted: delivery.manualReviewAccepted === true,
@@ -1273,7 +1274,14 @@ export default function checkoutRoutes(prisma) {
       if (error?.code === "P2002" && req.body.attemptKey) {
         return res.status(409).json({ ok: false, error: "checkout_recheck" });
       }
-      console.error("[checkout.session] error:", error);
+      // Keep operational reasons separate from addresses, coordinates and quotes.
+      if (error?.status === 409 && error.message?.startsWith("delivery_")) {
+        console.warn("[checkout.session] delivery check", {
+          partnerId, storeId, error: error.message, reason: error.details?.deliveryReason,
+        });
+      } else {
+        console.error("[checkout.session] error:", error);
+      }
       if (error?.status === 400 && error?.message === "customer_profile_required") {
         return res.status(400).json({ ok: false, error: "customer_profile_required" });
       }

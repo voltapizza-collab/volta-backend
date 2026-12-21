@@ -106,3 +106,29 @@ test('radius is mandatory for both tariffs even when client accepts a manual rev
   await assert.rejects(verify({geocode:async()=>({...await deps.geocode(),ambiguous:true})}),/delivery_unavailable/);
  }
 });
+
+test('a destination proof never grants a price, service radius or a different business access',async t=>{
+  const {signDestination} = await import('../services/publicCapabilities.js');
+  const previous = process.env.WEB_ACTION_SIGNING_KEY;
+  process.env.WEB_ACTION_SIGNING_KEY = 'test-secret';
+  t.after(()=>{if(previous===undefined)delete process.env.WEB_ACTION_SIGNING_KEY;else process.env.WEB_ACTION_SIGNING_KEY=previous});
+  const owner={...partner,id:7,country:'ES'};
+  const point={lat:40.42,lng:-3.75};
+  const proof=signDestination(owner,store,delivery.address,point);
+  const input={...delivery,...point,destinationProof:proof,deliveryFee:6.75};
+  const geocode=t.mock.fn(async()=>null);
+  const run=(p=owner,s=store,d=input,route=deps.route)=>validateCheckoutDelivery(p,s,d,{...deps,geocode,route});
+  assert.equal((await run()).deliveryFee,6.75);
+  await assert.rejects(run({...owner,deliveryRadiusKm:4}),/delivery_outside_area/);
+  await assert.rejects(run({...owner,deliveryFeeBase:4}),e=>e.message==='delivery_price_changed'&&e.details.deliveryQuote.deliveryFee===7.75);
+  await assert.rejects(run(owner,store,input,async()=>null),e=>e.message==='delivery_unavailable'&&e.details.deliveryReason==='ROUTE_UNAVAILABLE');
+  assert.equal(geocode.mock.callCount(),0);
+  const expired=signDestination(owner,store,delivery.address,point,Date.now()-7200001);
+  for(const [p,s,d] of [[{...owner,id:8}],[owner,{...store,id:2}],[owner,store,{...input,destinationProof:expired}],
+    [owner,store,{...input,destinationProof:{...proof,expires:proof.expires+1000}}]]) {
+    await assert.rejects(run(p,s,d),e=>e.details.deliveryReason==='ADDRESS_NOT_VERIFIED');
+  }
+  assert.equal(geocode.mock.callCount(),4);
+  const refreshed=await validateCheckoutDelivery(owner,store,{...input,destinationProof:expired},deps);
+  assert.equal(refreshed.deliveryFee,6.75);
+});

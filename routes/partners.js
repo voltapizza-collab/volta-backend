@@ -1,8 +1,9 @@
 import storefrontModeRoutes from './storefrontMode.js';
 import { getPaymentCollector } from '../services/platformIdentity.js';
 import { issueWebSession, createAuthLimiter, backofficeCredential } from '../services/webSessions.js';
+import { signDestination } from "../services/publicCapabilities.js";
 import { calculateDeliveryFee } from "../services/checkoutDelivery.js";
-import { requiresDeliveryDistance, getGoogleGeocodingKey, geocodeAddress, geocodeCustomerAddress, computeDrivingDistances, validCoordinates, isPreciseCustomerGeocode } from "../services/deliveryGeography.js";
+import { requiresDeliveryDistance, getGoogleGeocodingKey, geocodeAddress, resolveDestination, computeDrivingDistances, validCoordinates, withinDeliveryRadius } from "../services/deliveryGeography.js";
 export { isPreciseCustomerGeocode } from "../services/deliveryGeography.js";
 import express from "express";
 import { buildOrderAvailability } from '../services/orderAvailability.js';
@@ -1126,51 +1127,26 @@ router.post("/:slug/delivery/resolve", async (req, res) => {
       }
       return res.json(result);
     }
-    const customerGeocode = requestCoords
-      ? {
-          formattedAddress: String(req.body?.formattedAddress || address).trim() || address,
-          lat: requestCoords.lat,
-          lng: requestCoords.lng,
-          source: "PLACE_AUTOCOMPLETE",
-        }
-      : googleKey ? await geocodeCustomerAddress(
-          address,
-          partner,
-          stores,
-          googleKey
-        ) : null;
-
+    // The browser may suggest a place, but only server-verified coordinates
+    // can determine coverage or be reused during checkout.
+    const placeId = typeof req.body?.placeId === "string" && req.body.placeId.length <= 512
+      ? req.body.placeId.trim() : "";
+    const { location: customerGeocode, reason } = await resolveDestination(
+      address, partner, stores, googleKey, { placeId }
+    );
     if (!customerGeocode) {
-      return res.json(
-        buildManualDeliveryResolution({
-          address,
-          partner,
-          stores,
-          reason: googleKey ? "ADDRESS_NOT_FOUND" : "GOOGLE_GEOCODING_KEY not configured",
-          allowBrowserLookup: !googleKey,
-        })
-      );
+      return res.json(buildManualDeliveryResolution({
+        address, partner, stores, reason, allowBrowserLookup: !googleKey,
+      }));
     }
-
     const lat = Number(customerGeocode.lat);
     const lng = Number(customerGeocode.lng);
-
-    if (!validCoordinates(customerGeocode.lat, customerGeocode.lng)) {
-      return res.json(
-        buildManualDeliveryResolution({
-          address,
-          partner,
-          stores,
-          reason: "ADDRESS_COORDS_UNAVAILABLE",
-        })
-      );
-    }
-
-    // A street or city centroid must not decide the store, radius or price.
-    if (!isPreciseCustomerGeocode(customerGeocode)) {
-      return res.json(buildManualDeliveryResolution({
-        address, partner, stores, reason: "ADDRESS_NOT_PRECISE",
-      }));
+    // Never attest arbitrary text against a different place ID.
+    if (placeId && customerGeocode.formattedAddress.trim() !== address) {
+      return res.json({
+        withinRange: false, status: "confirm_address", deliveryFee: null, nearestStore: null,
+        formattedAddress: customerGeocode.formattedAddress.trim(), coords: { lat, lng },
+      });
     }
 
     const storesWithResolvedCoords = await Promise.all(
@@ -1249,8 +1225,7 @@ router.post("/:slug/delivery/resolve", async (req, res) => {
       partner.deliveryRadiusKm == null
         ? null
         : Number(partner.deliveryRadiusKm);
-    const withinRange =
-      radiusKm == null ? true : nearestStore.distanciaKm <= radiusKm;
+    const withinRange = withinDeliveryRadius(partner, nearestStore.distanciaKm);
     const deliveryFee = withinRange
       ? computeDeliveryFee(partner, nearestStore.distanciaKm)
       : null;
@@ -1258,6 +1233,8 @@ router.post("/:slug/delivery/resolve", async (req, res) => {
     return res.json({
       formattedAddress: customerGeocode.formattedAddress,
       coords: { lat, lng },
+      destinationProof: withinRange && requiresDeliveryDistance(partner)
+        ? signDestination(partner, nearestStore, address, { lat, lng }) : undefined,
       withinRange,
       deliveryRadiusKm: radiusKm,
       deliveryFee,

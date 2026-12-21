@@ -14,14 +14,10 @@ export const getGoogleGeocodingKey = () =>
   "";
 
 
-export async function geocodeAddress(address, region, key) {
+export async function geocodeAddress(address, region, key, placeId) {
   const response = await axios.get(GOOGLE_GEOCODING_URL, {
     timeout: 8000,
-    params: {
-      address,
-      region,
-      key,
-    },
+    params: placeId ? { place_id: placeId, key } : { address, region, key },
   });
 
   if (response.data?.status && !['OK', 'ZERO_RESULTS'].includes(response.data.status)) {
@@ -44,7 +40,8 @@ export async function geocodeAddress(address, region, key) {
   };
 }
 
-export async function geocodeCustomerAddress(address, partner, stores, key) {
+export async function geocodeCustomerAddress(address, partner, stores, key, placeId) {
+  if (placeId) return geocodeAddress(address, partner.country, key, placeId);
   const directMatch = await geocodeAddress(address, partner.country || "ES", key);
   if (directMatch) return directMatch;
 
@@ -131,7 +128,6 @@ export function validCoordinates(lat, lng) {
 
 export function isPreciseCustomerGeocode(geocode) {
   if (!geocode) return false;
-  if (geocode.source === "PLACE_AUTOCOMPLETE") return true;
 
   const preciseTypes = new Set([
     "street_address",
@@ -147,3 +143,22 @@ export function isPreciseCustomerGeocode(geocode) {
   );
 }
 
+
+export async function resolveDestination(address, partner, stores, key, { placeId, geocode = geocodeCustomerAddress } = {}) {
+  if (!key) return { reason: 'GEOCODING_NOT_CONFIGURED' };
+  try {
+    const location = await geocode(address, partner, stores, key, placeId);
+    if (!location) return { reason: 'ADDRESS_NOT_FOUND' };
+    if (!validCoordinates(location.lat, location.lng) || !isPreciseCustomerGeocode(location) ||
+        (placeId && !location.formattedAddress?.trim())) return { reason: 'ADDRESS_NOT_PRECISE' };
+    return { location };
+  } catch {
+    return { reason: 'DELIVERY_PROVIDER_UNAVAILABLE' };
+  }
+}
+
+export function withinDeliveryRadius(partner, distanceKm) {
+  if (partner.deliveryRadiusKm == null) return true;
+  const radius = Number(partner.deliveryRadiusKm);
+  return Number.isFinite(radius) && radius >= 0 && distanceKm <= radius;
+}

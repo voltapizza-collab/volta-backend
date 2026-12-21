@@ -1682,3 +1682,16 @@ backofficeAnnouncements.push({ ...pauseHistoryAnnouncementDraft,
 
 backofficeAnnouncements.push({ ...storefrontChangeModeAnnouncementDraft,
   publishedAt: '2026-12-20T21:42:52.875Z', expiresAt: '2027-03-20T23:59:59.000Z' });
+
+// RUT-03 · Activar tras publicar y verificar backend y storefront.
+export const storefrontVerifiedDestinationAnnouncementDraft = {
+  id: 'storefront-verified-destination-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Dirección verificada antes de pagar',
+  message: 'La carta conserva la ubicación verificada al elegir reparto y vuelve a comprobar la ruta y el precio al pagar. Si hace falta corregir la dirección, el cliente conserva el carrito. Se siguen usando las reglas de Entregas de tu negocio.',
+  translations: {
+    en: { title: 'Address verified before payment', message: 'The menu keeps the verified delivery location and checks the route and fee again at checkout. Customers can correct their address without losing their cart. Your existing delivery rules still apply.' },
+    it: { title: 'Indirizzo verificato prima del pagamento', message: 'Il menu conserva la posizione verificata e ricontrolla il percorso e il costo alla cassa. Il cliente può correggere l’indirizzo senza perdere il carrello. Restano valide le tue regole di consegna.' },
+    fr: { title: 'Adresse vérifiée avant le paiement', message: 'Le menu conserve le lieu de livraison vérifié et revérifie le trajet et le tarif au paiement. Le client peut corriger son adresse sans perdre son panier. Vos règles de livraison restent en vigueur.' },
+    pt: { title: 'Morada verificada antes do pagamento', message: 'O menu conserva o local de entrega verificado e volta a verificar o percurso e o preço no pagamento. O cliente pode corrigir a morada sem perder o carrinho. Mantêm-se as suas regras de entrega.' },
+  },
+};

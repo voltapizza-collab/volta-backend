@@ -1,7 +1,8 @@
 import {
-  getGoogleGeocodingKey, geocodeCustomerAddress, computeDrivingDistances,
-  isPreciseCustomerGeocode, validCoordinates, requiresDeliveryDistance,
+  getGoogleGeocodingKey, resolveDestination, computeDrivingDistances,
+  withinDeliveryRadius, validCoordinates, requiresDeliveryDistance,
 } from './deliveryGeography.js';
+import { verifiedDestination } from './publicCapabilities.js';
 import { getDeliveryBlocks } from './fulfillmentPolicy.js';
 
 const money = value => Math.round(Number(value) * 100) / 100;
@@ -32,14 +33,18 @@ export async function resolveCheckoutDelivery(partner, store, delivery, dependen
   if(!validCoordinates(store.latitude,store.longitude)) return unresolved('STORE_COORDINATES_UNAVAILABLE');
   const key=(dependencies.getKey || getGoogleGeocodingKey)();
   if(!key) return unresolved('GEOCODING_NOT_CONFIGURED');
-  const geocode=dependencies.geocode || geocodeCustomerAddress;
   const route=dependencies.route || computeDrivingDistances;
   try {
-    // Re-geocode the actual delivery address. Browser coords and distance are
-    // ignored, including when they were originally returned by the public API.
-    const location=await geocode(address,partner,[store],key);
-    if(!location || !validCoordinates(location.lat,location.lng) || !isPreciseCustomerGeocode(location))
-      return unresolved('ADDRESS_NOT_VERIFIED');
+    // Ignore unsigned coordinates. Old carts and expired proofs use the same
+    // geocoding and precision checks as the initial address selector.
+    let location = verifiedDestination(partner, store, address, delivery);
+    if (!location) {
+      const result = await resolveDestination(address, partner, [store], key, { geocode: dependencies.geocode });
+      if (!result.location) {
+        return unresolved(result.reason.startsWith('ADDRESS_') ? 'ADDRESS_NOT_VERIFIED' : result.reason);
+      }
+      location = result.location;
+    }
     const routes=await route({lat:Number(location.lat),lng:Number(location.lng)},[store],key);
     if(Array.isArray(routes) && routes.length === 0) return unresolved('OUTSIDE_DELIVERY_AREA');
     const matched=routes?.find(row=>Number(row.id)===Number(store.id));
@@ -47,7 +52,7 @@ export async function resolveCheckoutDelivery(partner, store, delivery, dependen
     const distanceKm=Number(matched.distanciaKm);
     const radius=partner.deliveryRadiusKm == null ? null : Number(partner.deliveryRadiusKm);
     if(radius != null && (!Number.isFinite(radius) || radius < 0)) return unresolved('INVALID_DELIVERY_POLICY');
-    if(radius != null && distanceKm > radius) return {resolved:false,reason:'OUTSIDE_DELIVERY_AREA'};
+    if(!withinDeliveryRadius(partner, distanceKm)) return {resolved:false,reason:'OUTSIDE_DELIVERY_AREA'};
     return {resolved:true,deliveryFee:calculateDeliveryFee(partner,distanceKm),distanceKm,
       source:'DRIVING_ROUTE',coords:{lat:Number(location.lat),lng:Number(location.lng)},formattedAddress:location.formattedAddress};
   } catch {
@@ -63,7 +68,7 @@ export async function validateCheckoutDelivery(partner, store, delivery, depende
     if(quote.reason==='ADDRESS_REQUIRED') reject('delivery_address_required');
     if(quote.reason==='OUTSIDE_DELIVERY_AREA') reject('delivery_outside_area');
     // A customer cannot waive a branch's coverage limit by accepting manual review.
-    if(partner.deliveryRadiusKm != null || quote.reason==='INVALID_DELIVERY_POLICY') reject('delivery_unavailable');
+    if(partner.deliveryRadiusKm != null || quote.reason==='INVALID_DELIVERY_POLICY') reject('delivery_unavailable', { deliveryReason: quote.reason });
     // Preserve the application's existing manual fallback policy. The server
     // supplies the base fee, and both customer and operator must see the review.
     quote={resolved:true,deliveryFee:calculateDeliveryFee(partner,0),distanceKm:null,coords:null,
