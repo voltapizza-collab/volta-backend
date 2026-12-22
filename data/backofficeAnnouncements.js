@@ -1683,7 +1683,7 @@ backofficeAnnouncements.push({ ...pauseHistoryAnnouncementDraft,
 backofficeAnnouncements.push({ ...storefrontChangeModeAnnouncementDraft,
   publishedAt: '2026-12-20T21:42:52.875Z', expiresAt: '2027-03-20T23:59:59.000Z' });
 
-// RUT-03 · Activar tras publicar y verificar backend y storefront.
+// RUT-03 · Publicada tras verificar el backend y el storefront.
 export const storefrontVerifiedDestinationAnnouncementDraft = {
   id: 'storefront-verified-destination-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Dirección verificada antes de pagar',
@@ -1695,3 +1695,6 @@ export const storefrontVerifiedDestinationAnnouncementDraft = {
     pt: { title: 'Morada verificada antes do pagamento', message: 'O menu conserva o local de entrega verificado e volta a verificar o percurso e o preço no pagamento. O cliente pode corrigir a morada sem perder o carrinho. Mantêm-se as suas regras de entrega.' },
   },
 };
+
+backofficeAnnouncements.push({ ...storefrontVerifiedDestinationAnnouncementDraft,
+  publishedAt: '2026-12-22T09:14:11.733Z', expiresAt: '2027-03-22T23:59:59.000Z' });

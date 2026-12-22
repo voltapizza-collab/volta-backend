@@ -1131,8 +1131,10 @@ router.post("/:slug/delivery/resolve", async (req, res) => {
     // can determine coverage or be reused during checkout.
     const placeId = typeof req.body?.placeId === "string" && req.body.placeId.length <= 512
       ? req.body.placeId.trim() : "";
+    // Match the storefront's language for Places labels without relaxing address checks.
+    const language = req.acceptsLanguages(['es', 'en', 'it', 'fr', 'pt']) || 'es';
     const { location: customerGeocode, reason } = await resolveDestination(
-      address, partner, stores, googleKey, { placeId }
+      address, partner, stores, googleKey, { placeId, language }
     );
     if (!customerGeocode) {
       return res.json(buildManualDeliveryResolution({

@@ -161,6 +161,7 @@ test('manual geocoding uses the server key and the requested branch for coverage
     queries.push([params.address, params.region, params.key === 'test-server-key']);
     if (params.place_id === 'selected-place') {
       assert.equal(params.address, undefined);
+      assert.equal(params.language, 'pt');
       return {data:{results:[{geometry:{location:{lat:41.16,lng:-8.62}},
         formatted_address:'Rua A 1, Porto, PT',types:['street_address']}]}};
     }
@@ -184,7 +185,7 @@ test('manual geocoding uses the server key and the requested branch for coverage
   await new Promise(resolve => server.once('listening', resolve));
   t.after(() => new Promise(resolve => server.close(resolve)));
   const request = (address, extra = {}) => fetch(`http://127.0.0.1:${server.address().port}/test/delivery/resolve`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept-Language': 'pt-PT, en;q=0.8' },
     body: JSON.stringify({ address, storeSlug: 'centro', coords: null, ...extra }),
   }).then(r => r.json());
   const inside = await request('Rua A 1');

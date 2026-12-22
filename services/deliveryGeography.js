@@ -14,10 +14,10 @@ export const getGoogleGeocodingKey = () =>
   "";
 
 
-export async function geocodeAddress(address, region, key, placeId) {
+export async function geocodeAddress(address, region, key, placeId, language) {
   const response = await axios.get(GOOGLE_GEOCODING_URL, {
     timeout: 8000,
-    params: placeId ? { place_id: placeId, key } : { address, region, key },
+    params: placeId ? { place_id: placeId, language, key } : { address, region, key },
   });
 
   if (response.data?.status && !['OK', 'ZERO_RESULTS'].includes(response.data.status)) {
@@ -40,8 +40,8 @@ export async function geocodeAddress(address, region, key, placeId) {
   };
 }
 
-export async function geocodeCustomerAddress(address, partner, stores, key, placeId) {
-  if (placeId) return geocodeAddress(address, partner.country, key, placeId);
+export async function geocodeCustomerAddress(address, partner, stores, key, placeId, language) {
+  if (placeId) return geocodeAddress(address, partner.country, key, placeId, language);
   const directMatch = await geocodeAddress(address, partner.country || "ES", key);
   if (directMatch) return directMatch;
 
@@ -144,10 +144,10 @@ export function isPreciseCustomerGeocode(geocode) {
 }
 
 
-export async function resolveDestination(address, partner, stores, key, { placeId, geocode = geocodeCustomerAddress } = {}) {
+export async function resolveDestination(address, partner, stores, key, { placeId, language, geocode = geocodeCustomerAddress } = {}) {
   if (!key) return { reason: 'GEOCODING_NOT_CONFIGURED' };
   try {
-    const location = await geocode(address, partner, stores, key, placeId);
+    const location = await geocode(address, partner, stores, key, placeId, language);
     if (!location) return { reason: 'ADDRESS_NOT_FOUND' };
     if (!validCoordinates(location.lat, location.lng) || !isPreciseCustomerGeocode(location) ||
         (placeId && !location.formattedAddress?.trim())) return { reason: 'ADDRESS_NOT_PRECISE' };
