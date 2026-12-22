@@ -1730,3 +1730,16 @@ export const attendanceExitConfirmationAnnouncementDraft = {
 
 backofficeAnnouncements.push({ ...attendanceExitConfirmationAnnouncementDraft,
   publishedAt: '2026-12-22T10:07:15.270Z', expiresAt: '2027-03-22T23:59:59.000Z' });
+
+backofficeAnnouncements.push({
+  id: 'storefront-street-delivery-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Reparto con calle y ciudad',
+  message: 'El cliente puede escribir o seleccionar una calle sin indicar el portal. Si el mapa identifica la calle, se usa como referencia para calcular el reparto. Revisa el piso, la puerta y las demás indicaciones antes de salir.',
+  translations: {
+    en: { title: 'Delivery using street and city', message: 'Customers can type or select a street without a house number. When the map identifies the street, it is used to calculate delivery. Check the floor, door and other instructions before leaving.' },
+    it: { title: 'Consegna con via e città', message: 'Il cliente può scrivere o selezionare una via senza numero civico. Se la mappa identifica la via, viene usata per calcolare la consegna. Controlla piano, interno e altre indicazioni prima di partire.' },
+    fr: { title: 'Livraison avec rue et ville', message: 'Le client peut saisir ou sélectionner une rue sans numéro. Si la carte identifie la rue, elle sert de référence pour calculer la livraison. Vérifiez l’étage, la porte et les autres indications avant de partir.' },
+    pt: { title: 'Entrega com rua e cidade', message: 'O cliente pode escrever ou selecionar uma rua sem indicar o número da porta. Se o mapa identificar a rua, é usada como referência para calcular a entrega. Verifique o piso, a porta e as restantes indicações antes de sair.' },
+  },
+  publishedAt: '2026-12-22T16:40:58.726Z', expiresAt: '2027-03-22T23:59:59.000Z',
+});

@@ -172,7 +172,7 @@ test('manual geocoding uses the server key and the requested branch for coverage
     }
     if (params.address === 'Porto') return {data:{results:[{...candidate,types:['locality']}]}};
     if (params.address === 'Rua sem número') return {data:{results:[{...candidate,types:['route']}]}};
-    if (params.address === 'Parcial') return {data:{results:[{...candidate,partial_match:true}]}};
+    if (params.address === 'Parcial' || params.address === 'Rua do Sol, 999, Porto') return {data:{results:[{...candidate,partial_match:true}]}};
     if (params.address === 'Ambígua') return {data:{results:[candidate,candidate]}};
     const results = params.address === 'Rua A 1, Porto, PT' ? [{
       geometry: { location: { lat: 41.16, lng: -8.62 } }, types: ['street_address'],
@@ -265,11 +265,17 @@ test('manual geocoding uses the server key and the requested branch for coverage
   }
   distanceMeters = 5001;
   assert.equal((await request('Rua do Sol, Porto')).withinRange, false);
+  distanceMeters = 4100;
+  const portal = 'Rua do Sol, 999, Porto';
+  const fallback = await request(portal);
+  assert.equal(fallback.withinRange, true);
+  assert.equal((await verify(portal, fallback)).deliveryFee, 2.5);
+  assert.equal((await request('Porto 999')).withinRange, false);
   const calls = queries.length;
   partner.deliveryRadiusKm = null;
   assert.equal((await request('Rua A 1')).deliveryFee,2.5);
   assert.equal(queries.length,calls);
-  assert.equal(route.mock.callCount(),10);
+  assert.equal(route.mock.callCount(),11);
 });
 
 test("manual text geocodes can be approximate while still carrying usable coords", () => {

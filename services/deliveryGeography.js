@@ -149,7 +149,16 @@ export function isPreciseCustomerGeocode(geocode) {
 export async function resolveDestination(address, partner, stores, key, { placeId, language, geocode = geocodeCustomerAddress } = {}) {
   if (!key) return { reason: 'GEOCODING_NOT_CONFIGURED' };
   try {
-    const location = await geocode(address, partner, stores, key, placeId, language);
+    let location = await geocode(address, partner, stores, key, placeId, language);
+    // Retry an unmatched portal only for typed addresses. Keep the complete
+    // input for the courier and the signed quote. Never retry a coverage failure.
+    if (!placeId && location?.partialMatch && !location.ambiguous) {
+      const streetOnly = address.replace(/(?:,\s*|\s+)(?:n[º°.]?\s*)?\d{1,4}[a-z]?(?=\s*(?:,|$))/i, '').trim();
+      if (streetOnly !== address && streetOnly.length >= 3) {
+        const candidate = await geocode(streetOnly, partner, stores, key, undefined, language);
+        if (candidate?.street && candidate.types?.includes('route')) location = candidate;
+      }
+    }
     if (!location) return { reason: 'ADDRESS_NOT_FOUND' };
     // Use the provider's street position for both manual entry and autocomplete.
     // Never use coordinates sent by the browser or a city/postcode alone.
