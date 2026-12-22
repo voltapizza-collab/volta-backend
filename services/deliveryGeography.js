@@ -34,6 +34,8 @@ export async function geocodeAddress(address, region, key, placeId, language) {
     lat: Number(result.geometry.location.lat),
     lng: Number(result.geometry.location.lng),
     locationType: result.geometry.location_type,
+    // A named street is a valid delivery reference even without a house number.
+    street: result.address_components?.find(part => part.types?.includes('route'))?.long_name,
     partialMatch: Boolean(result.partial_match),
     ambiguous: response.data.results.length > 1,
     types: Array.isArray(result.types) ? result.types : [],
@@ -149,7 +151,11 @@ export async function resolveDestination(address, partner, stores, key, { placeI
   try {
     const location = await geocode(address, partner, stores, key, placeId, language);
     if (!location) return { reason: 'ADDRESS_NOT_FOUND' };
-    if (!validCoordinates(location.lat, location.lng) || !isPreciseCustomerGeocode(location) ||
+    // Use the provider's street position for both manual entry and autocomplete.
+    // Never use coordinates sent by the browser or a city/postcode alone.
+    const street = location.types?.includes('route') && location.street?.trim() &&
+      location.formattedAddress?.trim() && !location.partialMatch && !location.ambiguous;
+    if (!validCoordinates(location.lat, location.lng) || (!isPreciseCustomerGeocode(location) && !street) ||
         (placeId && !location.formattedAddress?.trim())) return { reason: 'ADDRESS_NOT_PRECISE' };
     return { location };
   } catch {

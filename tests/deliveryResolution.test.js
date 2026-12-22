@@ -166,6 +166,11 @@ test('manual geocoding uses the server key and the requested branch for coverage
         formatted_address:'Rua A 1, Porto, PT',types:['street_address']}]}};
     }
     const candidate = { geometry:{location:{lat:41.16,lng:-8.62}}, formatted_address:params.address, types:['street_address'] };
+    if (params.place_id === 'street-id' || params.address === 'Rua do Sol, Porto') {
+      return {data:{results:[{...candidate,types:['route'],formatted_address:'Rua do Sol, Porto',
+        address_components:[{types:['route'],long_name:'Rua do Sol'}]}]}};
+    }
+    if (params.address === 'Porto') return {data:{results:[{...candidate,types:['locality']}]}};
     if (params.address === 'Rua sem número') return {data:{results:[{...candidate,types:['route']}]}};
     if (params.address === 'Parcial') return {data:{results:[{...candidate,partial_match:true}]}};
     if (params.address === 'Ambígua') return {data:{results:[candidate,candidate]}};
@@ -211,7 +216,7 @@ test('manual geocoding uses the server key and the requested branch for coverage
   const unknown = await request('Sin coincidencias');
   assert.equal(unknown.withinRange, false);
   assert.equal(unknown.nearestStore, null);
-  for (const address of ['Rua sem número','Parcial','Ambígua']) {
+  for (const address of ['Rua sem número','Parcial','Ambígua','Porto']) {
     const incomplete = await request(address);
     assert.equal(incomplete.withinRange,false);
     assert.equal(incomplete.geocodingReason,'ADDRESS_NOT_PRECISE');
@@ -250,11 +255,21 @@ test('manual geocoding uses the server key and the requested branch for coverage
   const outage = await request('Rua A 1');
   assert.equal(outage.geocodingReason,'ROUTE_UNAVAILABLE');
   assert.equal(outage.withinRange,false);
+  distanceMeters = 4100;
+  for (const extra of [{}, { placeId:'street-id', coords:{lat:0,lng:0} }]) {
+    const street = await request('Rua do Sol, Porto', extra);
+    assert.equal(street.withinRange, true);
+    assert.deepEqual(street.coords, {lat:41.16,lng:-8.62});
+    assert.ok(street.destinationProof?.signature);
+    assert.equal((await verify('Rua do Sol, Porto',street)).deliveryFee, 2.5);
+  }
+  distanceMeters = 5001;
+  assert.equal((await request('Rua do Sol, Porto')).withinRange, false);
   const calls = queries.length;
   partner.deliveryRadiusKm = null;
   assert.equal((await request('Rua A 1')).deliveryFee,2.5);
   assert.equal(queries.length,calls);
-  assert.equal(route.mock.callCount(),7);
+  assert.equal(route.mock.callCount(),10);
 });
 
 test("manual text geocodes can be approximate while still carrying usable coords", () => {
