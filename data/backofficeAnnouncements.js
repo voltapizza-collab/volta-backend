@@ -1699,7 +1699,7 @@ export const storefrontVerifiedDestinationAnnouncementDraft = {
 backofficeAnnouncements.push({ ...storefrontVerifiedDestinationAnnouncementDraft,
   publishedAt: '2026-12-22T09:14:11.733Z', expiresAt: '2027-03-22T23:59:59.000Z' });
 
-// Activar cuando la nueva confirmación esté disponible en el POS.
+// Activada tras verificar los tres estados en el POS publicado.
 export const attendanceEntryConfirmationAnnouncementDraft = {
   id: 'attendance-entry-confirmation-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Confirmación de entrada en el POS',
@@ -1711,3 +1711,6 @@ export const attendanceEntryConfirmationAnnouncementDraft = {
     pt: { title: 'Confirmação de entrada no POS', message: 'Após o registo da entrada, o POS mostra um visto verde e a hora do registo. A janela fecha automaticamente. Uma cruz vermelha indica uma recusa. Se aparecer um relógio âmbar, consulte o resultado antes de tentar novamente.' },
   },
 };
+
+backofficeAnnouncements.push({ ...attendanceEntryConfirmationAnnouncementDraft,
+  publishedAt: '2026-12-22T09:35:43.552Z', expiresAt: '2027-03-22T23:59:59.000Z' });
