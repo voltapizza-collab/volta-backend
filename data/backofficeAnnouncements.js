@@ -1698,3 +1698,16 @@ export const storefrontVerifiedDestinationAnnouncementDraft = {
 
 backofficeAnnouncements.push({ ...storefrontVerifiedDestinationAnnouncementDraft,
   publishedAt: '2026-12-22T09:14:11.733Z', expiresAt: '2027-03-22T23:59:59.000Z' });
+
+// Activar cuando la nueva confirmación esté disponible en el POS.
+export const attendanceEntryConfirmationAnnouncementDraft = {
+  id: 'attendance-entry-confirmation-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Confirmación de entrada en el POS',
+  message: 'Al registrar la entrada, el POS muestra una marca verde y la hora del fichaje. La ventana se cierra sola. Una cruz roja indica un rechazo. Si ves un reloj ámbar, pulsa «Consultar resultado» antes de repetir el fichaje.',
+  translations: {
+    en: { title: 'Clock-in confirmation on the POS', message: 'After clock-in, the POS shows a green check and the recorded time. The window closes automatically. A red cross means the punch was rejected. If you see an amber clock, check the result before trying again.' },
+    it: { title: 'Conferma di entrata sul POS', message: 'Dopo la registrazione dell’entrata, il POS mostra una spunta verde e l’ora della timbratura. La finestra si chiude da sola. Una croce rossa indica un rifiuto. Se vedi un orologio arancione, controlla il risultato prima di riprovare.' },
+    fr: { title: 'Confirmation du pointage sur le POS', message: 'Une fois l’arrivée enregistrée, le POS affiche une coche verte et l’heure du pointage. La fenêtre se ferme automatiquement. Une croix rouge indique un refus. Si une horloge orange apparaît, vérifiez le résultat avant de réessayer.' },
+    pt: { title: 'Confirmação de entrada no POS', message: 'Após o registo da entrada, o POS mostra um visto verde e a hora do registo. A janela fecha automaticamente. Uma cruz vermelha indica uma recusa. Se aparecer um relógio âmbar, consulte o resultado antes de tentar novamente.' },
+  },
+};
