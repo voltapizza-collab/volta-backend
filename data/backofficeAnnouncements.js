@@ -1714,3 +1714,16 @@ export const attendanceEntryConfirmationAnnouncementDraft = {
 
 backofficeAnnouncements.push({ ...attendanceEntryConfirmationAnnouncementDraft,
   publishedAt: '2026-12-22T09:35:43.552Z', expiresAt: '2027-03-22T23:59:59.000Z' });
+
+// Activar cuando la confirmación de salida esté disponible en el POS.
+export const attendanceExitConfirmationAnnouncementDraft = {
+  id: 'attendance-exit-confirmation-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Confirmación de salida en el POS',
+  message: 'Al registrar la salida, el POS muestra una marca verde y la hora de salida. La ventana se cierra sola. Si aparece una cruz roja, revisa el motivo. Si ves un reloj ámbar, pulsa «Consultar resultado» antes de repetir el fichaje.',
+  translations: {
+    en: { title: 'Clock-out confirmation on the POS', message: 'After clock-out, the POS shows a green check and the recorded time, then closes the window automatically. A red cross shows why the punch was rejected. If you see an amber clock, check the result before trying again.' },
+    it: { title: 'Conferma di uscita sul POS', message: 'Dopo la timbratura, il POS mostra una spunta verde e l’ora di uscita. La finestra si chiude da sola. Se vedi una croce rossa, leggi il motivo del rifiuto. Se vedi un orologio arancione, controlla il risultato prima di riprovare.' },
+    fr: { title: 'Confirmation de sortie sur le POS', message: 'Après le pointage, le POS affiche une coche verte et l’heure de sortie. La fenêtre se ferme automatiquement. Une croix rouge indique le motif du refus. Si une horloge orange apparaît, vérifiez le résultat avant de réessayer.' },
+    pt: { title: 'Confirmação de saída no POS', message: 'Após o registo, o POS mostra um visto verde e a hora de saída. A janela fecha automaticamente. Se vir uma cruz vermelha, leia o motivo da recusa. Se vir um relógio âmbar, consulte o resultado antes de tentar novamente.' },
+  },
+};
