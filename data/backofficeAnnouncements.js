@@ -1715,7 +1715,7 @@ export const attendanceEntryConfirmationAnnouncementDraft = {
 backofficeAnnouncements.push({ ...attendanceEntryConfirmationAnnouncementDraft,
   publishedAt: '2026-12-22T09:35:43.552Z', expiresAt: '2027-03-22T23:59:59.000Z' });
 
-// Activar cuando la confirmación de salida esté disponible en el POS.
+// Activada tras comprobar el POS web y asignar la versión 0.3.30 a los terminales autorizados.
 export const attendanceExitConfirmationAnnouncementDraft = {
   id: 'attendance-exit-confirmation-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Confirmación de salida en el POS',
@@ -1727,3 +1727,6 @@ export const attendanceExitConfirmationAnnouncementDraft = {
     pt: { title: 'Confirmação de saída no POS', message: 'Após o registo, o POS mostra um visto verde e a hora de saída. A janela fecha automaticamente. Se vir uma cruz vermelha, leia o motivo da recusa. Se vir um relógio âmbar, consulte o resultado antes de tentar novamente.' },
   },
 };
+
+backofficeAnnouncements.push({ ...attendanceExitConfirmationAnnouncementDraft,
+  publishedAt: '2026-12-22T10:07:15.270Z', expiresAt: '2027-03-22T23:59:59.000Z' });
