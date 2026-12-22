@@ -40,6 +40,7 @@ import myordersRoutes from "./routes/myorders.js";
 import billingRoutes from "./routes/billing.js";
 import boostSettingsRoutes from "./routes/boostSettings.js";
 import checkoutRoutes from "./routes/checkout.js";
+import posFleetRoutes from "./routes/posFleet.js";
 import storefrontStudies from "./routes/storefrontStudies.js";
 import storefrontFunnel from "./routes/storefrontFunnel.js";
 import { startFunnelCleanup } from "./services/storefrontFunnel.js";
@@ -236,6 +237,7 @@ app.use("/api/sms-credits", smsCreditsRouter);
 app.use("/api/backoffice-notifications", backofficeNotificationsRoutes(prisma));
 app.use("/api/checkout", checkoutRouter);
 app.use("/api/presence", presenceRouter);
+app.use("/api/pos-fleet", posFleetRoutes(prisma));
 app.use("/api/storefront-studies", storefrontStudies(prisma));
 app.use("/api/storefront-funnel", storefrontFunnel(prisma));
 // Explicit rollout after migration. The local USB pilot mounts only this API.
