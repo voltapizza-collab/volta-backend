@@ -75,3 +75,73 @@ test('fleet is read-only and restricted to global administrators', async t => {
   assert.deepEqual((await result.json()).devices, []);
   assert.equal(reads, 1);
 });
+
+const checkFleet = (reports, history = []) => posFleetOverview({
+  posDevice: { findMany: async () => reports.map(({ row, ...fields }, index) => ({
+    ...device, id: String(index),
+    softwareStatus: { ...device.softwareStatus, targetVersionCode: 33, ...fields },
+    ...row,
+  })) },
+  posSoftwareRelease: { findMany: async () => [] },
+  $queryRaw: async () => history,
+}, now);
+
+test('current target keeps its installer failure when consent expires, independently of connection', async () => {
+  const timeoutAt = new Date(now - 90000000);
+  const failure = { versionCode: 33, timeoutAt, failedAt: new Date(now - 89000000) };
+  const pending = { state: 'pending', error: 'authorization_expired' };
+  const { devices } = await checkFleet([
+    pending,
+    { ...pending, row: { lastSeenAt: new Date(now - 900001) } },
+    { ...pending, row: { status: 'SUSPENDED' } },
+    { state: 'healthy', versionCode: 33 },
+    { ...pending, targetVersionCode: 32 },
+    { ...pending, row: { updateAssignment: { ...assignment, assignedAt: new Date(now) } } },
+    { ...pending, row: { updateAssignment: null } },
+    { ...pending, row: { status: 'REVOKED' } },
+    { ...pending, row: { updateAssignment: { release: { ...assignment.release, enabled: false } } } },
+    { state: 'installed', versionCode: 33 },
+  ], Array.from({ length: 10 }, (_, i) => ({ ...failure, deviceId: String(i) })));
+  assert.deepEqual(devices[0].incident, {
+    kind: 'failure', reason: 'installation_timeout', at: timeoutAt, approvalExpired: true,
+  });
+  assert.equal(devices[0].recent, true);
+  assert.equal(devices[1].recent, false);
+  assert.deepEqual(devices[1].incident, devices[0].incident);
+  assert.ok(devices.slice(2).every(d => d.incident === null));
+});
+
+test('maps failures and required actions, ignoring routine progress and old releases', async () => {
+  const { devices } = await checkFleet([
+    { state: 'failed', error: 'installer_status_3' },
+    { state: 'confirmation_required' },
+    { state: 'failed', error: 'private_message' },
+    { state: 'failed', error: 'update_connection_or_validation_failed', targetVersionCode: 0 },
+    { state: 'waiting_permission', targetVersionCode: 26 },
+    { state: 'waiting_safe', error: 'battery_below_30' },
+    { state: 'waiting_safe', error: 'insufficient_storage' },
+    { state: 'pending', error: 'authorization_expired' },
+    { state: 'waiting_safe', error: 'operations_in_progress' },
+    { state: 'scheduled' }, { state: 'installing' }, { state: 'pending' },
+    { state: 'failed', targetVersionCode: 31, error: 'installation_timeout' },
+    { state: 'failed', lastReportAt: null },
+  ]);
+  assert.deepEqual(devices.slice(0,8).map(d => d.incident.reason), [
+    'installer_failed', 'installer_failed', 'update_failed', 'update_connection_or_validation_failed',
+    'install_permission_required', 'battery_below_30', 'insufficient_storage', 'authorization_expired',
+  ]);
+  assert.ok(devices.slice(0,4).every(d => d.incident.kind === 'failure'));
+  assert.ok(devices.slice(4,8).every(d => d.incident.kind === 'action'));
+  assert.ok(devices.slice(8).every(d => d.incident === null));
+  assert.doesNotMatch(JSON.stringify(devices), /private_message/);
+});
+
+test('connection uses signed contact at the exact 15 minute boundary, independently of checking for updates', async () => {
+  const lastCheckAt = new Date(now);
+  const { devices, recentMinutes } = await checkFleet([900000, 900001, null].map(age => ({
+    lastCheckAt, row: { lastSeenAt: age === null ? null : new Date(now - age) },
+  })));
+  assert.equal(recentMinutes, 15);
+  assert.deepEqual(devices.map(d => d.recent), [true, false, false]);
+  assert.equal(devices[1].lastCheckAt, lastCheckAt);
+});
