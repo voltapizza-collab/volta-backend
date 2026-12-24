@@ -6,6 +6,13 @@ import { formatSale } from '../routes/myorders.js';
 import { verifyPublicAction } from '../services/publicCapabilities.js';
 
 test('Stripe confirmation saves the paid method and state and remains idempotent', async (t) => {
+  const originalOutbox = process.env.POS_OUTBOX_ENABLED;
+  process.env.POS_OUTBOX_ENABLED = 'true';
+  t.after(() => {
+    if (originalOutbox === undefined) delete process.env.POS_OUTBOX_ENABLED;
+    else process.env.POS_OUTBOX_ENABLED = originalOutbox;
+  });
+  const queued = [];
   const originalFetch = globalThis.fetch;
   const originalKey = process.env.STRIPE_SECRET_KEY;
   const originalActionKey = process.env.WEB_ACTION_SIGNING_KEY;
@@ -24,6 +31,7 @@ test('Stripe confirmation saves the paid method and state and remains idempotent
       email: 'saved@example.com', delivery: { method: 'PICKUP' } } };
   let writes = 0;
   const tx = {
+    $executeRawUnsafe: async (_sql, ...args) => queued.push(args),
     $queryRawUnsafe: async sql => sql.includes("AS confirmedAt") ? [{ confirmedAt: new Date("2026-12-20T14:00:00Z") }] : [],
     $queryRaw: async () => [{ id: 42 }],
     customer: { updateMany: async () => ({count:0}) },
@@ -89,6 +97,9 @@ test('Stripe confirmation saves the paid method and state and remains idempotent
   assert.equal(repeated.status, 200);
   const repeatedResult = await repeated.json();
   assert.equal(repeatedResult.notified, false);
+  assert.equal(confirmation.trackingUntil, Date.parse('2026-12-21T14:00:00Z'));
+  assert.equal(repeatedResult.trackingUntil, confirmation.trackingUntil);
+  assert.deepEqual(queued, [['order-tracking:1', 'ORDER_TRACKING', '{"saleId":1}', 'PENDING']]);
   assert.equal(formatSale(sale).ticketPurchase, 2);
   assert.equal(repeatedResult.repeatReceipt, confirmation.repeatReceipt);
   assert.equal(writes, 1);

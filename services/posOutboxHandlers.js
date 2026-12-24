@@ -1,5 +1,5 @@
 import { sendIngredientDisabledTrackingSms } from './trackingNotifications.js';
-import { sendOrderReadySms } from './orderNotifications.js';
+import { sendOrderReadySms, sendOrderPaidTrackingSms } from './orderNotifications.js';
 import { createProductReviewRequestForSale } from './productReviews.js';
 
 export function posOutboxHandlers(prisma) {
@@ -11,6 +11,13 @@ export function posOutboxHandlers(prisma) {
         prisma.ingredient.findUnique({ where: { id: ingredientId } }),
       ]);
       return sendIngredientDisabledTrackingSms(prisma, { store, ingredient, stock: { storeId, ingredientId, updatedAt: occurredAt } });
+    },
+    async ORDER_TRACKING({ saleId }) {
+      const order = await sale(saleId);
+      if (!order || order.status !== 'PAID' || order.channel !== 'WEB') return { skipped: true };
+      const result = await sendOrderPaidTrackingSms(prisma, order);
+      // A disabled service is intentional. Keep other failures visible for review.
+      return { ok: result.ok, skipped: result.reason === 'sms_service_disabled' };
     },
     async ORDER_READY({ saleId }) {
       const order = await sale(saleId);

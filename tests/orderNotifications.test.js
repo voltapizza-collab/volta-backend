@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { posOutboxHandlers } from '../services/posOutboxHandlers.js';
 import { getOrderDisplayCode } from '../services/orderDisplayCode.js';
 import { estimateSmsParts } from '../services/telnyx.js';
 import { buildOrderTrackingUrl, sendOrderPaidTrackingSms, sendOrderReadySms, sendOrderCustomerMessageSms } from '../services/orderNotifications.js';
 import { sendBoostPurchasedTrackingSms } from '../services/trackingNotifications.js';
 import express from 'express';
+import axios from 'axios';
 import salesRoutes from '../routes/sales.js';
 import { createOrderCheckoutSession, createBoostCheckoutSession } from '../services/stripe.js';
 
@@ -76,6 +78,75 @@ for (const fail of [false, true]) {
     });
   }
 }
+
+test('tracking keeps payment meaning and the entire link in one part across stores and languages', async () => {
+  for (const [locale, cash] of Object.entries({es:'Efectivo pendiente', en:'Cash due', it:'Contanti da pagare', fr:'A payer en liquide', pt:'Dinheiro a pagar'})) {
+    for (const paymentMode of ['cash', 'card']) {
+      for (const name of ['Pizza', 'Pizzería São Paulo 🍕'.repeat(10), '東京']) {
+        const { calls, deps } = mockTransport();
+        const order = { ...sale, partner: { name }, customerData: { ...sale.customerData, name:'Ángela 🍕', paymentMode, locale } };
+        assert.equal((await sendOrderPaidTrackingSms(prisma, order, deps)).ok, true);
+        assert.equal(calls.reserve.quantity, 1);
+        assert.equal(estimateSmsParts(calls.send.text).parts, 1);
+        assert.equal(calls.send.text.includes(cash), paymentMode === 'cash');
+        assert.equal(calls.send.text.includes('Ángela'), false);
+        assert.ok(calls.send.text.endsWith(buildOrderTrackingUrl(order)));
+        if (name === 'Pizza') assert.ok(calls.send.text.startsWith('Pizza: '));
+        if (locale === 'es') assert.equal(calls.send.text.includes('Pago OK'), paymentMode === 'card');
+      }
+    }
+  }
+});
+
+test('outbox skips cancelled orders and honors disabled branch settings', async () => {
+  const local = { ...sale, channel: 'WEB', status: 'CANCELED' };
+  const perStoreServices = { 2: { customerPaymentSuccess: false }, 3: { customerPaymentSuccess: true } };
+  const db = { sale: { findUnique: async () => local },
+    partner: { findUnique: async () => ({ trackingNotificationSettings: { ...settings, perStoreServices } }) } };
+  const handler = posOutboxHandlers(db).ORDER_TRACKING;
+  assert.equal((await handler({saleId: sale.id})).skipped, true);
+  local.status = 'PAID';
+  assert.equal((await handler({saleId: sale.id})).skipped, true);
+  const blocked = mockTransport({credit:false});
+  assert.equal((await sendOrderPaidTrackingSms(prisma, local, blocked.deps)).ok, false);
+  assert.equal(blocked.calls.send, undefined);
+});
+
+test('worker uses one credit for cash, preserves the link and flags insufficient balance for review', async t => {
+  const local = { ...sale, channel: 'WEB', status: 'PAID',
+    customerData: { ...sale.customerData, paymentMode: 'cash', paymentStatus: 'cash_pending' } };
+  const sent = [], ledger = [];
+  let balance = 1;
+  const db = {
+    sale: { findUnique: async () => local },
+    partner: { ...prisma.partner,
+      updateMany: async ({ data }) => {
+        if (balance < data.smsCredits.decrement) return { count: 0 };
+        balance -= data.smsCredits.decrement;
+        return { count: 1 };
+      },
+    },
+    smsCreditLedger: { create: async ({ data }) => { ledger.push(data); return { id: 1 }; } },
+    $transaction: fn => fn(db),
+  };
+  t.mock.method(axios, 'post', async (_, payload) => {
+    sent.push(payload);
+    return { data: { data: { id: 'mock', to: [{status:'queued'}] } } };
+  });
+  for (const key of ['TELNYX_API_KEY','TELNYX_MESSAGING_PROFILE_ID','SMS_SENDER_ID']) {
+    const previous = process.env[key];
+    process.env[key] = 'fake';
+    t.after(() => { if (previous == null) delete process.env[key]; else process.env[key] = previous; });
+  }
+  const handle = posOutboxHandlers(db).ORDER_TRACKING;
+  assert.equal((await handle({saleId: sale.id})).ok, true);
+  assert.deepEqual(await handle({saleId: sale.id}), {ok:false, skipped:false});
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].text, /Efectivo pendiente/);
+  assert.ok(sent[0].text.endsWith(buildOrderTrackingUrl(local)));
+  assert.equal(ledger.length, 1);
+  assert.equal(ledger[0].quantity, -1);
+});
 
 test('insufficient credit prevents a send; historical codes remain visible', async () => {
   const blocked = mockTransport({ credit: false });

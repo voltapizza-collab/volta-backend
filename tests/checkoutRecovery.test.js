@@ -115,9 +115,12 @@ test("an ambiguous close, delayed payment or missing Stripe reference never enab
 
 test("cash response can be recovered without a second order", async t => {
   const { db, sale, calls } = fixture(t);
-  Object.assign(sale, { status: "PAID", code: "OK", stripeCheckoutSessionId: null });
+  Object.assign(sale, { status: "PAID", code: "OK", stripeCheckoutSessionId: null, createdAt: new Date("2026-12-24T11:00:00Z") });
   sale.customerData.paymentMode = "cash";
-  assert.deepEqual(await resolveCheckout(db, ctx), { status: "CASH", orderCode: "OK" });
+  const receipt = { status: "CASH", orderCode: "OK", saleId: sale.id, trackingUntil: Date.parse("2026-12-25T11:00:00Z") };
+  assert.deepEqual(await resolveCheckout(db, ctx), receipt);
+  sale.customerData.scheduledFor = "2026-12-27T18:00:00Z";
+  assert.deepEqual(await resolveCheckout(db, ctx), { ...receipt, trackingUntil: Date.parse("2026-12-28T18:00:00Z") });
   assert.deepEqual(calls, []);
 });
 

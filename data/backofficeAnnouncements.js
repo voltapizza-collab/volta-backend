@@ -1,5 +1,18 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
+// Scheduled after the coordinated backend and storefront rollout.
+export const storefrontOrderTrackingAnnouncementDraft = {
+  id: 'storefront-order-tracking-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Seguimiento con tarjeta y en efectivo',
+  message: 'El aviso de confirmación por SMS incluye ahora los pedidos en efectivo y se limita a un segmento. Revisa el aviso en los ajustes de SMS de cada tienda. Desde «Mi pedido» el cliente puede volver al seguimiento en el mismo navegador durante 24 horas desde la confirmación o desde la hora programada si es posterior.',
+  translations: {
+    en: { title: 'Track card and cash orders', message: 'The confirmation SMS now includes cash orders and uses one segment. Check each store’s SMS settings. Customers can reopen tracking from “My order” in the same browser for 24 hours after confirmation or the scheduled time, whichever is later.' },
+    it: { title: 'Tracciamento con carta e in contanti', message: 'L’SMS di conferma include anche gli ordini in contanti e usa un solo segmento. Controlla le impostazioni SMS di ogni punto vendita. Da “Il mio ordine” il cliente può riaprire il tracciamento nello stesso browser per 24 ore dalla conferma o dall’orario programmato se successivo.' },
+    fr: { title: 'Suivi des commandes par carte et en espèces', message: 'Le SMS de confirmation couvre aussi les commandes en espèces et tient en un seul segment. Vérifiez les paramètres SMS de chaque établissement. Le client retrouve le suivi sous « Ma commande » dans le même navigateur pendant 24 h après la confirmation ou après l’heure prévue si elle est plus tardive.' },
+    pt: { title: 'Acompanhamento de pedidos com cartão e em dinheiro', message: 'O SMS de confirmação inclui pedidos em dinheiro e usa um segmento. Verifique as definições de SMS de cada loja. Em «O meu pedido», o cliente pode voltar a acompanhar o pedido no mesmo navegador durante 24 horas após a confirmação ou a hora agendada, se for posterior.' },
+  },
+};
+
 // Pilot on SUNMI 003 only. Keep out of the public catalogue until fleet rollout.
 export const posTicketPurchaseAnnouncementDraft = {
   id: 'pos-ticket-purchase-2026-12', revision: 1, category: 'improvement', severity: 'info',
@@ -1756,3 +1769,6 @@ backofficeAnnouncements.push({
   },
   publishedAt: '2026-12-22T16:40:58.726Z', expiresAt: '2027-03-22T23:59:59.000Z',
 });
+
+backofficeAnnouncements.push({ ...storefrontOrderTrackingAnnouncementDraft,
+  publishedAt: '2026-12-24T12:00:00.000Z', expiresAt: '2027-03-24T23:59:59.000Z' });

@@ -22,11 +22,28 @@ const readCustomerData = (sale) => {
   return data && typeof data === "object" && !Array.isArray(data) ? data : {};
 };
 
-const customerFirstName = (sale) => {
-  const data = readCustomerData(sale);
-  const raw = data.name || sale?.customer?.name || "tu pedido";
-  return String(raw).trim().split(/\s+/)[0] || "tu pedido";
+// Keep the full private link and payment meaning, even for long or Unicode brands.
+const trackingCopy = {
+  es: ["Pedido", "Pago OK", "Efectivo pendiente", "Seguimiento y chat"],
+  en: ["Order", "Paid", "Cash due", "Tracking and chat"],
+  it: ["Ordine", "Pagato", "Contanti da pagare", "Stato e chat"],
+  fr: ["Commande", "Paiement OK", "A payer en liquide", "Suivi et chat"],
+  pt: ["Pedido", "Pago", "Dinheiro a pagar", "Estado e chat"],
 };
+
+function trackingText(sale, name, url) {
+  const { locale, paymentMode } = readCustomerData(sale);
+  const [order, paid, due, link] = Object.hasOwn(trackingCopy, locale) ? trackingCopy[locale] : trackingCopy.es;
+  const payment = paymentMode === "cash" ? due : paid;
+  const body = `${order} ${getOrderDisplayCode(sale)}. ${payment}. ${link}: ${url}`;
+  // The existing one-part policy allows 160 GSM units but only 70 in UCS-2.
+  const ascii = name.normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-zA-Z0-9 &.,'()+-]/g, " ").replace(/\s+/g, " ").trim();
+  const space = 160 - estimateSmsParts(body).length - 2;
+  const short = space > 3 ? ascii.slice(0, space).trim() : "";
+  return [`${name}: ${body}`, short && `${short}: ${body}`, body,
+    `${payment}. ${link}: ${url}`, `${payment}. ${url}`, url]
+    .find(text => text && estimateSmsParts(text).parts === 1);
+}
 
 const cleanSmsPart = (value) => String(value || "").replace(/\s+/g, " ").trim();
 
@@ -69,7 +86,8 @@ export async function sendOrderPaidTrackingSms(prisma, sale, deps = {}) {
 
   const trackingUrl = buildOrderTrackingUrl(sale);
   const partnerName = await resolvePartnerName(prisma, sale);
-  const text = `${partnerName}: pago OK ${customerFirstName(sale)}. Pedido ${getOrderDisplayCode(sale)}. Seguimiento: ${trackingUrl}`;
+  const text = trackingText(sale, partnerName, trackingUrl);
+  if (!text) return { ok: false, reason: "tracking_url_too_long" };
   const smsEstimate = estimateSmsParts(text);
 
   const reservation = await reserve(prisma, {

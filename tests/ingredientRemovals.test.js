@@ -64,6 +64,13 @@ test("rejects malformed removals, contradictions, halves, promotions, rewards an
 });
 
 test("HTTP checkout saves canonical removals and rejects invalid requests before creating a sale", async (t) => {
+  const originalOutbox = process.env.POS_OUTBOX_ENABLED;
+  process.env.POS_OUTBOX_ENABLED = "true";
+  t.after(() => {
+    if (originalOutbox === undefined) delete process.env.POS_OUTBOX_ENABLED;
+    else process.env.POS_OUTBOX_ENABLED = originalOutbox;
+  });
+  const queued = [];
   const saved = [];
   const store = { id: 3, partnerId: 7, active: true, acceptingOrders: true, pickupEnabled: true,
     hours: Array.from({ length: 7 }, (_, dayOfWeek) => ({ dayOfWeek, openTime: "00:00", closeTime: "24:00" })) };
@@ -74,12 +81,13 @@ test("HTTP checkout saves canonical removals and rejects invalid requests before
     menuPizza: { findMany: async query => query.where.stocks ? mock().menuPizza.findMany(query) :
       [{ ...pizza, status: "ACTIVE", type: "SELLABLE", stocks: [{ active: true }] }] },
     ingredient: { findMany: async () => [10, 11].map(id => ({ id, status: "ACTIVE", storeStocks: [{ active: true }] })) },
-    $executeRawUnsafe: async () => {},
+    $queryRaw: async () => [{ id: customer.id }],
+    $executeRawUnsafe: async (sql, ...args) => { if (sql.includes("PosEffectOutbox")) queued.push(args); },
     $queryRawUnsafe: async (sql) => sql.includes("FROM Partner") ? [{ id: 7, currency: "EUR", paymentPolicySettings: { cash: true } }] : sql.includes("FROM MenuPizza p") ? [{ id: 1, name:"Barbacoa", category:"Pizza", categoryId:1, selectSize:['M','L'],priceBySize:{M:10,L:14},productActive:true,recipeId:null }] : [],
     store: { findFirst: async () => store, findUnique: async () => store },
     customer: { findFirst: async () => customer },
     directDiscount: { findMany: async () => [] },
-    sale: { findMany: async () => [], findFirst: async () => null, findUnique: async () => null, create: async ({ data }) => { const sale = { id: 42, ...data }; saved.push(sale); return sale; } },
+    sale: { findMany: async () => [], findFirst: async () => null, findUnique: async () => null, create: async ({ data }) => { const sale = { id: 42, createdAt: new Date(), ...data }; saved.push(sale); return sale; } },
   };
   prisma.$transaction = async (fn) => fn(prisma);
   const app = express(); app.use(express.json()); app.use(checkoutRoutes(prisma));
@@ -99,6 +107,9 @@ test("HTTP checkout saves canonical removals and rejects invalid requests before
   const body = await accepted.json();
   assert.equal(accepted.status, 200, JSON.stringify(body));
   assert.equal(body.total, 40);
+  assert.equal(body.trackingUntil, saved[0].createdAt.getTime() + 86400000);
+  assert.equal(body.orderCode, saved[0].code);
+  assert.deepEqual(queued, [["order-tracking:42", "ORDER_TRACKING", '{"saleId":42}', "PENDING"]]);
   assert.equal(saved.length, 1);
   assert.equal(attempts.length, 1);
   assert.equal(attempts[0].saleId, saved[0].id);

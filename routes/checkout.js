@@ -1,6 +1,7 @@
 import { ticketSnapshot } from "../services/posTicketPurchase.js";
 import { storefrontPhone, phoneVariants } from "../services/storefrontPhone.js";
-import { checkoutKeyHash, checkoutQuoteHash, findCheckoutAttempt, resolveCheckout, resumeCheckout } from "../services/checkoutRecovery.js";
+import { enqueuePosEffect, posOutboxEnabled } from "../services/posOutbox.js";
+import { confirmedTracking, checkoutKeyHash, checkoutQuoteHash, findCheckoutAttempt, resolveCheckout, resumeCheckout } from "../services/checkoutRecovery.js";
 import crypto from 'node:crypto';
 import { signPublicAction } from '../services/publicCapabilities.js';
 import express from "express";
@@ -760,6 +761,19 @@ export const createCouponRedemptionsForSale = async (tx, sale) => {
 
 export default function checkoutRoutes(prisma) {
   const router = express.Router();
+  const queuedTracking = posOutboxEnabled();
+  const queueTracking = async (tx, sale) => {
+    if (queuedTracking) await enqueuePosEffect(tx, "ORDER_TRACKING", { saleId: sale.id }, `order-tracking:${sale.id}`);
+  };
+  // Deployments without an outbox worker retain post-commit delivery.
+  const notifyAfterCommit = sale => {
+    if (queuedTracking) return;
+    void sendOrderPaidTrackingSms(prisma, sale).then(result => {
+      if (!result.ok && result.reason !== "sms_service_disabled") {
+        console.warn("[checkout.tracking]", sale.id, result.reason || "send_failed");
+      }
+    }).catch(() => console.error("[checkout.tracking]", sale.id, "send_failed"));
+  };
 
   router.get("/availability/:storeId", async (req, res) => {
     const id = parsePositiveInt(req.params.storeId);
@@ -1140,6 +1154,7 @@ export default function checkoutRoutes(prisma) {
             delivery: sanitizedDelivery.method,
             customerData: {
               source: "storefront",
+              locale: ["en", "it", "fr", "pt"].includes(req.body.locale) ? req.body.locale : "es",
               ...(paymentMode === "cash" ? await ticketSnapshot(tx, partnerId, customer.id) : {}),
               name: customer.name || String(customerInput.name || "").trim(),
               phone: storefrontPhone(customerInput.phone || customer.phone, currentPartner.country),
@@ -1185,6 +1200,7 @@ export default function checkoutRoutes(prisma) {
         await reserveCouponForSale(tx, lockedCoupon?.coupon, createdSale);
         if (paymentMode === "cash") {
           await createCouponRedemptionsForSale(tx, createdSale);
+          await queueTracking(tx, createdSale);
         }
 
         return createdSale;
@@ -1198,11 +1214,11 @@ export default function checkoutRoutes(prisma) {
       if (keyHash && acceptsRecoveryMeasurement(req)) void registerAttempt(prisma, sale, context);
       void linkAttempt(prisma, req.body.funnel, sale, paymentMode);
       if (paymentMode === "cash") {
+        notifyAfterCommit(sale);
         return res.json({
           ok: true,
-          saleId: sale.id,
+          ...confirmedTracking(sale),
           customerId: sale.customerId,
-          orderCode: sale.code,
           paymentMode,
           paymentStatus: "cash_pending",
           total,
@@ -1385,16 +1401,13 @@ export default function checkoutRoutes(prisma) {
       }
 
       await createCouponRedemptionsForSale(tx, paidSale);
+      await queueTracking(tx, paidSale);
       return { sale: paidSale, shouldNotify: true };
     }, { isolationLevel: "ReadCommitted" });
 
     if (result.shouldNotify) {
       void paymentSignal(prisma, result.sale.id, session.id, "paid");
-      sendOrderPaidTrackingSms(prisma, result.sale)
-        .then((sms) => {
-          if (!sms.ok) console.warn("[checkout.order-paid-sms]", sms);
-        })
-        .catch((error) => console.error("[checkout.order-paid-sms] error:", error));
+      notifyAfterCommit(result.sale);
     }
 
     return result;
@@ -1569,8 +1582,7 @@ export default function checkoutRoutes(prisma) {
         status: result.sale.status,
         partnerId: result.sale.partnerId,
         storeId: result.sale.storeId,
-        saleId: result.sale.id,
-        orderCode: result.sale.code,
+        ...confirmedTracking(result.sale),
         notified: result.shouldNotify,
         repeatReceipt: signPublicAction("repeat", result.sale.id, new Date(result.sale.createdAt).getTime() + 365 * 86400000),
       });

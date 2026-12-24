@@ -53,11 +53,23 @@ function checkStripeSession(s, sale) {
   return s;
 }
 
+// The browser shortcut expires independently of the SMS link. Replaying a
+// confirmation must not extend it, including for advance orders.
+export function confirmedTracking(sale) {
+  const confirmed = new Date(sale.stripeConfirmedAt || sale.createdAt).getTime();
+  const scheduled = Date.parse(sale.customerData?.scheduledFor) || 0;
+  return {
+    orderCode: sale.code,
+    saleId: sale.id,
+    trackingUntil: Math.max(confirmed, scheduled) + 86400000,
+  };
+}
+
 // Reading never confirms an order. Only an explicit change may invalidate an open URL.
 async function inspect(attempt, close = false) {
   const { sale } = attempt;
   if (sale.status === "PAID" && sale.customerData.paymentMode === "cash") {
-    return { status: "CASH", orderCode: sale.code };
+    return { status: "CASH", ...confirmedTracking(sale) };
   }
   if (!sale.stripeCheckoutSessionId) return { status: attempt.failed ? "EXPIRED" : "PENDING" };
   const lookup = async () => checkStripeSession(
