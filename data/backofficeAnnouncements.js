@@ -4,12 +4,12 @@ import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
 export const storefrontTrackingDetailsAnnouncementDraft = {
   id: 'storefront-tracking-details-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Más detalles en el seguimiento del pedido',
-  message: 'El cliente puede consultar el estado, los productos, la dirección y la hora del pedido y escribir a la tienda. Si puede avanzar en la cola, verá las posiciones y el precio de Boost antes de pagar.',
+  message: 'El cliente puede consultar el estado, los productos y la dirección y escribir a la tienda. Si programó el pedido, también verá la hora elegida. Si puede avanzar en la cola, verá las posiciones y el precio de Boost antes de pagar.',
   translations: {
-    en: { title: 'More order tracking details', message: 'Customers can see the order status, items, address and time and message the store. If they can move up the queue, they can check positions and the Boost price before paying.' },
-    it: { title: 'Più dettagli nel tracciamento degli ordini', message: 'Il cliente può consultare lo stato, i prodotti, l’indirizzo e l’orario dell’ordine e scrivere al negozio. Se può avanzare in coda, vede le posizioni e il prezzo di Boost prima di pagare.' },
-    fr: { title: 'Plus de détails dans le suivi de commande', message: 'Le client peut consulter l’état, les produits, l’adresse et l’heure de la commande et écrire au magasin. S’il peut avancer dans la file, il voit les places et le prix de Boost avant de payer.' },
-    pt: { title: 'Mais detalhes no acompanhamento do pedido', message: 'O cliente pode consultar o estado, os produtos, a morada e a hora do pedido e escrever à loja. Se puder avançar na fila, verá as posições e o preço do Boost antes de pagar.' },
+    en: { title: 'More order tracking details', message: 'Customers can see the order status, items and address and message the store. Scheduled orders also show the time they chose. If they can move up the queue, they can check positions and the Boost price before paying.' },
+    it: { title: 'Più dettagli nel tracciamento degli ordini', message: 'Il cliente può consultare lo stato, i prodotti e l’indirizzo e scrivere al negozio. Per gli ordini programmati vede anche l’orario scelto. Se può avanzare in coda, vede le posizioni e il prezzo di Boost prima di pagare.' },
+    fr: { title: 'Plus de détails dans le suivi de commande', message: 'Le client peut consulter l’état de la commande, les produits et l’adresse et écrire au magasin. Pour les commandes programmées, il voit aussi l’heure choisie. S’il peut avancer dans la file, il voit les places et le prix de Boost avant de payer.' },
+    pt: { title: 'Mais detalhes no acompanhamento do pedido', message: 'O cliente pode consultar o estado, os produtos e a morada e escrever à loja. Nos pedidos agendados, vê também a hora escolhida. Se puder avançar na fila, verá as posições e o preço do Boost antes de pagar.' },
   },
 };
 
