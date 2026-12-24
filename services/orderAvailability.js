@@ -65,7 +65,9 @@ function serviceClose(windows, now, wallNow, timeZone, horizon) {
   return null;
 }
 
-export const buildOrderAvailability = (store, now = new Date(), timeZone = process.env.TIMEZONE || "Europe/Madrid") => {
+export const orderTimeZone = () => process.env.TIMEZONE || "Europe/Madrid";
+
+export const buildOrderAvailability = (store, now = new Date(), timeZone = orderTimeZone()) => {
   const receptionEnabled = Boolean(store) && store.active !== false && store.acceptingOrders !== false;
   const wallNow = wallClock(now, timeZone);
   const today = Math.floor(wallNow / DAY_MS) * DAY_MS;

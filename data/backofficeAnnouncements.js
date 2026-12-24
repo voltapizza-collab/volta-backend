@@ -1,5 +1,18 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
+// Publish only after the new tracking view is live.
+export const storefrontTrackingDetailsAnnouncementDraft = {
+  id: 'storefront-tracking-details-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Más detalles en el seguimiento del pedido',
+  message: 'El cliente puede consultar el estado, los productos, la dirección y la hora del pedido y escribir a la tienda. Si puede avanzar en la cola, verá las posiciones y el precio de Boost antes de pagar.',
+  translations: {
+    en: { title: 'More order tracking details', message: 'Customers can see the order status, items, address and time and message the store. If they can move up the queue, they can check positions and the Boost price before paying.' },
+    it: { title: 'Più dettagli nel tracciamento degli ordini', message: 'Il cliente può consultare lo stato, i prodotti, l’indirizzo e l’orario dell’ordine e scrivere al negozio. Se può avanzare in coda, vede le posizioni e il prezzo di Boost prima di pagare.' },
+    fr: { title: 'Plus de détails dans le suivi de commande', message: 'Le client peut consulter l’état, les produits, l’adresse et l’heure de la commande et écrire au magasin. S’il peut avancer dans la file, il voit les places et le prix de Boost avant de payer.' },
+    pt: { title: 'Mais detalhes no acompanhamento do pedido', message: 'O cliente pode consultar o estado, os produtos, a morada e a hora do pedido e escrever à loja. Se puder avançar na fila, verá as posições e o preço do Boost antes de pagar.' },
+  },
+};
+
 // Scheduled after the coordinated backend and storefront rollout.
 export const storefrontOrderTrackingAnnouncementDraft = {
   id: 'storefront-order-tracking-2026-12', revision: 1, category: 'improvement', severity: 'info',
@@ -1772,3 +1785,6 @@ backofficeAnnouncements.push({
 
 backofficeAnnouncements.push({ ...storefrontOrderTrackingAnnouncementDraft,
   publishedAt: '2026-12-24T12:00:00.000Z', expiresAt: '2027-03-24T23:59:59.000Z' });
+
+backofficeAnnouncements.push({ ...storefrontTrackingDetailsAnnouncementDraft,
+  publishedAt: '2026-12-24T12:30:00.000Z', expiresAt: '2027-03-24T23:59:59.000Z' });

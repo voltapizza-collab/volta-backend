@@ -1,5 +1,8 @@
 import { getOrderDisplayCode } from "../services/orderDisplayCode.js";
 import express from "express";
+import { normalizeBoostSettings } from "../services/boostSettings.js";
+import { getScheduledFor, loadStoreQueue, normalizeSalePaymentStatus } from "./myorders.js";
+import { trackingReceipt, trackingStage } from "../services/orderTracking.js";
 
 const parseMaybeJson = (value, fallback) => {
   if (value == null) return fallback;
@@ -45,32 +48,9 @@ const appendChatMessage = (customerData, message) => {
   };
 };
 
-const compareQueue = (left, right) => {
-  if (left.boostActive !== right.boostActive) return left.boostActive ? -1 : 1;
-
-  if (left.boostActive && right.boostActive) {
-    const leftTarget = Number(left.boostTargetPosition || 999);
-    const rightTarget = Number(right.boostTargetPosition || 999);
-    if (leftTarget !== rightTarget) return leftTarget - rightTarget;
-
-    const leftCredit = Number(left.boostQueueCredit || 0);
-    const rightCredit = Number(right.boostQueueCredit || 0);
-    if (leftCredit !== rightCredit) return rightCredit - leftCredit;
-  }
-
-  return new Date(left.date || left.createdAt).getTime() - new Date(right.date || right.createdAt).getTime();
-};
-
-const getStage = (sale) => {
-  if (sale.status === "AWAITING_PAYMENT") return "AWAITING_PAYMENT";
-  if (sale.status === "CANCELED") return "CANCELED";
-  if (sale.processed) return "READY";
-  return "PREPARING";
-};
-
-const getMessage = (sale, queuePosition) => {
-  const stage = getStage(sale);
-
+const getMessage = (stage, sale, queuePosition) => {
+  if (stage === "SCHEDULED") return "Pedido programado. La tienda ha recibido tu pedido.";
+  if (stage === "PENDING") return "Tu pedido está pendiente de confirmación.";
   if (stage === "AWAITING_PAYMENT") return "Estamos esperando la confirmacion del pago.";
   if (stage === "CANCELED") return "Este pedido aparece como cancelado.";
   if (stage === "READY") {
@@ -80,13 +60,14 @@ const getMessage = (sale, queuePosition) => {
   }
 
   if (queuePosition > 1) return `Tu pedido esta en cocina. Ahora mismo va en la posicion ${queuePosition}.`;
-  return "Tu pedido esta en cocina y va muy arriba en la cola.";
+  return "Tu pedido está en la cola de cocina.";
 };
 
 export default function salesRoutes(prisma) {
   const router = express.Router();
 
   router.get("/seguimiento/:code", async (req, res) => {
+    res.set("Cache-Control", "private, no-store");
     const code = String(req.params.code || "").trim().toUpperCase();
     if (!code) return res.status(400).json({ ok: false, message: "Codigo de pedido requerido" });
 
@@ -94,9 +75,11 @@ export default function salesRoutes(prisma) {
       const sale = await prisma.sale.findUnique({
         where: { code },
         include: {
-          partner: { select: { id: true, name: true, slug: true, currency: true } },
-          store: { select: { id: true, storeName: true, slug: true } },
-          customer: { select: { name: true, phone: true } },
+          partner: { select: {
+            name: true, slug: true, currency: true, brandPrimary: true, brandSecondary: true,
+            brandAccent: true, brandSurface: true, brandTextColor: true, brandFontFamily: true, brandLogoUrl: true,
+          } },
+          store: { select: { storeName: true, slug: true, address: true, zipCode: true, city: true } },
         },
       });
 
@@ -104,27 +87,22 @@ export default function salesRoutes(prisma) {
         return res.status(404).json({ ok: false, message: "No encontramos ese pedido" });
       }
 
-      const queueRows =
-        sale.status === "PAID" && !sale.processed
-          ? await prisma.sale.findMany({
-              where: {
-                storeId: sale.storeId,
-                status: "PAID",
-                processed: false,
-              },
-              select: {
-                id: true,
-                date: true,
-                createdAt: true,
-                boostActive: true,
-                boostTargetPosition: true,
-                boostQueueCredit: true,
-              },
-            })
-          : [];
-      const queuePosition = queueRows.sort(compareQueue).findIndex((row) => row.id === sale.id) + 1;
       const customerData = asObject(sale.customerData);
-      const stage = getStage(sale);
+      const scheduledFor = getScheduledFor(sale);
+      const stage = trackingStage(sale, scheduledFor);
+      const queue = stage === "PREPARING" ? await loadStoreQueue(prisma, sale) : [];
+      const queuePosition = queue.findIndex(row => row.id === sale.id) + 1;
+      // Tracking is read-only. Only fetch Boost settings when a jump is possible.
+      let boostSettings = null;
+      if (queuePosition > 1 && !sale.boostActive) {
+        try {
+          boostSettings = normalizeBoostSettings(await prisma.boostSetting.findUnique({ where: { id: 1 } }) || {});
+        } catch {
+          console.warn("[tracking] Boost settings unavailable");
+        }
+      }
+      const receipt = trackingReceipt(sale, customerData, parseMaybeJson(sale.products, []),
+        scheduledFor, normalizeSalePaymentStatus(sale, customerData));
 
       return res.json({
         ok: true,
@@ -133,13 +111,14 @@ export default function salesRoutes(prisma) {
         stage,
         status: sale.status,
         processed: sale.processed,
-        message: getMessage(sale, queuePosition),
+        message: getMessage(stage, sale, queuePosition),
         queuePosition: queuePosition || null,
         storeName: sale.store?.storeName || "",
         partnerName: sale.partner?.name || "",
         partnerSlug: sale.partner?.slug || "",
         storeSlug: sale.store?.slug || "",
-        customerName: customerData.name || sale.customer?.name || "",
+        branding: sale.partner,
+        receipt,
         chatMessages: getChatMessages(customerData),
         total: Number(sale.total || 0),
         currency: sale.currency || sale.partner?.currency || "EUR",
@@ -151,7 +130,8 @@ export default function salesRoutes(prisma) {
           queueCredit: Number(sale.boostQueueCredit || 0),
           amount: sale.boostAmount == null ? 0 : Number(sale.boostAmount || 0),
           paidAt: sale.boostPaidAt,
-          available: stage === "PREPARING" && !sale.boostActive,
+          available: Boolean(boostSettings?.active),
+          maxOptions: boostSettings?.maxOptions ?? 0,
         },
       });
     } catch (error) {

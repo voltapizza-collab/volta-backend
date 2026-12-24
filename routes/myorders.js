@@ -283,7 +283,7 @@ const normalizeSalePaymentStatus = (sale, customerData = asObject(sale?.customer
   return "";
 };
 
-export { normalizeSalePaymentMode };
+export { normalizeSalePaymentMode, normalizeSalePaymentStatus, getScheduledFor };
 
 const roundMoney = (value) => Math.round(Number(value || 0) * 100) / 100;
 const toCents = (value) => Math.round(roundMoney(value) * 100);
@@ -1095,7 +1095,7 @@ const findBoostableSale = async (prisma, { orderId, orderCode }) => {
   });
 };
 
-const loadStoreQueue = async (prisma, sale) => {
+export const loadStoreQueue = async (prisma, sale) => {
   const rows = await prisma.sale.findMany({
     where: pendingOrderWhere({
       partnerId: sale.partnerId,
