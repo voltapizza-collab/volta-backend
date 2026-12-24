@@ -1,3 +1,5 @@
+import { withHistoricalPurchases } from './posTicketPurchase.js';
+
 // A POS ticket list does not need the backoffice's six-month analytics dataset.
 export async function posDailySummary(prisma, { where, from, to, cursor, formatSale }) {
   const pageSize = 50;
@@ -19,7 +21,7 @@ export async function posDailySummary(prisma, { where, from, to, cursor, formatS
     prisma.sale.aggregate({ where: dailyWhere, _count: { _all: true }, _sum: { total: true } }),
   ]);
   const page = rows.slice(0, pageSize), last = page[page.length - 1];
-  return { orders: page.map(formatSale), kpis: { ordersCount: totals._count._all, revenue: Number(totals._sum.total || 0) },
+  return { orders: (await withHistoricalPurchases(prisma, page)).map(formatSale), kpis: { ordersCount: totals._count._all, revenue: Number(totals._sum.total || 0) },
     nextCursor: rows.length > pageSize ? Buffer.from(JSON.stringify({ id: last.id, date: last.date, from: from.toISOString() })).toString('base64url') : null,
     from, to, updatedAt: new Date().toISOString() };
 }

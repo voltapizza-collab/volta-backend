@@ -1,5 +1,18 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
+// Pilot on SUNMI 003 only. Keep out of the public catalogue until fleet rollout.
+export const posTicketPurchaseAnnouncementDraft = {
+  id: 'pos-ticket-purchase-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Número de compra en el ticket del POS',
+  message: 'Junto al nombre del cliente verás (p) en su primera compra, (2) en la segunda y (+99) desde la compra 100. Se cuentan los pedidos confirmados en todas tus sucursales. Al reimprimir se conserva el número original.',
+  translations: {
+    en: { title: 'Purchase number on POS receipts', message: 'Look next to the customer’s name for (p) on the first purchase, (2) on the second and (+99) from the 100th. Confirmed orders across your locations count. Reprints keep the original number.' },
+    it: { title: 'Numero di acquisto sullo scontrino POS', message: 'Accanto al nome trovi (p) al primo acquisto, (2) al secondo e (+99) dal centesimo. Contano gli ordini confermati in tutti i tuoi punti vendita. Le ristampe mantengono il numero originale.' },
+    fr: { title: 'Numéro d’achat sur le ticket de caisse', message: 'À côté du nom figurent (p) au premier achat, (2) au deuxième et (+99) dès le centième. Les commandes confirmées de tous vos points de vente comptent. Les réimpressions conservent le numéro initial.' },
+    pt: { title: 'Número da compra no talão do POS', message: 'Junto ao nome aparece (p) na primeira compra, (2) na segunda e (+99) a partir da centésima. Contam os pedidos confirmados em todas as tuas lojas. As reimpressões mantêm o número original.' },
+  },
+};
+
 export const storefrontChangeModeAnnouncementDraft = {
   id: 'storefront-change-mode-2026-12', revision: 1, category: 'improvement', severity: 'info',
   title: 'Más espacio para el destino en la carta',

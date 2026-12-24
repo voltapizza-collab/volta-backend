@@ -86,6 +86,10 @@ export default function posUpdatesRoutes(prisma, { catalogueFile, onEvent = () =
     if (!states.has(body.state) || !Number.isSafeInteger(body.versionCode) || body.versionCode < 1 ||
         (body.targetVersionCode != null && !Number.isSafeInteger(body.targetVersionCode)) ||
         (body.error != null && !/^[a-zA-Z0-9_:-]{1,100}$/.test(body.error)) ||
+        (body.attempts != null && (!Number.isSafeInteger(body.attempts) || body.attempts < 0 || body.attempts > 3)) ||
+        (body.firstError != null && (typeof body.firstError !== 'string' ||
+          !/^(?:installer_status_-?\d{1,10}|installation_timeout|maintenance_expired|update_(?:hash|signer|package)_mismatch|invalid_target_size)?$/.test(body.firstError))) ||
+        (body.firstErrorAt != null && (!Number.isSafeInteger(body.firstErrorAt) || body.firstErrorAt < 0 || body.firstErrorAt > 8640000000000000)) ||
         (body.decision != null && !['now','scheduled','pending'].includes(body.decision)) ||
         (body.approvedSha && !shaPattern.test(body.approvedSha)) ||
         [body.scheduledAt,body.authorizedUntil,body.stateAt,body.retryAt,body.operations].some(value => value != null && (!Number.isSafeInteger(value) || value < 0))) throw fail(400, 'invalid_update_report');
@@ -95,6 +99,8 @@ export default function posUpdatesRoutes(prisma, { catalogueFile, onEvent = () =
       storeId: Number.isSafeInteger(body.storeId) ? body.storeId : null,
       decision: body.decision ?? null, approvedSha: body.approvedSha || null,
       scheduledAt: body.scheduledAt ?? null, authorizedUntil: body.authorizedUntil ?? null,
+      ...(body.attempts != null ? { attempts: body.attempts, firstError: body.firstError || null,
+        firstErrorAt: body.firstErrorAt || null } : {}),
       stateAt: body.stateAt ?? null, retryAt: body.retryAt ?? null, operations: body.operations ?? null };
     if (catalogueFile) await audit(prisma, req.posDevice.id, 'SOFTWARE_UPDATE', 'device', details);
     else await recordSoftwareReport(prisma, req.posDevice.id, details);

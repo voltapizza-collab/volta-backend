@@ -2,6 +2,7 @@ import { storefrontPhone, phoneVariants } from "../services/storefrontPhone.js";
 import { completeOrderWithEffects, posOutboxEnabled } from '../services/posOutbox.js';
 import express from "express";
 import { getBoostSettings } from "../services/boostSettings.js";
+import { ticketPurchase, withHistoricalPurchases } from "../services/posTicketPurchase.js";
 import { posDailySummary } from '../services/posDailySummary.js';
 import { sendOrderCustomerMessageSms, sendOrderReadySms } from "../services/orderNotifications.js";
 import { createProductReviewRequestForSale } from "../services/productReviews.js";
@@ -828,6 +829,7 @@ export const formatSale = (sale) => {
     partnerId: sale.partnerId,
     partnerName: sale.partner?.name || "",
     customerId: sale.customerId,
+    ticketPurchase: ticketPurchase(sale, customerData),
     customerData: {
       name: customerData.name || sale.customer?.name || "",
       phone: customerData.phone || sale.customer?.phone || "",
@@ -1353,7 +1355,7 @@ export default function myordersRoutes(prisma) {
         prisma.sale.count({ where }),
       ]);
 
-      const orderedRows = applyPriorityQueueOrder(rows).slice(0, take);
+      const orderedRows = await withHistoricalPurchases(prisma, applyPriorityQueueOrder(rows).slice(0, take));
 
       const payload = {
         items: orderedRows.map((row, index) => ({
@@ -1603,7 +1605,7 @@ export default function myordersRoutes(prisma) {
           return left.storeName.localeCompare(right.storeName);
         }),
         topProducts,
-        orders: safeSales.map(formatSale),
+        orders: (await withHistoricalPurchases(prisma, safeSales)).map(formatSale),
         updatedAt: new Date().toISOString(),
       };
 
@@ -1704,7 +1706,7 @@ export default function myordersRoutes(prisma) {
             return { ok: false, skipped: true, reason: "review_request_error" };
           });
 
-      return res.json({ ok: true, order: formatSale(updated), notification, reviewRequest });
+      return res.json({ ok: true, order: formatSale((await withHistoricalPurchases(prisma, [updated]))[0]), notification, reviewRequest });
     } catch (error) {
       console.error("[myorders.ready] error:", error);
       return res.status(error.status === 409 ? 409 : 500).json({ error: error.status === 409 ? error.message : "Error marking order ready" });

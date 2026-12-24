@@ -277,3 +277,24 @@ test('release notes are required, bounded and available while store is open', as
     assert.equal((await f.request('/check')).status, 503);
   }
 });
+
+test('recovery reports preserve the first installer error despite expiration and reject stale callbacks', async t => {
+  const f = await fixture(t, true);
+  const report = { state: 'failed', versionCode: 34, targetVersionCode: 35, attempts: 1, error: 'installer_status_8',
+    firstError: 'installer_status_8', firstErrorAt: 123000, retryAt: 183000 };
+  const send = async value => (await f.request('/report', 'POST', value)).status;
+  assert.equal(await send(report), 200);
+  assert.equal(await send({ ...report, attempts: 2, retryAt: 400000 }), 200);
+  assert.equal(f.state.audits.length, 2);
+  assert.equal(await send({ ...report, attempts: 2, state: 'pending', retryAt: 0, error: 'authorization_expired' }), 200);
+  assert.equal(await send(report), 200);
+  assert.equal(f.state.softwareStatus.error, 'authorization_expired');
+  assert.equal(f.state.softwareStatus.details.firstErrorAt, 123000);
+  assert.equal(f.state.softwareStatus.details.firstError, 'installer_status_8');
+  assert.equal(f.state.softwareStatus.details.attempts, 2);
+  for (const bad of [{ attempts: 4 }, { attempts: -1 }, { firstErrorAt: -1 }, { firstError: 'arbitrary_private_text' }]) {
+    assert.equal(await send({ ...report, ...bad }), 400);
+  }
+  assert.equal(await send({ versionCode: 35, targetVersionCode: 35, state: 'healthy', attempts: 0 }), 200);
+  assert.equal(f.state.softwareStatus.state, 'healthy');
+});

@@ -145,3 +145,15 @@ test('connection uses signed contact at the exact 15 minute boundary, independen
   assert.deepEqual(devices.map(d => d.recent), [true, false, false]);
   assert.equal(devices[1].lastCheckAt, lastCheckAt);
 });
+
+test('offline installer failure survives lost reports and expiry but not success or a new release', async () => {
+  const pending = { state: 'pending', error: 'authorization_expired', lastReportAt: new Date(now) };
+  const history = ['0', '1', '2', '3'].map(deviceId => ({ deviceId, versionCode: 33, failedAt: null,
+    firstError: deviceId === '3' ? 'update_signer_mismatch' : 'installer_status_8', firstErrorAt: String(now - 900000) }));
+  const { devices } = await checkFleet([pending, { ...pending, versionCode: 33 },
+    { ...pending, targetVersionCode: 31 }, pending], history);
+  assert.deepEqual(devices[0].incident, { kind: 'failure', reason: 'installer_failed', at: new Date(now - 900000), approvalExpired: true });
+  assert.equal(devices[1].incident, null);
+  assert.equal(devices[2].incident, null);
+  assert.equal(devices[3].incident.reason, 'update_signer_mismatch');
+});

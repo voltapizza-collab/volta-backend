@@ -1,3 +1,4 @@
+import { ticketSnapshot } from "../services/posTicketPurchase.js";
 import { storefrontPhone, phoneVariants } from "../services/storefrontPhone.js";
 import { checkoutKeyHash, checkoutQuoteHash, findCheckoutAttempt, resolveCheckout, resumeCheckout } from "../services/checkoutRecovery.js";
 import crypto from 'node:crypto';
@@ -1139,6 +1140,7 @@ export default function checkoutRoutes(prisma) {
             delivery: sanitizedDelivery.method,
             customerData: {
               source: "storefront",
+              ...(paymentMode === "cash" ? await ticketSnapshot(tx, partnerId, customer.id) : {}),
               name: customer.name || String(customerInput.name || "").trim(),
               phone: storefrontPhone(customerInput.phone || customer.phone, currentPartner.country),
               email: checkoutEmail || null,
@@ -1358,6 +1360,7 @@ export default function checkoutRoutes(prisma) {
       // Serialize confirmation with the POS flag. A pre-existing Stripe session can
       // complete during a pause. Keep the first confirmation independent of analytics.
       await tx.$queryRawUnsafe("SELECT id FROM Store WHERE id = ? FOR UPDATE", sale.storeId);
+      Object.assign(customerData, await ticketSnapshot(tx, sale.partnerId, sale.customerId));
       const [{ confirmedAt }] = await tx.$queryRawUnsafe("SELECT CURRENT_TIMESTAMP(3) AS confirmedAt");
       const paidSale = await tx.sale.update({
         where: { id: sale.id },
@@ -1383,7 +1386,7 @@ export default function checkoutRoutes(prisma) {
 
       await createCouponRedemptionsForSale(tx, paidSale);
       return { sale: paidSale, shouldNotify: true };
-    });
+    }, { isolationLevel: "ReadCommitted" });
 
     if (result.shouldNotify) {
       void paymentSignal(prisma, result.sale.id, session.id, "paid");

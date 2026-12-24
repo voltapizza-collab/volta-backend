@@ -27,17 +27,21 @@ export async function posFleetHealth(prisma, now = Date.now()) {
 async function installationFailures(db, ids) {
   if (!ids.length) return new Map();
   const rows = await db.$queryRaw`
-    SELECT a.deviceId, r.versionCode, MAX(a.createdAt) AS failedAt,
+    SELECT u.deviceId, r.versionCode, MAX(a.createdAt) AS failedAt,
+      MAX(JSON_UNQUOTE(JSON_EXTRACT(s.details, '$.firstError'))) AS firstError,
+      MAX(JSON_UNQUOTE(JSON_EXTRACT(s.details, '$.firstErrorAt'))) AS firstErrorAt,
       MAX(CASE WHEN JSON_UNQUOTE(JSON_EXTRACT(a.details, '$.error')) = 'installation_timeout'
         THEN a.createdAt END) AS timeoutAt
     FROM PosUpdateAssignment u
     JOIN PosSoftwareRelease r ON r.sha256 = u.releaseSha256
-    JOIN PosDeviceAudit a ON a.deviceId = u.deviceId AND a.createdAt >= u.assignedAt
-    WHERE u.deviceId IN (${Prisma.join(ids)}) AND r.enabled = 1 AND a.action = 'SOFTWARE_UPDATE'
+    JOIN PosSoftwareStatus s ON s.deviceId = u.deviceId AND s.targetVersionCode = r.versionCode
+    LEFT JOIN PosDeviceAudit a ON a.deviceId = u.deviceId AND a.createdAt >= u.assignedAt
+      AND a.action = 'SOFTWARE_UPDATE'
       AND JSON_EXTRACT(a.details, '$.targetVersionCode') = r.versionCode
       AND JSON_UNQUOTE(JSON_EXTRACT(a.details, '$.state')) IN ('failed', 'confirmation_required')
       AND JSON_UNQUOTE(JSON_EXTRACT(a.details, '$.error')) REGEXP '^(installation_timeout|installer_status_-?[0-9]+)$'
-    GROUP BY a.deviceId, r.versionCode`;
+    WHERE u.deviceId IN (${Prisma.join(ids)}) AND r.enabled = 1
+    GROUP BY u.deviceId, r.versionCode`;
   return new Map(rows.map(row => [row.deviceId, row]));
 }
 
@@ -50,8 +54,19 @@ function updateIncident(device, assigned, failure) {
   const assignedAt = device.updateAssignment?.assignedAt;
   if (assignedAt && lastReportAt < assignedAt) return null;
 
+  // 0.3.31+ sends the cause even when an offline terminal could not report
+  // the first attempt. Only expose known categories, never the full report.
+  const first = failure?.firstError;
+  if (sameTarget && failure?.versionCode === assigned.versionCode && first && first !== 'null' && ['failed', 'pending', 'confirmation_required'].includes(state)) {
+    const reason = ['installation_timeout', 'update_hash_mismatch', 'update_signer_mismatch'].includes(first)
+      ? first : 'installer_failed';
+    const at = Number(failure.firstErrorAt);
+    if (assignedAt && at > 0 && at < assignedAt.getTime()) return null;
+    return { kind: 'failure', reason, at: Number.isSafeInteger(at) && at > 0 && at <= lastReportAt.getTime() + 60000
+      ? new Date(at) : lastReportAt, approvalExpired: error === 'authorization_expired' };
+  }
   // A new release or a successful report must clear the previous warning.
-  if (sameTarget && failure?.versionCode === assigned.versionCode &&
+  if (sameTarget && failure?.versionCode === assigned.versionCode && failure.failedAt &&
       ['pending', 'failed', 'confirmation_required'].includes(state)) {
     return { kind: 'failure', reason: failure.timeoutAt ? 'installation_timeout' : 'installer_failed',
       at: failure.timeoutAt ?? failure.failedAt, approvalExpired: error === 'authorization_expired' };

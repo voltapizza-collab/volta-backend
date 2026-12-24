@@ -18,18 +18,20 @@ test('Stripe confirmation saves the paid method and state and remains idempotent
     if (originalActionKey == null) delete process.env.WEB_ACTION_SIGNING_KEY;
     else process.env.WEB_ACTION_SIGNING_KEY = originalActionKey;
   });
-  let sale = { id: 1, partnerId: 7, storeId: 12, code: 'PAYMENT-TEST', createdAt: new Date(), status: 'AWAITING_PAYMENT', products: [],
+  let sale = { id: 1, customerId: 42, partnerId: 7, storeId: 12, code: 'PAYMENT-TEST', createdAt: new Date(), status: 'AWAITING_PAYMENT', products: [],
     stripeCheckoutSessionId: 'cs_payment_test',
     customerData: { paymentMode: 'card', paymentMethod: 'card', paymentStatus: 'awaiting_card_payment',
       email: 'saved@example.com', delivery: { method: 'PICKUP' } } };
   let writes = 0;
   const tx = {
     $queryRawUnsafe: async sql => sql.includes("AS confirmedAt") ? [{ confirmedAt: new Date("2026-12-20T14:00:00Z") }] : [],
-    sale: { findUnique: async () => sale, update: async ({ data }) => {
+    $queryRaw: async () => [{ id: 42 }],
+    customer: { updateMany: async () => ({count:0}) },
+    sale: { findMany: async () => [{id: 9}], findUnique: async () => sale, update: async ({ data }) => {
       writes++; sale = { ...sale, ...data }; return sale;
     } },
   };
-  const prisma = { $transaction: async fn => fn(tx), $queryRawUnsafe: async () => [] };
+  const prisma = { partner: { findUnique: async () => null }, $transaction: async fn => fn(tx), $queryRawUnsafe: async () => [] };
   let paid = false;
   let purpose = 'order_checkout';
   globalThis.fetch = async (url, options) => {
@@ -81,11 +83,13 @@ test('Stripe confirmation saves the paid method and state and remains idempotent
   assert.equal(sale.customerData.email, 'saved@example.com');
   assert.deepEqual(sale.customerData.delivery, { method: 'PICKUP' });
   assert.equal(formatSale(sale).paymentStatus, 'card_paid');
+  assert.equal(formatSale(sale).ticketPurchase, 2);
 
   const repeated = await confirm();
   assert.equal(repeated.status, 200);
   const repeatedResult = await repeated.json();
   assert.equal(repeatedResult.notified, false);
+  assert.equal(formatSale(sale).ticketPurchase, 2);
   assert.equal(repeatedResult.repeatReceipt, confirmation.repeatReceipt);
   assert.equal(writes, 1);
   const foreignPaid = await confirm({ partnerId: 8, storeId: 12 });

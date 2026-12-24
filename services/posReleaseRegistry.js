@@ -21,11 +21,15 @@ export async function recordSoftwareReport(prisma, deviceId, details) {
     if (previous?.versionCode > details.versionCode) return;
     if (previous?.versionCode === details.versionCode && previous?.state === 'healthy' &&
         details.state === 'installed' && previous?.targetVersionCode === details.targetVersionCode) return;
+    const sameAttemptSeries = previous?.versionCode === details.versionCode &&
+      previous.targetVersionCode === details.targetVersionCode && previous.details?.attempts != null && details.attempts != null;
+    if (sameAttemptSeries && previous.details.attempts > details.attempts) return;
     const data = { versionCode: details.versionCode, targetVersionCode: details.targetVersionCode,
       state: details.state, error: details.error, details, lastReportAt: new Date() };
     await tx.posSoftwareStatus.upsert({ where: { deviceId }, create: { deviceId, ...data }, update: data });
     if (previous?.versionCode !== details.versionCode || previous?.state !== details.state ||
-        previous?.targetVersionCode !== details.targetVersionCode || previous?.error !== details.error) {
+        previous?.targetVersionCode !== details.targetVersionCode || previous?.error !== details.error ||
+          (sameAttemptSeries && previous.details.attempts !== details.attempts)) {
       await audit(tx, deviceId, 'SOFTWARE_UPDATE', 'device', details);
     }
   }, { maxWait: 15000, timeout: 30000 });
