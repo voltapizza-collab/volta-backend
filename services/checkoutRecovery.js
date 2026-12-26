@@ -20,8 +20,12 @@ export function checkoutQuoteHash({ lines, delivery, scheduledFor, currency, amo
   const quote = {
     // Prices and discount eligibility have already been recalculated. Ranking
     // and remaining usage counters can change while the customer is at Stripe.
-    lines: lines.map(({ coupon, trendingPricing, directDiscount, ...line }) => ({
-      ...line, discountId: directDiscount?.id ?? null, clearance: Boolean(directDiscount?.isClearance),
+    lines: lines.map(({ coupon, trendingPricing, directDiscount, sizeDescription, ...line }) => ({
+      ...line,
+      ...(Array.isArray(line.promoItems) && {
+        promoItems: line.promoItems.map(({ sizeDescription: detail, ...item }) => item),
+      }),
+      discountId: directDiscount?.id ?? null, clearance: Boolean(directDiscount?.isClearance),
     })),
     method: delivery.method, address: delivery.address, complement: delivery.addressLine2,
     fee: delivery.deliveryFee, manualReview: delivery.manualReviewRequired,

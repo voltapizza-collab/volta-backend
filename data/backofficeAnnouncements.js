@@ -1821,3 +1821,20 @@ if (process.env.POS_ORDER_RECEPTION_ENABLED === 'true') {
   backofficeAnnouncements.unshift({ ...orderReceptionAnnouncementDraft,
     publishedAt: '2026-12-26T09:41:00.000Z', expiresAt: '2027-03-26T23:59:59.000Z' });
 }
+
+export const sizeDescriptionAnnouncementDraft = {
+  id: 'product-size-detail-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Un detalle para cada tamaño',
+  message: 'En Productos, abre Tamaños y precios y añade un detalle como «4 unidades» o «30 cm». Los clientes lo verán al elegir y cocina lo verá en el ticket del POS actualizado. Deja el campo vacío si no lo necesitas.',
+  translations: {
+    en: { title: 'A detail for each size', message: 'In Products, open Sizes and prices and add a detail like “4 pieces” or “30 cm”. Customers see it when choosing a size and the kitchen sees it on updated POS tickets. Leave it blank if unnecessary.' },
+    it: { title: 'Un dettaglio per ogni formato', message: 'In Prodotti, aggiungi un dettaglio come «4 pezzi» o «30 cm» accanto al prezzo di ogni formato. Lo vedranno i clienti durante la scelta e la cucina sul ticket del POS aggiornato. Il campo è facoltativo.' },
+    fr: { title: 'Un détail pour chaque taille', message: 'Dans Produits, ajoutez un détail comme « 4 pièces » ou « 30 cm » à côté du prix de chaque taille. Il apparaîtra lors du choix et sur le ticket de cuisine du terminal mis à jour. Ce champ est facultatif.' },
+    pt: { title: 'Um detalhe para cada tamanho', message: 'Em Produtos, adicione um detalhe como «4 unidades» ou «30 cm» ao lado do preço de cada tamanho. O cliente vê o detalhe ao escolher e a cozinha vê-o no talão do POS atualizado. O campo é opcional.' },
+  },
+};
+
+if (process.env.POS_SIZE_DETAIL_ANNOUNCEMENT === 'true') {
+  backofficeAnnouncements.unshift({ ...sizeDescriptionAnnouncementDraft,
+    publishedAt: '2026-12-26T10:11:00.000Z', expiresAt: '2027-03-26T23:59:59.000Z' });
+}

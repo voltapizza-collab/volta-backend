@@ -1,3 +1,4 @@
+import { withSizeDescription } from './sizeDescription.js';
 import { sellableSize, validPrice } from './catalogPrices.js';
 import { categoryBuilder } from './foodPackages.js';
 import { loadStorefrontPricing } from '../routes/stores.js';
@@ -186,7 +187,14 @@ export function priceCheckoutLines(lines, context) {
     const eligible=priced.filter(l=>!reward(l)&&!boost(l)&&!promo(l)&&!l.directDiscount && !(coupon(l) && isDeliveryFreeCoupon(l.coupon))).reduce((sum,l)=>sum+Number(l.subtotal||0),0);
     if(!(target>0)||eligible+0.005<target) fail(line,'cart_offer_unavailable');
   }
-  return priced;
+  return priced.map(line => {
+    if (custom(line) || boost(line) || coupon(line)) return line;
+    if (promo(line)) return {
+      ...line,
+      promoItems: line.promoItems.map(item => withSizeDescription(item, byId)),
+    };
+    return withSizeDescription(line, byId, { half: half(line) });
+  });
 }
 
 export async function validateCheckoutPricing(prisma, lines, { partner, store, activeTopDeals, checkRewards = true }) {

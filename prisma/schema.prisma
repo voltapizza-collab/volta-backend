@@ -265,6 +265,7 @@ model MenuPizza {
   categoryRef   Category?             @relation(fields: [categoryId], references: [id])
   selectSize    Json
   priceBySize   Json
+  descriptionBySize Json?
   cookingMethod String?
   image         String?
   imagePublicId String?

@@ -9,7 +9,7 @@ const json = (value, fallback) => {
 export async function loadStoreMenuProducts(prisma, partnerId, storeId) {
   const rows = await prisma.$queryRawUnsafe(`
     SELECT p.id, p.name, p.category, p.categoryId, p.cookingMethod, p.selectSize,
-           p.priceBySize, p.image, p.launchAt, p.availableUntil, p.productTags,
+           p.priceBySize, p.descriptionBySize, p.image, p.launchAt, p.availableUntil, p.productTags,
            c.position, c.customizable, c.halfAndHalf, c.builderType, b.foodConfiguration,
            pc.position AS partnerPosition, pc.customBasePrices, pc.enabled AS categoryEnabled,
            s.active AS productActive, s.stock,
@@ -34,6 +34,7 @@ export async function loadStoreMenuProducts(prisma, partnerId, storeId) {
     if (!products.has(row.id)) products.set(row.id, {
       id: row.id, name: row.name, category: row.category, categoryId: row.categoryId,
       cookingMethod: row.cookingMethod, selectSize: json(row.selectSize, []),
+      descriptionBySize: json(row.descriptionBySize, {}),
       priceBySize: json(row.priceBySize, {}), image: row.image, launchAt: row.launchAt,
       availableUntil: row.availableUntil, productTags: json(row.productTags, []),
       categoryRef: { builderType: row.builderType ?? (row.customizable ? "PIZZA" : "NONE"), position: row.partnerPosition ?? row.position, customizable: Boolean(row.customizable) && row.categoryEnabled !== false && row.categoryEnabled !== 0, halfAndHalf: Boolean(row.halfAndHalf) },

@@ -1,3 +1,4 @@
+import { parseSizeDescriptions } from '../services/sizeDescription.js';
 import { completePrices } from '../services/catalogPrices.js';
 import { multipartWebScope } from '../services/webAccess.js';
 import { categoryAllowed } from '../services/foodPackages.js';
@@ -624,6 +625,7 @@ export default function pizzasRoutes(prisma) {
       if (!completePrices(parsedSizes, parsedPrices)) {
         return res.status(400).json({ error: 'product_prices_required' });
       }
+      const descriptionBySize = parseSizeDescriptions(body.descriptionBySize, parsedSizes);
       const parsedIngredients = parseMaybeJson(ingredients, []);
       const targetStoreIds = await getTargetStoreIds(prisma, {
         partnerId: parsedPartnerId,
@@ -657,6 +659,7 @@ export default function pizzasRoutes(prisma) {
         category: category.name,
         selectSize: parsedSizes,
         priceBySize: parsedPrices,
+        descriptionBySize,
         cookingMethod: normalizeBaseLabel(baseName || cookingMethod),
         launchAt: parseLaunchAt(launchAt),
         availableUntil: parseLaunchAt(availableUntil),
@@ -734,6 +737,9 @@ export default function pizzasRoutes(prisma) {
       if ((body.sizes !== undefined || body.priceBySize !== undefined) && !completePrices(parsedSizes, parsedPrices)) {
         return res.status(400).json({ error: 'product_prices_required' });
       }
+      const descriptionBySize = parseSizeDescriptions(
+        body.descriptionBySize === undefined ? existing.descriptionBySize : body.descriptionBySize, parsedSizes
+      );
       const parsedIngredients = parseMaybeJson(body.ingredients, []);
       const targetStoreIds = await getTargetStoreIds(prisma, {
         partnerId: existing.partnerId,
@@ -780,6 +786,7 @@ export default function pizzasRoutes(prisma) {
         category: nextCategoryName,
         selectSize: parsedSizes,
         priceBySize: parsedPrices,
+        ...(body.descriptionBySize !== undefined || body.sizes !== undefined ? { descriptionBySize } : {}),
         cookingMethod: nextBaseName,
         launchAt: parseLaunchAt(body.launchAt),
         availableUntil: parseLaunchAt(body.availableUntil),

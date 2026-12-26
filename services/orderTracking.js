@@ -14,12 +14,14 @@ function items(products) {
       name: text(line.name || line.title),
       quantity: quantity(line.qty ?? line.quantity),
       size: text(line.size),
+      ...(text(line.sizeDescription) && { sizeDescription: text(line.sizeDescription) }),
       subtotal: amount(line.subtotal),
       halves: [text(line.leftName), text(line.rightName)].filter(Boolean),
       extras: names(line.extras),
       without: names(line.removedIngredients),
       ingredients: list(line.customDetails?.ingredients).map(i => text(i?.label || i?.name)).filter(Boolean),
       contents: list(line.promoItems).map(item => ({
+        ...(text(item?.sizeDescription) && { sizeDescription: text(item.sizeDescription) }),
         name: text(item?.name), size: text(item?.size), quantity: quantity(item?.quantity ?? item?.qty),
       })).filter(item => item.name),
     }));
