@@ -1838,3 +1838,16 @@ if (process.env.POS_SIZE_DETAIL_ANNOUNCEMENT === 'true') {
   backofficeAnnouncements.unshift({ ...sizeDescriptionAnnouncementDraft,
     publishedAt: '2026-12-26T10:11:00.000Z', expiresAt: '2027-03-26T23:59:59.000Z' });
 }
+
+backofficeAnnouncements.unshift({
+  id: 'product-size-price-help-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  publishedAt: '2026-12-26T10:28:00.000Z', expiresAt: '2027-03-26T23:59:59.000Z',
+  title: 'Identifica los tamaños sin precio',
+  message: 'En Tamaños y precios, la línea de ayuda indica qué tamaños necesitan un precio. Introduce un importe mayor que cero o desmarca el tamaño que no quieras ofrecer.',
+  translations: {
+    en: { title: 'Spot sizes missing a price', message: 'Under Sizes and prices, the help text lists the sizes that need a price. Enter an amount greater than zero or uncheck any size you do not want to offer.' },
+    it: { title: 'Individua i formati senza prezzo', message: 'Nella sezione dei formati e dei prezzi, il testo di aiuto indica a quali formati manca il prezzo. Inserisci un importo maggiore di zero o deseleziona il formato che non vuoi offrire.' },
+    fr: { title: 'Repérez les tailles sans prix', message: 'Dans la section des tailles et des prix, le texte d’aide indique les tailles à compléter. Saisissez un prix supérieur à zéro ou décochez la taille que vous ne souhaitez pas proposer.' },
+    pt: { title: 'Identifique os tamanhos sem preço', message: 'Na secção de tamanhos e preços, o texto de ajuda indica os tamanhos sem preço. Introduza um valor superior a zero ou desmarque o tamanho que não pretende oferecer.' },
+  },
+});
