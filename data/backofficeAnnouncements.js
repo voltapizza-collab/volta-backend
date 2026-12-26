@@ -1,5 +1,18 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
+// Publish after the tracking and kitchen interfaces have rolled out together.
+export const storefrontScheduleChangeAnnouncementDraft = {
+  id: 'storefront-schedule-request-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Solicitudes de horario desde el seguimiento',
+  message: 'Actualiza los SUNMI a la versión 0.3.32 o posterior. Hasta marcar el pedido como listo, el cliente puede solicitar una hora disponible. En el POS, abre el aviso y acepta o rechaza el cambio. Solo al aceptar cambia la hora. Se conserva el Boost pagado. Si imprimiste el ticket anterior, vuelve a imprimirlo.',
+  translations: {
+    en: { title: 'Time requests from order tracking', message: 'Update SUNMI terminals to version 0.3.32 or later. Customers can request an available time until the order is ready. Open the alert in the POS to accept or reject. Only acceptance changes the time. Paid Boost is kept. Reprint any existing ticket.' },
+    it: { title: 'Richieste di orario dal tracciamento', message: 'Aggiorna i terminali SUNMI alla versione 0.3.32 o successiva. Fino a quando l’ordine non è pronto il cliente può richiedere un orario disponibile. Apri l’avviso sul POS per accettare o rifiutare. Solo se accetti cambia l’orario. Il Boost pagato resta valido. Ristampa il ticket se già stampato.' },
+    fr: { title: 'Demandes d’horaire depuis le suivi', message: 'Mettez à jour les terminaux SUNMI vers la version 0.3.32 ou ultérieure. Le client peut demander un créneau disponible tant que la commande n’est pas prête. Ouvrez l’alerte sur le terminal pour accepter ou refuser. Seule l’acceptation modifie l’heure. Le Boost payé est conservé. Réimprimez le ticket si nécessaire.' },
+    pt: { title: 'Pedidos de horário no acompanhamento', message: 'Atualize os terminais SUNMI para a versão 0.3.32 ou posterior. Até a encomenda estar pronta, o cliente pode pedir um horário disponível. Abra o aviso no POS para aceitar ou recusar. A hora só muda se aceitar. O Boost pago mantém-se. Se já imprimiu o talão, volte a imprimi-lo.' },
+  },
+};
+
 // Publish only after the new tracking view is live.
 export const storefrontTrackingDetailsAnnouncementDraft = {
   id: 'storefront-tracking-details-2026-12', revision: 1, category: 'improvement', severity: 'info',
@@ -1788,3 +1801,6 @@ backofficeAnnouncements.push({ ...storefrontOrderTrackingAnnouncementDraft,
 
 backofficeAnnouncements.push({ ...storefrontTrackingDetailsAnnouncementDraft,
   publishedAt: '2026-12-24T12:30:00.000Z', expiresAt: '2027-03-24T23:59:59.000Z' });
+
+backofficeAnnouncements.push({ ...storefrontScheduleChangeAnnouncementDraft,
+  publishedAt: '2026-12-26T09:30:00.000Z', expiresAt: '2027-03-26T23:59:59.000Z' });

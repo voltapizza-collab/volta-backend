@@ -38,6 +38,7 @@ export function isPublicWebRoute(method, path) {
   if (method === 'POST' && /^\/onboarding\/form\/[^/]+\/closure\/(?:consent|checkout|refresh|cancel)$/.test(path)) return true;
   if (method === 'POST' && path === '/onboarding/stripe/webhook') return true;
   if ((read || method === 'POST') && /^\/product-reviews\/[^/]+$/.test(path)) return true;
+  if (method === 'POST' && /^\/sales\/seguimiento\/WEB-[a-f0-9]{32}\/schedule-request$/i.test(path)) return true;
   if ((read && /^\/sales\/seguimiento\/[^/]+$/.test(path)) || (method === 'POST' && /^\/sales\/seguimiento\/[^/]+\/messages$/.test(path))) return true;
   if ((read && path === '/reservations/availability') || (method === 'POST' && path === '/reservations')) return true;
   if (read && path === '/customers/restriction') return true;

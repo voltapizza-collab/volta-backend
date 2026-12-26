@@ -48,8 +48,8 @@ export function posUiScope(prisma) {
     }
     const today = /^\/api\/reservations\/today\/(\d+)$/.exec(path);
     if (today && method === 'GET') { if (Number(today[1]) !== storeId) return deny(); allowed = true; }
-    const order = /^\/api\/myorders\/(\d+)\/(ready|messages|messages\/read)$/.exec(path);
-    if (order && ((order[2] === 'ready' && method === 'PATCH') ||
+    const order = /^\/api\/myorders\/(\d+)\/(ready|schedule-request|messages|messages\/read)$/.exec(path);
+    if (order && ((['ready','schedule-request'].includes(order[2]) && method === 'PATCH') ||
         (order[2] === 'messages' && ['GET','POST'].includes(method)) ||
         (order[2] === 'messages/read' && method === 'PATCH'))) {
       if (!await prisma.sale.findFirst({ where: { id: Number(order[1]), storeId, partnerId }, select: { id: true } })) return deny();

@@ -1,3 +1,4 @@
+import { decideSchedule, scheduleChangeView, writeChat, lockedSale, changeError } from "../services/orderScheduleChange.js";
 import { storefrontPhone, phoneVariants } from "../services/storefrontPhone.js";
 import { completeOrderWithEffects, posOutboxEnabled } from '../services/posOutbox.js';
 import express from "express";
@@ -38,6 +39,11 @@ const SUMMARY_HISTORY_MAX_ROWS = boundedInt(
   500,
   50_000
 );
+export function clearOrderCaches() {
+  pendingOrdersCache.clear();
+  summaryCache.clear();
+}
+
 const pendingOrdersCache = createTtlCache({
   name: "myorders-pending",
   ttlMs: Number(process.env.MYORDERS_PENDING_CACHE_MS || 2_000),
@@ -811,6 +817,7 @@ export const formatSale = (sale) => {
     paymentStatus,
     scheduledFor,
     isScheduled: Boolean(scheduledFor),
+    scheduleChange: scheduleChangeView(sale, customerData),
     total: Number(sale.total || 0),
     discounts: Number(sale.discounts || 0),
     boost: {
@@ -1618,6 +1625,16 @@ export default function myordersRoutes(prisma) {
     }
   });
 
+  router.patch("/:id/schedule-request", async (req, res) => {
+    try {
+      const scheduleChange = await decideSchedule(prisma, req.posSession, Number(req.params.id), req.body);
+      clearOrderCaches();
+      return res.json({ scheduleChange });
+    } catch (error) {
+      return changeError(res, error);
+    }
+  });
+
   router.patch("/:id/ready", async (req, res) => {
     const id = parsePositiveInt(req.params.id);
 
@@ -1645,7 +1662,7 @@ export default function myordersRoutes(prisma) {
       const scheduledFor = getScheduledFor(sale);
       if (scheduledFor && new Date(scheduledFor).getTime() > Date.now()) {
         return res.status(409).json({
-          error: "espera el momento Ã°Å¸Â§ËœÃ¢â‚¬ÂÃ¢â„¢â€šÃ¯Â¸Â",
+          error: "El pedido está programado para más tarde.",
           code: "SCHEDULED_ORDER_LOCKED",
           scheduledFor,
           serverTime: new Date().toISOString(),
@@ -1683,11 +1700,16 @@ export default function myordersRoutes(prisma) {
         },
       });
 
-      const updated = posOutboxEnabled() ? await completeOrderWithEffects(prisma, id, readUpdated) : await prisma.sale.update({ where: { id }, data: { processed: true }, include: {
-        partner: { select: { id: true, name: true, currency: true } },
-        store: { select: { id: true, storeName: true, slug: true, active: true } },
-        customer: { include: { _count: { select: { sales: true } }, sales: { select: { total: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: CUSTOMER_RECENT_SALES_TAKE } } },
-      } });
+      const updated = await completeOrderWithEffects(prisma, id, readUpdated, {
+        queueEffects: posOutboxEnabled(),
+        beforeReady: async tx => {
+          const latest = await lockedSale(tx, id);
+          if (!latest || latest.processed || latest.status !== "PAID")
+            throw Object.assign(new Error("Pedido no disponible."), { status: 409 });
+          if (Date.parse(getScheduledFor(latest)) > Date.now())
+            throw Object.assign(new Error("El pedido está programado para más tarde."), { status: 409 });
+        },
+      });
 
       pendingOrdersCache.clear();
       summaryCache.clear();
@@ -1759,11 +1781,7 @@ export default function myordersRoutes(prisma) {
         return res.status(404).json({ ok: false, error: "order_not_found" });
       }
 
-      const customerData = markCustomerChatMessagesRead(sale.customerData);
-      await prisma.sale.update({
-        where: { id: sale.id },
-        data: { customerData },
-      });
+      const customerData = await writeChat(prisma, sale.id, markCustomerChatMessagesRead);
 
       return res.json({
         ok: true,
@@ -1810,11 +1828,7 @@ export default function myordersRoutes(prisma) {
         readAt: null,
       };
 
-      const customerData = appendChatMessage(sale.customerData, message);
-      await prisma.sale.update({
-        where: { id: sale.id },
-        data: { customerData },
-      });
+      const customerData = await writeChat(prisma, sale.id, data => appendChatMessage(data, message));
 
       const notification = await sendOrderCustomerMessageSms(prisma, {
         ...sale,

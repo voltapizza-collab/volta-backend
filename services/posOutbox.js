@@ -16,10 +16,12 @@ export async function saveIngredientWithEffects(prisma, { storeId, ingredientId,
     return { updated, queued };
   });
 }
-export async function completeOrderWithEffects(prisma, id, readUpdated) {
+export async function completeOrderWithEffects(prisma, id, readUpdated, { beforeReady, queueEffects = true } = {}) {
   return prisma.$transaction(async tx => {
+    if (beforeReady) await beforeReady(tx);
     const changed = await tx.sale.updateMany({ where: { id, processed: false, status: 'PAID' }, data: { processed: true } });
     if (!changed.count) throw Object.assign(new Error('Order already completed'), { status: 409 });
+    if (!queueEffects) return readUpdated(tx);
     await enqueuePosEffect(tx, 'ORDER_READY', { saleId: id }, `order-ready:${id}`);
     await enqueuePosEffect(tx, 'ORDER_REVIEW', { saleId: id }, `order-review:${id}`);
     return readUpdated(tx);

@@ -99,6 +99,9 @@ test('HTTP boundary denies anonymous, foreign ownership, role escalation and unk
   assert.equal(ownList.query.partnerId, '1');
   assert.equal((await request('/api/myorders/501/messages', pos)).status, 200);
   assert.equal((await request('/api/myorders/502/messages', pos)).status, 403);
+  assert.equal((await request('/api/myorders/501/schedule-request', pos, 'PATCH', { decision:'accept', requestId:'test' })).status, 200);
+  assert.equal((await request('/api/myorders/502/schedule-request', pos, 'PATCH', {})).status, 403);
+  assert.equal((await request('/api/myorders/501/schedule-request', null, 'PATCH', {})).status, 401);
   assert.equal((await request('/api/stores/12/active', pos, 'PATCH', { active: true })).status, 403);
   assert.equal((await request('/api/billing/1/summary', pos)).status, 403);
   assert.equal((await request('/api/auth/session?role=backoffice&partnerSlug=b')).status, 403);

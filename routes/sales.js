@@ -1,7 +1,9 @@
+import { requestSchedule, scheduleChangeView, writeChat, changeError } from "../services/orderScheduleChange.js";
+import { confirmedTracking } from "../services/checkoutRecovery.js";
 import { getOrderDisplayCode } from "../services/orderDisplayCode.js";
 import express from "express";
 import { normalizeBoostSettings } from "../services/boostSettings.js";
-import { getScheduledFor, loadStoreQueue, normalizeSalePaymentStatus } from "./myorders.js";
+import { clearOrderCaches, getScheduledFor, loadStoreQueue, normalizeSalePaymentStatus } from "./myorders.js";
 import { trackingReceipt, trackingStage } from "../services/orderTracking.js";
 
 const parseMaybeJson = (value, fallback) => {
@@ -117,6 +119,12 @@ export default function salesRoutes(prisma) {
         partnerName: sale.partner?.name || "",
         partnerSlug: sale.partner?.slug || "",
         storeSlug: sale.store?.slug || "",
+        ...(receipt && {
+          storeId: sale.storeId, partnerId: sale.partnerId,
+          trackingUntil: confirmedTracking(sale).trackingUntil,
+          scheduleChange: scheduleChangeView(sale, customerData),
+          canRequestSchedule: !sale.processed,
+        }),
         branding: sale.partner,
         receipt,
         chatMessages: getChatMessages(customerData),
@@ -137,6 +145,16 @@ export default function salesRoutes(prisma) {
     } catch (error) {
       console.error("[sales.tracking] error:", error);
       return res.status(500).json({ ok: false, message: "No se pudo obtener el estado del pedido" });
+    }
+  });
+
+  router.post("/seguimiento/:code/schedule-request", async (req, res) => {
+    try {
+      const scheduleChange = await requestSchedule(prisma, req.params.code.trim().toUpperCase(), req.body);
+      clearOrderCaches();
+      return res.json({ scheduleChange });
+    } catch (error) {
+      return changeError(res, error);
     }
   });
 
@@ -169,12 +187,7 @@ export default function salesRoutes(prisma) {
         createdAt: new Date().toISOString(),
         readAt: null,
       };
-      const customerData = appendChatMessage(sale.customerData, message);
-
-      await prisma.sale.update({
-        where: { id: sale.id },
-        data: { customerData },
-      });
+      const customerData = await writeChat(prisma, sale.id, data => appendChatMessage(data, message));
 
       return res.json({
         ok: true,

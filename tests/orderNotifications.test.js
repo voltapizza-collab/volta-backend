@@ -181,8 +181,11 @@ test('Boost SMS shows the short number while ledger metadata retains the public 
 test('tracking and chat retain full-code lookup; the short display number grants no access', async t => {
   const updates = [];
   const app = express(); app.use(express.json());
-  app.use(salesRoutes({ sale: {
-    findUnique: async ({ where }) => where.code === code ? { ...sale, status: 'PAID', processed: true } : null,
+  app.use(salesRoutes({
+    $transaction: async function (fn) { return fn(this); },
+    $queryRaw: async () => [],
+    sale: {
+    findUnique: async ({ where }) => where.code === code || where.id === 775 ? { ...sale, status: 'PAID', processed: true } : null,
     update: async payload => { updates.push(payload); },
   } }));
   const server = app.listen(0, '127.0.0.1');
