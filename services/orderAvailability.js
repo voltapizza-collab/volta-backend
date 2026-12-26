@@ -67,16 +67,9 @@ function serviceClose(windows, now, wallNow, timeZone, horizon) {
 
 export const orderTimeZone = () => process.env.TIMEZONE || "Europe/Madrid";
 
-export const buildOrderAvailability = (store, now = new Date(), timeZone = orderTimeZone()) => {
-  const receptionEnabled = Boolean(store) && store.active !== false && store.acceptingOrders !== false;
-  const wallNow = wallClock(now, timeZone);
-  const today = Math.floor(wallNow / DAY_MS) * DAY_MS;
-  const hours = Array.isArray(store?.hours) ? store.hours.filter(isValidStoreHoursRow) : [];
-  const hoursConfigured = hours.length > 0;
-  const operationsPaused = store?.operationsPaused === true;
-  const acceptingOrders = receptionEnabled && hoursConfigured && !operationsPaused;
+function serviceWindows(hours, today, horizon) {
   const windows = [];
-  for (let day = -1; day < DAYS; day += 1) {
+  for (let day = -1; day < horizon; day += 1) {
     const date = today + day * DAY_MS;
     const rows = hours.filter((row) => Number(row.dayOfWeek) === new Date(date).getUTCDay());
     for (const row of rows) {
@@ -86,6 +79,38 @@ export const buildOrderAvailability = (store, now = new Date(), timeZone = order
       windows.push({ start: date + start * 60000, end: date + (end <= start ? end + 1440 : end) * 60000 });
     }
   }
+  return windows;
+}
+
+// Scheduled orders need the actual opening, before the first preparation slot.
+// Walk real minutes only around an offset transition (DST).
+export function receptionStart(hours, scheduledFor, now, zone = orderTimeZone()) {
+  if (!scheduledFor) return now;
+  const wall = wallClock(now, zone);
+  const windows = serviceWindows((hours || []).filter(isValidStoreHoursRow),
+    Math.floor(wall / DAY_MS) * DAY_MS, 8);
+  if (!windows.length) return new Date(Math.max(+now, Date.parse(scheduledFor)));
+  let instant = Math.floor(+now / 60000) * 60000;
+  while (instant <= +now + 8 * DAY_MS) {
+    const local = wallClock(new Date(instant), zone);
+    if (windows.some(w => local >= w.start && local < w.end)) return new Date(Math.max(+now, instant));
+    const next = Math.min(...windows.filter(w => w.start > local).map(w => w.start));
+    // Check repeated hours even if the next opening is a week away.
+    const delta = Math.min(3600000, next - local);
+    instant += wallClock(new Date(instant + delta), zone) === local + delta ? delta : 60000;
+  }
+  return new Date(Math.max(+now, Date.parse(scheduledFor)));
+}
+
+export const buildOrderAvailability = (store, now = new Date(), timeZone = orderTimeZone()) => {
+  const receptionEnabled = Boolean(store) && store.active !== false && store.acceptingOrders !== false;
+  const wallNow = wallClock(now, timeZone);
+  const today = Math.floor(wallNow / DAY_MS) * DAY_MS;
+  const hours = Array.isArray(store?.hours) ? store.hours.filter(isValidStoreHoursRow) : [];
+  const hoursConfigured = hours.length > 0;
+  const operationsPaused = store?.operationsPaused === true;
+  const acceptingOrders = receptionEnabled && hoursConfigured && !operationsPaused;
+  const windows = serviceWindows(hours, today, DAYS);
   const currentWindow = windows.find((window) => wallNow >= window.start && wallNow < window.end);
   const serviceOpen = acceptingOrders && Boolean(currentWindow);
   const days = Array.from({ length: DAYS }, (_, offset) => {

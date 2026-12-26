@@ -1,3 +1,5 @@
+import { beginReception, receptionInstalled } from "../services/orderReception.js";
+import { queueRefund, reconcileRefundEvent } from "../services/orderRefunds.js";
 import { ticketSnapshot } from "../services/posTicketPurchase.js";
 import { storefrontPhone, phoneVariants } from "../services/storefrontPhone.js";
 import { enqueuePosEffect, posOutboxEnabled } from "../services/posOutbox.js";
@@ -802,6 +804,10 @@ export default function checkoutRoutes(prisma) {
             void paymentSignal(prisma, saleId, sessionId, "exclude");
           }
         });
+      if (result.status === "CASH" && receptionInstalled()) {
+        const row = await prisma.orderReception.findUnique({ where: { saleId: result.saleId } });
+        result.awaitingAcceptance = row?.state === "WAITING" && !!row.deadline;
+      }
       return res.json({ ok: true, partnerId, storeId, ...result });
     } catch (error) {
       return res.status(error.status || 503).json({ ok: false, error: error.status ? error.message : "checkout_status_unavailable" });
@@ -1200,6 +1206,7 @@ export default function checkoutRoutes(prisma) {
         await reserveCouponForSale(tx, lockedCoupon?.coupon, createdSale);
         if (paymentMode === "cash") {
           await createCouponRedemptionsForSale(tx, createdSale);
+          createdSale.awaitingAcceptance = await beginReception(tx, createdSale);
           await queueTracking(tx, createdSale);
         }
 
@@ -1218,6 +1225,7 @@ export default function checkoutRoutes(prisma) {
         return res.json({
           ok: true,
           ...confirmedTracking(sale),
+          ...(sale.awaitingAcceptance && { awaitingAcceptance: true }),
           customerId: sale.customerId,
           paymentMode,
           paymentStatus: "cash_pending",
@@ -1358,7 +1366,7 @@ export default function checkoutRoutes(prisma) {
         throwCheckoutError("payment_context_mismatch", 409);
       }
       if (sale.stripeCheckoutSessionId && sale.stripeCheckoutSessionId !== session.id) throwCheckoutError("payment_session_mismatch", 409);
-      if (sale.status === "PAID") {
+      if (sale.status === "PAID" || sale.status === "CANCELED") {
         return { sale, shouldNotify: false };
       }
 
@@ -1401,6 +1409,7 @@ export default function checkoutRoutes(prisma) {
       }
 
       await createCouponRedemptionsForSale(tx, paidSale);
+      await beginReception(tx, paidSale);
       await queueTracking(tx, paidSale);
       return { sale: paidSale, shouldNotify: true };
     }, { isolationLevel: "ReadCommitted" });
@@ -1436,6 +1445,7 @@ export default function checkoutRoutes(prisma) {
     }
 
     return prisma.$transaction(async (tx) => {
+      await tx.$queryRawUnsafe("SELECT id FROM Sale WHERE id = ? FOR UPDATE", saleId);
       const sale = await tx.sale.findUnique({ where: { id: saleId } });
       if (!sale) {
         const error = new Error("sale_not_found");
@@ -1443,6 +1453,13 @@ export default function checkoutRoutes(prisma) {
         throw error;
       }
 
+      // A paid Boost can finish after the POS rejected the order.
+      if (sale.status === "CANCELED") {
+        if (receptionInstalled() && await tx.orderReception.findUnique({ where: { saleId } })) {
+          await queueRefund(tx, saleId, "BOOST", session.id);
+        }
+        return { sale, canceled: true, alreadyApplied: true };
+      }
       if (sale.processed) {
         const error = new Error("order_already_ready");
         error.status = 409;
@@ -1557,7 +1574,7 @@ export default function checkoutRoutes(prisma) {
 
         return res.json({
           ok: true,
-          status: "BOOST_PAID",
+          status: result.canceled ? "CANCELED" : "BOOST_PAID",
           saleId: result.sale.id,
           orderCode: result.sale.code,
           alreadyApplied: result.alreadyApplied,
@@ -1576,13 +1593,15 @@ export default function checkoutRoutes(prisma) {
         return res.json({ ok: true, status: "EXPIRED", ...expectedContext });
       }
       const result = await markPaidFromStripeSession(session, expectedContext);
+      const reception = receptionInstalled() && await prisma.orderReception.findUnique({ where: { saleId: result.sale.id } });
 
       return res.json({
         ok: true,
         status: result.sale.status,
+        ...(reception?.state === "WAITING" && reception.deadline && { awaitingAcceptance: true }),
         partnerId: result.sale.partnerId,
         storeId: result.sale.storeId,
-        ...confirmedTracking(result.sale),
+        ...(result.sale.status === "CANCELED" ? { orderCode: result.sale.code } : confirmedTracking(result.sale)),
         notified: result.shouldNotify,
         repeatReceipt: signPublicAction("repeat", result.sale.id, new Date(result.sale.createdAt).getTime() + 365 * 86400000),
       });
@@ -1606,6 +1625,12 @@ export default function checkoutRoutes(prisma) {
       return res.status(400).json({ ok: false, error: "bad_stripe_signature" });
     }
 
+    if (receptionInstalled() && ["refund.updated", "refund.failed"].includes(event.type)) {
+      try {
+        await reconcileRefundEvent(prisma, event.data?.object);
+        return res.json({ ok: true });
+      } catch { return res.status(500).json({ error: "refund_reconciliation_failed" }); }
+    }
     if (!["checkout.session.completed", "checkout.session.async_payment_succeeded", "checkout.session.expired", "checkout.session.async_payment_failed"].includes(event.type)) {
       return res.json({ ok: true, ignored: true });
     }
@@ -1647,7 +1672,7 @@ export default function checkoutRoutes(prisma) {
 
       return res.json({
         ok: true,
-        status: "order_paid",
+        status: result.sale.status === "CANCELED" ? "canceled" : "order_paid",
         saleId: result.sale.id,
         orderCode: result.sale.code,
       });

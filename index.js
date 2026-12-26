@@ -36,7 +36,8 @@ import scheduledOrdersRoutes from "./routes/scheduledOrders.js";
 import telnyxWebhooksRoutes from "./routes/telnyxWebhooks.js";
 import smsCreditsRoutes from "./routes/smsCredits.js";
 import backofficeNotificationsRoutes from "./routes/backofficeNotifications.js";
-import myordersRoutes from "./routes/myorders.js";
+import { startReceptionWorker } from './services/orderReceptionWorker.js';
+import myordersRoutes, { clearOrderCaches } from "./routes/myorders.js";
 import billingRoutes from "./routes/billing.js";
 import boostSettingsRoutes from "./routes/boostSettings.js";
 import checkoutRoutes from "./routes/checkout.js";
@@ -290,6 +291,7 @@ const PORT = process.env.PORT || 8080;
 let attendanceWorker;
 let productReviewWorker = null;
 let posOutboxWorker = null;
+let receptionWorker = null;
 let startupFailed = false;
 
 const server = app.listen(PORT, () => {
@@ -299,6 +301,7 @@ const server = app.listen(PORT, () => {
     startFunnelCleanup(prisma);
     attendanceWorker = startAttendanceSweep(prisma);
     productReviewWorker = startProductReviewWorker(prisma);
+    receptionWorker = startReceptionWorker(prisma, clearOrderCaches);
     posOutboxWorker = startPosOutboxWorker(prisma, posOutboxHandlers(prisma));
     console.log(`Server running on port ${PORT}`);
   });
@@ -309,6 +312,7 @@ server.on("error", async (error) => {
   console.error("[server] listen error:", error);
   attendanceWorker?.stop();
   productReviewWorker?.stop();
+  receptionWorker?.stop();
   posOutboxWorker?.stop();
   await prisma.$disconnect().catch((disconnectError) => {
     console.error("[server] prisma disconnect error:", disconnectError);

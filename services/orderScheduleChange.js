@@ -1,3 +1,4 @@
+import { requireAcceptance } from './orderReception.js';
 import { randomUUID } from 'node:crypto';
 import { validateOrderSchedule, orderTimeZone } from './orderAvailability.js';
 
@@ -90,6 +91,7 @@ export async function decideSchedule(prisma, session, id, body) {
     if (!confirmed(sale) || sale.partnerId !== session.partnerId || sale.storeId !== session.storeId) fail('order_not_found', 404);
     if (sale.processed) fail('order_ready');
     const data = details(sale);
+    await requireAcceptance(tx, id);
     const change = scheduleChangeView(sale, data);
     if (change?.id !== requestId || change.state !== 'pending') fail('request_unavailable');
     const accept = decision === 'accept';

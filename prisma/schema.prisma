@@ -366,6 +366,8 @@ model Ingredient {
 
 // Browser sessions use opaque tokens; only their SHA-256 hashes are persisted.
 model WebSession {
+  posLastSeenAt DateTime? @db.DateTime(3)
+  posReceptionCapable Boolean?
   tokenHash      String   @id @db.Char(64)
   role           String   @db.VarChar(24)
   partnerId      Int?
@@ -601,6 +603,7 @@ model StorePause {
 }
 
 model Sale {
+  reception OrderReception?
   stripeConfirmedAt DateTime? @db.DateTime(3)
   checkoutAttempt CheckoutAttempt?
   funnelEvents StorefrontEvent[]
@@ -1345,4 +1348,37 @@ model PosEffectOutbox {
   createdAt DateTime @default(now()) @db.DateTime(3)
   updatedAt DateTime @default(now()) @db.DateTime(3)
   @@index([state, createdAt])
+}
+
+model OrderReception {
+  saleId Int @id
+  sale Sale @relation(fields: [saleId], references: [id], onDelete: Restrict)
+  startsAt DateTime @db.DateTime(3)
+  deadline DateTime? @db.DateTime(3)
+  state String @default("WAITING") @db.VarChar(16)
+  acceptedAt DateTime? @db.DateTime(3)
+  acceptedBy String? @db.VarChar(120)
+  canceledAt DateTime? @db.DateTime(3)
+  canceledBy String? @db.VarChar(120)
+  reason String? @db.VarChar(24)
+  note String? @db.VarChar(400)
+  refunds OrderRefund[]
+  @@index([state, deadline])
+}
+
+model OrderRefund {
+  id Int @id @default(autoincrement())
+  saleId Int
+  reception OrderReception @relation(fields: [saleId], references: [saleId], onDelete: Restrict)
+  source String @db.VarChar(12)
+  checkoutId String @unique @db.VarChar(191)
+  refundId String? @unique @db.VarChar(191)
+  state String @default("QUEUED") @db.VarChar(16)
+  amountMinor Int?
+  currency String? @db.VarChar(8)
+  attempts Int @default(0)
+  nextAttemptAt DateTime? @default(now()) @db.DateTime(3)
+  error String? @db.VarChar(60)
+  @@index([state, nextAttemptAt])
+  @@index([saleId])
 }

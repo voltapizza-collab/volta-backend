@@ -42,7 +42,7 @@ test('POS rejects foreign stores, partners and non-operational routes',async()=>
   ]) assert.equal((await check(path,method,query)).status,403);
 });
 test('POS checks order ownership before read, print authorization or mutations',async()=>{
-  for(const [method,suffix] of [['GET','messages'],['PATCH','ready'],['PATCH','schedule-request'],['POST','messages'],['PATCH','messages/read']]) {
+  for(const [method,suffix] of [['GET','messages'],['PATCH','ready'],['PATCH','schedule-request'],['PATCH','reception'],['POST','messages'],['PATCH','messages/read']]) {
     let where;
     const db={sale:{findFirst:async args=>{where=args.where;return null;}}};
     assert.equal((await check('/api/myorders/8/'+suffix,method,{},db)).status,403);

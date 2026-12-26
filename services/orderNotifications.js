@@ -34,8 +34,9 @@ const trackingCopy = {
 function trackingText(sale, name, url) {
   const { locale, paymentMode } = readCustomerData(sale);
   const [order, paid, due, link] = Object.hasOwn(trackingCopy, locale) ? trackingCopy[locale] : trackingCopy.es;
-  const payment = paymentMode === "cash" ? due : paid;
-  const body = `${order} ${getOrderDisplayCode(sale)}. ${payment}. ${link}: ${url}`;
+  const canceled = { es: 'Pedido cancelado', en: 'Order cancelled', it: 'Ordine annullato', fr: 'Commande annulee', pt: 'Pedido cancelado' };
+  const payment = sale.status === 'CANCELED' ? canceled[locale] || canceled.es : paymentMode === "cash" ? due : paid;
+  const body = sale.status === "CANCELED" ? `${payment} ${getOrderDisplayCode(sale)}. ${link}: ${url}` : `${order} ${getOrderDisplayCode(sale)}. ${payment}. ${link}: ${url}`;
   // The existing one-part policy allows 160 GSM units but only 70 in UCS-2.
   const ascii = name.normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-zA-Z0-9 &.,'()+-]/g, " ").replace(/\s+/g, " ").trim();
   const space = 160 - estimateSmsParts(body).length - 2;

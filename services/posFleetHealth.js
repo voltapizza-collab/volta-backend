@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 
-const RECENT_MINUTES = 15;
+export const RECENT_MINUTES = 15;
 
 export async function posFleetHealth(prisma, now = Date.now()) {
   const groups = new Map();

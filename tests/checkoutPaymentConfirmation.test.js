@@ -12,7 +12,20 @@ test('Stripe confirmation saves the paid method and state and remains idempotent
     if (originalOutbox === undefined) delete process.env.POS_OUTBOX_ENABLED;
     else process.env.POS_OUTBOX_ENABLED = originalOutbox;
   });
+  const previousAuto = process.env.POS_ORDER_AUTO_IF_COMPATIBLE;
+  process.env.POS_ORDER_AUTO_IF_COMPATIBLE = 'true';
+  t.after(() => {
+    if (previousAuto === undefined) delete process.env.POS_ORDER_AUTO_IF_COMPATIBLE;
+    else process.env.POS_ORDER_AUTO_IF_COMPATIBLE = previousAuto;
+  });
+  const originalReception = process.env.POS_ORDER_RECEPTION_ENABLED;
+  process.env.POS_ORDER_RECEPTION_ENABLED = 'true';
+  t.after(() => {
+    if (originalReception === undefined) delete process.env.POS_ORDER_RECEPTION_ENABLED;
+    else process.env.POS_ORDER_RECEPTION_ENABLED = originalReception;
+  });
   const queued = [];
+  const receptions = [];
   const originalFetch = globalThis.fetch;
   const originalKey = process.env.STRIPE_SECRET_KEY;
   const originalActionKey = process.env.WEB_ACTION_SIGNING_KEY;
@@ -33,13 +46,16 @@ test('Stripe confirmation saves the paid method and state and remains idempotent
   const tx = {
     $executeRawUnsafe: async (_sql, ...args) => queued.push(args),
     $queryRawUnsafe: async sql => sql.includes("AS confirmedAt") ? [{ confirmedAt: new Date("2026-12-20T14:00:00Z") }] : [],
-    $queryRaw: async () => [{ id: 42 }],
+    $queryRaw: async () => [{ id: 42, utcNow: new Date("2026-12-20T14:00:00Z") }],
+    posDevice: { findMany: async () => [] },
+    webSession: { findMany: async () => [{storeId:12,partnerId:7,posReceptionCapable:true}] },
+    orderReception: { create: async ({data}) => receptions.push(data) },
     customer: { updateMany: async () => ({count:0}) },
     sale: { findMany: async () => [{id: 9}], findUnique: async () => sale, update: async ({ data }) => {
       writes++; sale = { ...sale, ...data }; return sale;
     } },
   };
-  const prisma = { partner: { findUnique: async () => null }, $transaction: async fn => fn(tx), $queryRawUnsafe: async () => [] };
+  const prisma = { orderReception: { findUnique: async () => ({ state: sale.status === "PAID" ? "WAITING" : "CANCELED", deadline: receptions[0]?.deadline }) }, partner: { findUnique: async () => null }, $transaction: async fn => fn(tx), $queryRawUnsafe: async () => [] };
   let paid = false;
   let purpose = 'order_checkout';
   globalThis.fetch = async (url, options) => {
@@ -78,6 +94,7 @@ test('Stripe confirmation saves the paid method and state and remains idempotent
   const confirmed = await confirm({ partnerId: 7, storeId: 12 });
   assert.equal(confirmed.status, 200);
   const confirmation = await confirmed.json();
+  assert.equal(confirmation.awaitingAcceptance, true);
   assert.equal(confirmation.partnerId, 7);
   assert.equal(confirmation.storeId, 12);
   assert.equal(confirmation.notified, true);
@@ -107,6 +124,13 @@ test('Stripe confirmation saves the paid method and state and remains idempotent
   assert.equal(foreignPaid.status, 409);
   assert.equal((await foreignPaid.json()).error, 'payment_context_mismatch');
   assert.equal(writes, 1);
+  assert.equal(receptions.length, 1);
+  assert.equal(receptions[0].deadline.toISOString(), '2026-12-20T14:05:00.000Z');
+  sale.status = 'CANCELED';
+  const canceled = await confirm();
+  assert.equal((await canceled.json()).status, 'CANCELED');
+  assert.equal(writes, 1);
+  assert.equal(receptions.length, 1);
   purpose = 'boost_checkout';
   const boost = await confirm({ partnerId: 7, storeId: 12 });
   assert.equal(boost.status, 400);

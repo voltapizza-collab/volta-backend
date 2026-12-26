@@ -49,8 +49,10 @@ export const getBoostSettings = async (prisma) => {
 
   if (existing) return normalizeBoostSettings(existing);
 
-  const created = await prisma.boostSetting.create({
-    data: normalizeBoostSettings(),
+  // partnerSharePercent is derived, not a column on BoostSetting.
+  const { id, active, unitPrice, maxOptions, voltaSharePercent } = normalizeBoostSettings();
+  const created = await prisma.boostSetting.upsert({
+    where: { id }, update: {}, create: { id, active, unitPrice, maxOptions, voltaSharePercent },
   });
 
   return normalizeBoostSettings(created);

@@ -19,6 +19,12 @@ export function posOutboxHandlers(prisma) {
       // A disabled service is intentional. Keep other failures visible for review.
       return { ok: result.ok, skipped: result.reason === 'sms_service_disabled' };
     },
+    async ORDER_CANCELED({ saleId }) {
+      const order = await sale(saleId);
+      if (!order || order.channel !== 'WEB' || order.status !== 'CANCELED') return { skipped: true };
+      const result = await sendOrderPaidTrackingSms(prisma, order);
+      return { ok: result.ok, skipped: result.reason === 'sms_service_disabled' };
+    },
     async ORDER_READY({ saleId }) {
       const order = await sale(saleId);
       if (!order || !order.processed || order.status !== 'PAID') return { skipped: true };

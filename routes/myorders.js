@@ -1,3 +1,5 @@
+import { observeWebPos } from "../services/receptionCompatibility.js";
+import { decideReception, requireAcceptance, receptionInstalled, receptionView, receptionSelection } from "../services/orderReception.js";
 import { decideSchedule, scheduleChangeView, writeChat, lockedSale, changeError } from "../services/orderScheduleChange.js";
 import { storefrontPhone, phoneVariants } from "../services/storefrontPhone.js";
 import { completeOrderWithEffects, posOutboxEnabled } from '../services/posOutbox.js';
@@ -1312,6 +1314,8 @@ export default function myordersRoutes(prisma) {
   });
 
   router.get("/pending", async (req, res) => {
+    if (receptionInstalled()) await observeWebPos(prisma, req).catch(error =>
+      console.error("[reception.webPos]", error.code || error.name));
     const partnerId = parsePositiveInt(req.query.partnerId);
     const storeId = parsePositiveInt(req.query.storeId);
     const take = Math.min(parsePositiveInt(req.query.take) || 80, 200);
@@ -1320,7 +1324,7 @@ export default function myordersRoutes(prisma) {
 
     if (cachedPayload) {
       res.set("X-Volta-Cache", "HIT myorders-pending");
-      return res.json(cachedPayload);
+      return res.json({ ...cachedPayload, serverTime: new Date().toISOString() });
     }
 
     try {
@@ -1330,6 +1334,7 @@ export default function myordersRoutes(prisma) {
         prisma.sale.findMany({
           where,
           include: {
+            ...(receptionInstalled() && { reception: { select: receptionSelection } }),
             partner: { select: { id: true, name: true, currency: true } },
             store: { select: { id: true, storeName: true, slug: true, active: true } },
             customer: {
@@ -1367,12 +1372,14 @@ export default function myordersRoutes(prisma) {
       const payload = {
         items: orderedRows.map((row, index) => ({
           ...formatSale(row),
+          ...(row.reception && { reception: receptionView(row.reception) }),
           queuePosition: index + 1,
         })),
         queueSize,
         updatedAt: new Date().toISOString(),
       };
 
+      payload.serverTime = payload.updatedAt;
       pendingOrdersCache.set(cacheKey, payload);
       res.set("X-Volta-Cache", "MISS myorders-pending");
       return res.json(payload);
@@ -1625,6 +1632,17 @@ export default function myordersRoutes(prisma) {
     }
   });
 
+  router.patch("/:id/reception", async (req, res) => {
+    try {
+      if (!receptionInstalled()) return res.status(409).json({ error: "reception_disabled" });
+      const decision = await decideReception(prisma, req);
+      clearOrderCaches();
+      return res.json(decision);
+    } catch (error) {
+      return changeError(res, error);
+    }
+  });
+
   router.patch("/:id/schedule-request", async (req, res) => {
     try {
       const scheduleChange = await decideSchedule(prisma, req.posSession, Number(req.params.id), req.body);
@@ -1706,6 +1724,7 @@ export default function myordersRoutes(prisma) {
           const latest = await lockedSale(tx, id);
           if (!latest || latest.processed || latest.status !== "PAID")
             throw Object.assign(new Error("Pedido no disponible."), { status: 409 });
+          await requireAcceptance(tx, id);
           if (Date.parse(getScheduledFor(latest)) > Date.now())
             throw Object.assign(new Error("El pedido está programado para más tarde."), { status: 409 });
         },

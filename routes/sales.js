@@ -1,3 +1,4 @@
+import { receptionInstalled, refundStatus } from "../services/orderReception.js";
 import { requestSchedule, scheduleChangeView, writeChat, changeError } from "../services/orderScheduleChange.js";
 import { confirmedTracking } from "../services/checkoutRecovery.js";
 import { getOrderDisplayCode } from "../services/orderDisplayCode.js";
@@ -77,6 +78,7 @@ export default function salesRoutes(prisma) {
       const sale = await prisma.sale.findUnique({
         where: { code },
         include: {
+          ...(receptionInstalled() && { reception: { select: { state: true, deadline: true, refunds: { select: { state: true } } } } }),
           partner: { select: {
             name: true, slug: true, currency: true, brandPrimary: true, brandSecondary: true,
             brandAccent: true, brandSurface: true, brandTextColor: true, brandFontFamily: true, brandLogoUrl: true,
@@ -91,7 +93,8 @@ export default function salesRoutes(prisma) {
 
       const customerData = asObject(sale.customerData);
       const scheduledFor = getScheduledFor(sale);
-      const stage = trackingStage(sale, scheduledFor);
+      const waiting = sale.status === "PAID" && !sale.processed && sale.reception?.state === "WAITING" && !!sale.reception.deadline;
+      const stage = waiting ? "AWAITING_ACCEPTANCE" : trackingStage(sale, scheduledFor);
       const queue = stage === "PREPARING" ? await loadStoreQueue(prisma, sale) : [];
       const queuePosition = queue.findIndex(row => row.id === sale.id) + 1;
       // Tracking is read-only. Only fetch Boost settings when a jump is possible.
@@ -111,9 +114,10 @@ export default function salesRoutes(prisma) {
         code: sale.code,
         displayCode: getOrderDisplayCode(sale),
         stage,
+        ...(stage === "CANCELED" && sale.reception && { refundStatus: refundStatus(sale.reception.refunds) }),
         status: sale.status,
         processed: sale.processed,
-        message: getMessage(stage, sale, queuePosition),
+        message: waiting ? "Pendiente de aceptación por la tienda." : getMessage(stage, sale, queuePosition),
         queuePosition: queuePosition || null,
         storeName: sale.store?.storeName || "",
         partnerName: sale.partner?.name || "",

@@ -223,3 +223,15 @@ test('payment descriptions use the short number but Stripe metadata preserves th
     assert.equal(body.get('success_url'), buildOrderTrackingUrl(sale));
   }
 });
+
+test('cancelación de un pedido usa el aviso del partner, sin prometer una devolución ni enviar SMS', async () => {
+  for (const [locale, text] of Object.entries({ es:'Pedido cancelado', en:'Order cancelled', it:'Ordine annullato', fr:'Commande annulee', pt:'Pedido cancelado' })) {
+    const {calls, deps} = mockTransport();
+    const order = { ...sale, status:'CANCELED', customerData:{...sale.customerData, locale, paymentMode:'card'} };
+    const result = await sendOrderPaidTrackingSms(prisma, order, deps);
+    assert.equal(result.ok,true);
+    assert.ok(calls.send.text.includes(text));
+    assert.ok(calls.send.text.includes(buildOrderTrackingUrl(order)));
+    assert.equal(calls.reserve.quantity,1);
+  }
+});

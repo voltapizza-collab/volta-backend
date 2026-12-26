@@ -1804,3 +1804,20 @@ backofficeAnnouncements.push({ ...storefrontTrackingDetailsAnnouncementDraft,
 
 backofficeAnnouncements.push({ ...storefrontScheduleChangeAnnouncementDraft,
   publishedAt: '2026-12-26T09:30:00.000Z', expiresAt: '2027-03-26T23:59:59.000Z' });
+
+export const orderReceptionAnnouncementDraft = {
+  id: 'pos-order-reception-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Confirma cada pedido en el POS',
+  message: 'POS 0.3.33 o superior. Si ves el contador, acepta en cinco minutos para evitar la cancelación. Para pedidos programados fuera de horario, el plazo empieza al abrir. Hasta marcarlo listo puedes rechazarlo en los tres puntos del aviso o del ticket. En Movimientos consulta la incidencia y el estado del reembolso.',
+  translations: {
+    en: { title: 'Confirm each order on the POS', message: 'POS 0.3.33+. If the timer appears, accept within five minutes to avoid cancellation. For orders scheduled outside business hours, the countdown starts at opening. Until marked ready, decline using the three dots on the alert or ticket. See the incident and refund status in Transactions.' },
+    it: { title: 'Conferma ogni ordine sul POS', message: 'POS 0.3.33+. Se vedi il timer, accetta entro cinque minuti per evitare l’annullamento. Per gli ordini programmati fuori orario il termine parte all’apertura. Fino a quando non è pronto puoi rifiutarlo dai tre puntini dell’avviso o dello scontrino. In Movimenti trovi il motivo e lo stato del rimborso.' },
+    fr: { title: 'Confirmez chaque commande sur le terminal', message: 'POS 0.3.33+. Si le compteur apparaît, acceptez sous cinq minutes pour éviter l’annulation. Pour les commandes programmées hors horaires, le délai commence à l’ouverture. Avant de la marquer prête, vous pouvez la refuser via les trois points de l’alerte ou du ticket. Consultez le motif et le remboursement dans Mouvements.' },
+    pt: { title: 'Confirme cada pedido no POS', message: 'POS 0.3.33+. Se vir o contador, aceite em cinco minutos para evitar o cancelamento. Para pedidos agendados fora do horário, o prazo começa na abertura. Antes de marcar como pronto, pode rejeitar nos três pontos do aviso ou do talão. Consulte o motivo e o reembolso em Movimentos.' },
+  },
+};
+
+if (process.env.POS_ORDER_RECEPTION_ENABLED === 'true') {
+  backofficeAnnouncements.unshift({ ...orderReceptionAnnouncementDraft,
+    publishedAt: '2026-12-26T09:41:00.000Z', expiresAt: '2027-03-26T23:59:59.000Z' });
+}

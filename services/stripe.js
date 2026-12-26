@@ -331,3 +331,15 @@ export const constructStripeWebhookEvent = (payload, signatureHeader, secretOver
 
   return JSON.parse(payload);
 };
+
+export const refundOrderCharge = (paymentIntent, jobId) => stripeRequest('/refunds', new URLSearchParams({
+  payment_intent: paymentIntent,
+  'metadata[volta_order_refund]': String(jobId),
+}), 'volta-order-refund-' + paymentIntent);
+
+export const readOrderRefund = id => stripeApiRequest({
+  method: 'GET', path: '/refunds/' + encodeURIComponent(id),
+});
+export const listOrderRefunds = intent => stripeApiRequest({
+  method: 'GET', path: '/refunds?payment_intent=' + encodeURIComponent(intent) + '&limit=100',
+});

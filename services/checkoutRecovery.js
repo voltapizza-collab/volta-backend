@@ -68,6 +68,7 @@ export function confirmedTracking(sale) {
 // Reading never confirms an order. Only an explicit change may invalidate an open URL.
 async function inspect(attempt, close = false) {
   const { sale } = attempt;
+  if (sale.status === "CANCELED") return { status: "CANCELED", orderCode: sale.code };
   if (sale.status === "PAID" && sale.customerData.paymentMode === "cash") {
     return { status: "CASH", ...confirmedTracking(sale) };
   }

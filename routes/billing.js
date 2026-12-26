@@ -1,3 +1,4 @@
+import { receptionInstalled, refundStatus } from "../services/orderReception.js";
 import express from "express";
 import { getBoostSettings } from "../services/boostSettings.js";
 import { normalizeCustomerSegment } from "../services/customerSegments.js";
@@ -245,7 +246,7 @@ export default function billingRoutes(prisma) {
       const sales = await prisma.sale.findMany({
         where: {
           partnerId,
-          status: { not: "CANCELED" },
+          ...(receptionInstalled() ? {} : { status: { not: "CANCELED" } }),
         },
         select: {
           id: true,
@@ -260,6 +261,9 @@ export default function billingRoutes(prisma) {
           extras: true,
           notes: true,
           address_1: true,
+          ...(receptionInstalled() && { reception: { include: {
+            refunds: { select: { state: true, source: true, currency: true, amountMinor: true } }
+          } } }),
           stripePaymentIntentId: true,
           stripeCheckoutSessionId: true,
           boostActive: true,
@@ -291,7 +295,13 @@ export default function billingRoutes(prisma) {
         orderBy: { date: "desc" },
       });
 
-      const safeSales = sales
+      // Keep declined transactions visible only in Movimientos, never in the ledger.
+      const incidents = sales.filter(s => s.status === "CANCELED" && s.reception?.canceledAt)
+        .map(s => ({
+          ...formatBillingSale(s, partner, null),
+          incident: { ...s.reception, refundStatus: refundStatus(s.reception.refunds) },
+        }));
+      const safeSales = sales.filter(s => s.status !== "CANCELED")
         .map((sale) => ({
           ...sale,
           total: Number(sale.total || 0),
@@ -389,6 +399,7 @@ export default function billingRoutes(prisma) {
         },
         instantQuote,
         stores: [...stores.values()].sort((left, right) => right.gross - left.gross),
+        incidents,
         recentSales: paidSales.map((sale) =>
           formatBillingSale(sale, partner, paidOrderCountBySaleId.get(sale.id))
         ),
