@@ -2098,3 +2098,16 @@ backofficeAnnouncements.unshift({
     pt: { title: 'As suas promoções abrem com um toque', message: 'Na loja, basta tocar numa promoção para ver os detalhes sem virar o cartão. Os clientes podem ver o que está incluído, escolher os produtos e tocar em Adicionar. Nas promoções sem opções, o ícone do carrinho permite adicioná-las diretamente.' },
   },
 });
+
+backofficeAnnouncements.unshift({
+  id: 'store-promo-availability-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  publishedAt: '2026-12-29T12:16:25.000Z', expiresAt: '2027-03-29T23:59:59.000Z',
+  title: '¿Por qué no se ve mi promo?',
+  message: 'En Ofertas, abre Promos y pulsa Crear o editar promos. Si falta un producto, verás qué tienda y qué tamaño están afectados. Pulsa Revisar promo para ajustar la selección. Antes de guardar, comprueba los avisos de cada tienda.',
+  translations: {
+    en: { title: 'Why is my promotion hidden?', message: 'In Offers, open Promotions and select Create or edit promotions. Missing products are shown by store and size. Select Review promotion to adjust the selection and check the warnings for each store before saving.' },
+    it: { title: 'Perché la mia promo non si vede?', message: 'In Offerte, apri Promo e scegli Crea o modifica promo. Per ogni prodotto mancante vedrai il negozio e il formato interessati. Seleziona Controlla promo per modificare la selezione e verifica gli avvisi di ogni negozio prima di salvare.' },
+    fr: { title: 'Pourquoi ma promo est-elle masquée ?', message: 'Dans Offres, ouvrez Promos puis Créer ou modifier des promos. Chaque produit manquant est indiqué avec la boutique et la taille concernées. Choisissez Vérifier la promo pour ajuster la sélection et consultez les alertes avant d’enregistrer.' },
+    pt: { title: 'Porque é que a minha promoção não aparece?', message: 'Em Ofertas, abra Promoções e selecione Criar ou editar promoções. Para cada produto em falta, verá a loja e o tamanho afetados. Selecione Verificar promoção para ajustar a seleção e consulte os avisos antes de guardar.' },
+  },
+});
