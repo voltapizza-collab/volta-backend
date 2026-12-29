@@ -1,3 +1,4 @@
+import { offerPerformance, offerSections } from '../services/offerPerformance.js';
 import { findCheckoutAttempt } from "../services/checkoutRecovery.js";
 import express from "express";
 import { isDeliveryClaimQr, claimCampaignAvailable, claimDeliveryQr, consumeQrClaimAttempt, qrClaimClientIp, normalizeClaimPhone, writeQrMessageMeta, QR_CLAIM_TERMS_VERSION } from "../services/couponQrClaims.js";
@@ -2051,6 +2052,14 @@ export default function couponsRoutes(prisma, { sendQrSms = sendCouponSms } = {}
     }
   });
 
+  // The list is business-scoped. Never expose a private redemption link or customer.
+  const unclaimed = {
+    status: "ACTIVE", visibility: "PUBLIC", assignedToId: null, usedCount: 0, sourceQrId: null,
+    reservations: { none: { status: "RESERVED" } }, redemptions: { none: {} },
+  };
+  const ordinaryCoupon = { sourceQrId: null, OR: [{ campaign: null }, { campaign: { not: CHANNEL_SHIFT_CAMPAIGN } }] };
+  const snapshot = row => JSON.stringify([row.percent, row.amount, row.activeFrom, row.expiresAt, row.windowStart, row.windowEnd]);
+
   router.put("/gallery-pools/order", async (req, res) => {
     const partnerId = parsePositiveInt(req.body.partnerId);
     const items = Array.isArray(req.body.items) ? req.body.items : [];
@@ -2105,8 +2114,8 @@ export default function couponsRoutes(prisma, { sendQrSms = sendCouponSms } = {}
           .forEach((coupon) => {
             const meta = readCouponMeta(coupon);
             updates.push(
-              prisma.coupon.update({
-                where: { id: coupon.id },
+              prisma.coupon.updateMany({
+                where: { id: coupon.id, partnerId, ...unclaimed },
                 data: {
                   meta: {
                     ...meta,
@@ -2119,12 +2128,12 @@ export default function couponsRoutes(prisma, { sendQrSms = sendCouponSms } = {}
           });
       });
 
-      await Promise.all(updates);
+      const changed = await Promise.all(updates);
 
       return res.json({
         ok: true,
         partnerId,
-        updated: updates.length,
+        updated: changed.reduce((n, result) => n + result.count, 0),
       });
     } catch (error) {
       console.error("[coupons.gallery-pools.order] error:", error);
@@ -2171,7 +2180,7 @@ export default function couponsRoutes(prisma, { sendQrSms = sendCouponSms } = {}
         .filter((coupon) => {
           if (buildCouponType(coupon) !== type) return false;
           if (buildCouponKey(coupon) !== key) return false;
-          if (gameId && Number(coupon.gameId || 0) !== gameId) return false;
+          if ((coupon.gameId || null) !== gameId) return false;
           return true;
         })
         .map((coupon) => coupon.id);
@@ -2181,14 +2190,14 @@ export default function couponsRoutes(prisma, { sendQrSms = sendCouponSms } = {}
       }
 
       const result = await prisma.coupon.updateMany({
-        where: { id: { in: ids } },
+        where: { partnerId, id: { in: ids }, ...unclaimed },
         data: { status: "EXPIRED" },
       });
 
       return res.json({
         ok: true,
         partnerId,
-        removed: result.count || ids.length,
+        removed: result.count,
       });
     } catch (error) {
       console.error("[coupons.gallery-pools.delete] error:", error);
@@ -2778,6 +2787,123 @@ export default function couponsRoutes(prisma, { sendQrSms = sendCouponSms } = {}
     } catch (error) {
       console.error("[coupons.push-customer] error:", error);
       return res.status(500).json({ ok: false, error: "server" });
+    }
+  });
+
+  router.get("/manage", async (req, res) => {
+    res.set("Cache-Control", "private, no-store");
+    const partnerId = parsePositiveInt(req.query.partnerId);
+    if (!partnerId) return res.status(400).json({ ok:false, error:"partnerId_required" });
+    const page = Math.min(parsePositiveInt(req.query.page) || 1, 100000);
+    const search = String(req.query.search || "").trim().slice(0, 64);
+    const type = String(req.query.type || "");
+    const key = String(req.query.key || "");
+    const gameId = parsePositiveInt(req.query.gameId);
+    const where = { partnerId, ...ordinaryCoupon };
+    if (search) where.AND = [{ OR: [
+      { code: { contains: search } }, ...(parsePositiveInt(search) ? [{ id: Number(search) }] : []),
+    ] }];
+    if (type) {
+      const match = buildTypeWhere(type, key);
+      if (!match) return res.status(400).json({ ok:false, error:"invalid_pool" });
+      Object.assign(where, match, { gameId, status: "ACTIVE", visibility: "PUBLIC" });
+    }
+    try {
+      const size = 20;
+      const select = {
+        id:true, code:true, status:true, visibility:true, assignedToId:true, usedCount:true,
+        activeFrom:true, expiresAt:true, windowStart:true, windowEnd:true, createdAt:true,
+        percent:true, percentMin:true, percentMax:true, amount:true, kind:true, variant:true,
+        campaign:true, meta:true, gameId:true, segments:true,
+        reservations: { where: { status:"RESERVED" }, select: { id:true }, take:1 },
+        redemptions: { select:{id:true}, take:1 },
+      };
+      // Surprise tiers are held in JSON. Match the exact group before paging.
+      const precise = type === "SURPRISE_AMOUNT";
+      const [rows, count] = await Promise.all([
+        prisma.coupon.findMany({ where, orderBy:{id:"desc"}, select,
+          ...(!precise && { skip:(page-1)*size, take:size }) }),
+        precise ? null : prisma.coupon.count({where}),
+      ]);
+      const matches = precise ? rows.filter(row => buildCouponKey(row) === key) : rows;
+      const items = (precise ? matches.slice((page-1)*size, page*size) : rows).map(row => {
+        const editable = row.status === "ACTIVE" && row.visibility === "PUBLIC" &&
+          !row.assignedToId && !row.usedCount && !row.reservations.length && !row.redemptions.length;
+        return {
+          id:row.id, code:editable ? row.code : "••••" + row.code.slice(-4),
+          title:buildCouponTitle(row), type:buildCouponType(row), visibility:row.visibility,
+          status:row.status, createdAt:row.createdAt, activeFrom:row.activeFrom, expiresAt:row.expiresAt,
+          windowStart:row.windowStart, windowEnd:row.windowEnd, editable,
+          ...(editable && { revision:snapshot(row), percent:row.percent, amount:row.amount }),
+        };
+      });
+      return res.json({ ok:true, items, page, total:count ?? matches.length, size });
+    } catch (error) {
+      console.error("[coupons.manage]", error.code || error.name);
+      return res.status(500).json({ok:false,error:"list_failed"});
+    }
+  });
+
+  router.patch("/manage", async (req,res) => {
+    const partnerId = parsePositiveInt(req.body.partnerId), id = parsePositiveInt(req.body.id);
+    const invalid = () => res.status(400).json({ok:false,error:"invalid_coupon_changes"});
+    const stale = () => res.status(409).json({ok:false,error:"coupon_no_longer_editable"});
+    if (!partnerId || !id) return invalid();
+    const where = { partnerId, id, ...ordinaryCoupon, ...unclaimed };
+    try {
+      const row = await prisma.coupon.findFirst({where});
+      if (!row || snapshot(row) !== req.body.revision) return stale();
+      const type = buildCouponType(row);
+      const data = {};
+      for (const field of ["activeFrom","expiresAt"]) {
+        if (req.body[field] === undefined) continue;
+        const value = req.body[field];
+        if (value !== null && (typeof value !== "string" || !Number.isFinite(Date.parse(value)))) return invalid();
+        data[field] = value === null ? null : new Date(value);
+      }
+      const updated = {...row,...data};
+      if (updated.activeFrom && updated.expiresAt && updated.activeFrom >= updated.expiresAt) return invalid();
+      if (req.body.windowStart !== undefined || req.body.windowEnd !== undefined) {
+        const {windowStart, windowEnd} = req.body;
+        if (!(windowStart === null && windowEnd === null) &&
+            (!Number.isInteger(windowStart) || !Number.isInteger(windowEnd) || windowStart < 0 ||
+             windowStart >= 1440 || windowEnd < 0 || windowEnd > 1440 || windowStart === windowEnd)) return invalid();
+        Object.assign(data,{windowStart,windowEnd});
+      }
+      if (req.body.value !== undefined) {
+        const value = req.body.value;
+        if (type === "FIXED_PERCENT" && Number.isInteger(value) && value >= 1 && value <= 90) data.percent = value;
+        else if (type === "FIXED_AMOUNT" && Number.isFinite(value) && value > 0 && value < 1e8 &&
+          Number(value.toFixed(2)) === value) data.amount = value.toFixed(2);
+        else return invalid();
+      }
+      if (!Object.keys(data).length) return invalid();
+      const result = await prisma.coupon.updateMany({
+        where: { ...where, percent:row.percent, amount:row.amount, activeFrom:row.activeFrom, expiresAt:row.expiresAt,
+          windowStart:row.windowStart, windowEnd:row.windowEnd }, data,
+      });
+      if (result.count !== 1) return stale();
+      return res.json({ok:true});
+    } catch (error) {
+      console.error("[coupons.edit]", error.code || error.name);
+      return res.status(500).json({ok:false,error:"edit_failed"});
+    }
+  });
+
+  router.get("/performance", async (req, res) => {
+    res.set("Cache-Control", "private, no-store");
+    const partnerId = parsePositiveInt(req.query.partnerId);
+    const section = req.query.section;
+    if (!partnerId || !offerSections.includes(section)) {
+      return res.status(400).json({ ok: false, error: "invalid_offer_query" });
+    }
+    try {
+      const report = await offerPerformance(prisma, partnerId, section);
+      if (!report) return res.status(404).json({ ok: false, error: "partner_not_found" });
+      return res.json({ ok: true, report });
+    } catch (error) {
+      console.error("[coupons.performance]", error.code || error.name);
+      return res.status(500).json({ ok: false, error: "report_unavailable" });
     }
   });
 

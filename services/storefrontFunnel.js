@@ -14,9 +14,10 @@ const validToken = token => typeof token === 'string' && /^[a-f0-9]{32}$/.test(t
 const digest = (partnerId, token) => createHash('sha256').update(partnerId + ':' + token).digest('hex');
 
 export function validEvent(e) {
-  return e?.consent === true && Object.keys(e).every(k => keys.has(k)) &&
-    validToken(e.token) && id(e.partnerId) && id(e.sequence) && e.sequence <= 500 &&
-    steps.includes(e.step) && (id(e.storeId) || (e.storeId === null && ['entry','destination','address'].includes(e.step))) &&
+  if (e?.consent !== true || !Object.keys(e).every(k => keys.has(k)) ||
+      !validToken(e.token) || !id(e.partnerId) || !id(e.sequence) || e.sequence > 500) return false;
+  if (e.step === 'gallery') return e.storeId === null && e.mode === null && e.reason === null;
+  return steps.includes(e.step) && (id(e.storeId) || (e.storeId === null && ['entry','destination','address'].includes(e.step))) &&
     (e.mode === null || modes.includes(e.mode)) && (e.reason === null || reasons.includes(e.reason));
 }
 
@@ -161,13 +162,13 @@ export async function report(db, filter, now = new Date()) {
   let cursor;
   for (;;) {
     const groups = await db.storefrontEvent.groupBy({
-      by: ['journey'], where: { partnerId, ...(cursor && { journey: { gt: cursor } }) },
+      by: ['journey'], where: { partnerId, step: { not: 'gallery' }, ...(cursor && { journey: { gt: cursor } }) },
       _min: { createdAt: true }, having: { createdAt: { _min: { gte: previous, lt: now } } },
       orderBy: { journey: 'asc' }, take: 250,
     });
     if (!groups.length) break;
     const rows = await db.storefrontEvent.findMany({
-      where: { partnerId, journey: { in: groups.map(g => g.journey) }, createdAt: { lt: now } },
+      where: { partnerId, step: { not: 'gallery' }, journey: { in: groups.map(g => g.journey) }, createdAt: { lt: now } },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       select: { journey: true, storeId: true, createdAt: true, sequence: true, step: true, mode: true,
         service: true, reason: true, outcome: true, saleId: true,
