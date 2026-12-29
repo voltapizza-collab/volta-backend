@@ -1,3 +1,4 @@
+import { renewalFilter, renewalModels, renewalSections } from "../services/offerRenewals.js";
 import express from "express";
 import { Prisma } from "@prisma/client";
 import { buildBackofficeNotifications } from "../services/backofficeNotifications.js";
@@ -51,10 +52,27 @@ export default function backofficeNotificationsRoutes(prisma) {
         console.warn("[backoffice-notifications] gift status unavailable", error.code);
         return [];
       }) : [];
+      // One summary per section even for thousands of codes. No customer data or codes in the feed.
+      const expiredOffers = await Promise.all(renewalSections.map(async section => {
+        if ((section === "coupons" && setup.hasCoupons === false) ||
+            (section === "qr" && setup.hasQrTokens === false) ||
+            (section === "promos" && !partner._count?.promos) ||
+            (section === "deals" && !partner._count?.directDiscounts)) return null;
+        try {
+          const totals = await prisma[renewalModels[section]].aggregate({
+            where: renewalFilter(partnerId, section, checkedAt),
+            _count: { _all: true }, _max: { expiresAt: true },
+          });
+          return { section, count: totals._count._all, latest: totals._max.expiresAt };
+        } catch (error) {
+          console.warn("[backoffice-notifications] renewals unavailable", section, error.code);
+          return null;
+        }
+      }));
       return res.json({
         ok: true,
         checkedAt: checkedAt.toISOString(),
-        notifications: buildBackofficeNotifications({ ...partner, ...setup, expiredGifts }, { now: checkedAt }),
+        notifications: buildBackofficeNotifications({ ...partner, ...setup, expiredGifts, expiredOffers: expiredOffers.filter(Boolean) }, { now: checkedAt }),
       });
     } catch (error) {
       console.error("[backoffice-notifications]", error);

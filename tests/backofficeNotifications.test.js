@@ -269,3 +269,18 @@ test('the expiry feed only selects published gifts whose end time has passed for
   assert.deepEqual(filter.select,{id:true,name:true,endsAt:true});
   assert.equal(response.notifications[0].action.incentiveId,2);
 });
+
+test('one expiry card per section, no codes, renewed campaigns drop out and zero SMS stays first',()=>{
+  const latest=new Date('2026-10-10T12:00Z');
+  const expiredOffers=['coupons','qr','promos','deals'].map((section,i)=>({section,count:i?1:500,latest}));
+  const feed=buildBackofficeNotifications({id:9,smsCredits:0,expiredOffers},{now:latest,announcements:[]});
+  assert.equal(feed[0].id,'sms-balance');
+  assert.equal(feed.length,5);
+  assert.match(feed[1].message,/500/);
+  for(const [i,row] of feed.slice(1).entries()){
+    assert.equal(row.action.target,'renew-'+expiredOffers[i].section);
+    assert.ok(validateAnnouncement(row));
+    assert.deepEqual(Object.keys(row.translations).sort(),['en','fr','it','pt']);
+  }
+  assert.equal(buildBackofficeNotifications({id:9,expiredOffers:[]},{announcements:[]}).length,0);
+});

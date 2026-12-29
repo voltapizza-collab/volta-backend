@@ -2033,3 +2033,55 @@ export function expiredGiftNotice(gift) {
     },
   };
 }
+
+const renewalNames = {
+  coupons: ["Cupones", "Coupons", "Buoni", "Coupons", "Cupões"],
+  qr: ["Tokens QR", "QR tokens", "Token QR", "Jetons QR", "Tokens QR"],
+  promos: ["Promos", "Promotions", "Promozioni", "Promotions", "Promoções"],
+  deals: ["Top Deals", "Top Deals", "Top Deals", "Top Deals", "Top Deals"],
+};
+
+export function expiredOfferNotice({ section, latest, count }) {
+  const [es, en, it, fr, pt] = renewalNames[section];
+  const target = "renew-" + section;
+  const action = count === 1;
+  return {
+    id: target, revision: +latest, severity: "warning", category: "notice",
+    requiresAction: false, publishedAt: latest.toISOString(),
+    title: es + " · ¡Se acabó el tiempo!",
+    message: {
+      coupons: (action ? "Ha caducado un cupón público sin entregar." : "Han caducado " + count + " cupones públicos sin entregar.") +
+        " Al renovar, cada cupón conserva su código y su descuento.",
+      qr: (action ? "Tu token QR ha caducado." : "Han caducado " + count + " tokens QR.") +
+        " Renueva las fechas y sigue usando el mismo QR sin volver a imprimirlo.",
+      promos: (action ? "Tu promo ha caducado." : "Han caducado " + count + " promos.") +
+        " Elige nuevas fechas para volver a ofrecer los mismos productos al mismo precio.",
+      deals: (action ? "Tu Top Deal ha caducado." : "Han caducado " + count + " Top Deals.") +
+        " Recupera el descuento con nuevas fechas. Se mantienen los límites y el historial de ventas.",
+    }[section],
+    action: { target, label: action ? { coupons:"Renovar cupón", qr:"Renovar token QR", promos:"Renovar promo", deals:"Renovar Top Deal" }[section] : "Elegir oferta" },
+    translations: {
+      en: { title: en + " · Time’s up!", message: action ? "An offer expired. Choose new dates and keep its history." :
+        count + " offers expired. Choose one to renew. Each keeps its history.", actionLabel: action ? "Renew" : "View expired offers" },
+      it: { title: it + " · Tempo scaduto!", message: action ? "Un’offerta è scaduta. Scegli nuove date e conserva lo storico." :
+        count + " offerte scadute. Scegli quale rinnovare mantenendo lo storico.", actionLabel: action ? "Rinnova" : "Vedi offerte scadute" },
+      fr: { title: fr + " · Le temps est écoulé !", message: action ? "Une offre a expiré. Choisissez de nouvelles dates en gardant son historique." :
+        count + " offres ont expiré. Choisissez celle à renouveler en gardant son historique.", actionLabel: action ? "Renouveler" : "Voir les offres expirées" },
+      pt: { title: pt + " · Acabou o tempo!", message: action ? "Uma oferta expirou. Escolha novas datas e mantenha o histórico." :
+        count + " ofertas expiraram. Escolha qual renovar, mantendo o histórico.", actionLabel: action ? "Renovar" : "Ver ofertas expiradas" },
+    },
+  };
+}
+
+backofficeAnnouncements.unshift({
+  id: 'renew-expired-offers-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  publishedAt: '2026-12-29T11:48:00.000Z', expiresAt: '2027-03-29T23:59:59.000Z',
+  title: 'Más tiempo para tus ofertas',
+  message: 'En Ofertas, pulsa Renovar para cambiar las fechas de un cupón público sin entregar, un token QR, una promo o un Top Deal caducado. También puedes hacerlo desde Avisos. Si caducan varios a la vez, elige cuál renovar y confirma las fechas.',
+  translations: {
+    en: { title: 'More time for your offers', message: 'In Offers, select Renew to change the dates of an expired unclaimed public coupon, QR token, promotion or Top Deal. You can also start from Notices. If several have expired, select one and confirm the dates.' },
+    it: { title: 'Più tempo per le tue offerte', message: 'In Offerte, premi Rinnova per cambiare le date di un buono pubblico non assegnato, un token QR, una promozione o un Top Deal scaduto. Puoi anche partire dagli avvisi. Se ne sono scaduti diversi, scegline uno e conferma le date.' },
+    fr: { title: 'Prolongez vos offres', message: 'Dans Offres, cliquez sur Renouveler pour modifier les dates d’un coupon public non attribué, d’un jeton QR, d’une promotion ou d’un Top Deal expiré. Vous pouvez aussi partir des notifications. Sélectionnez une offre et confirmez les dates.' },
+    pt: { title: 'Mais tempo para as suas ofertas', message: 'Em Ofertas, selecione Renovar para alterar as datas de um cupão público não atribuído, token QR, promoção ou Top Deal que tenha expirado. Também pode começar em Avisos. Escolha uma oferta e confirme as datas.' },
+  },
+});

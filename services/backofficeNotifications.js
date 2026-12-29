@@ -1,6 +1,6 @@
-import { expiredGiftNotice, backofficeAnnouncements, firstGiftNotice, firstCouponNotice, firstQrNotice, publicGalleryNotice, firstPromoNotice, firstDealNotice } from "../data/backofficeAnnouncements.js";
+import { expiredOfferNotice, expiredGiftNotice, backofficeAnnouncements, firstGiftNotice, firstCouponNotice, firstQrNotice, publicGalleryNotice, firstPromoNotice, firstDealNotice } from "../data/backofficeAnnouncements.js";
 
-export const NOTIFICATION_TARGETS = ["renew-gift", "first-gift", "first-coupon", "first-qr", "public-gallery", "first-promo", "first-deal", "sms-credits", "communications", "settings", "settings-tracking"];
+export const NOTIFICATION_TARGETS = ["renew-coupons", "renew-qr", "renew-promos", "renew-deals", "renew-gift", "first-gift", "first-coupon", "first-qr", "public-gallery", "first-promo", "first-deal", "sms-credits", "communications", "settings", "settings-tracking"];
 const priority = { critical: 0, urgent: 1, warning: 2, info: 3 };
 
 export function validateAnnouncement(item) {
@@ -77,6 +77,9 @@ export function buildBackofficeNotifications(partner, { now = new Date(), announ
     .map(({ partnerIds, ...item }) => ({ ...item, requiresAction: false }));
   for (const gift of partner.expiredGifts || []) {
     if (gift.endsAt && +gift.endsAt <= time) notices.push(expiredGiftNotice(gift));
+  }
+  for (const group of partner.expiredOffers || []) {
+    if (group.count > 0 && +group.latest <= time) notices.push(expiredOfferNotice(group));
   }
   const sms = buildSmsBalanceNotification(partner);
   if (sms) notices.push(sms);
