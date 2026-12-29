@@ -1895,11 +1895,26 @@ backofficeAnnouncements.unshift({
   id: 'catalog-mobile-search-gift-2026-12', revision: 1, category: 'improvement', severity: 'info',
   publishedAt: '2026-12-29T10:18:12.000Z', expiresAt: '2027-03-29T23:59:59.000Z',
   title: 'El regalo en primer lugar y la búsqueda a pantalla completa',
-  message: 'Pulsa «Configura tu primer regalo» al entrar al backoffice. En la carta, el botón explica cómo funcionan los regalos hasta que programes uno. Después muestra el día y la hora, la cuenta atrás y el siguiente regalo. La lupa abre la búsqueda a pantalla completa. Pulsa «Cerrar» para volver a tu sitio.',
+  message: 'En la carta, el botón explica cómo funcionan los regalos hasta que programes uno. Después muestra el día y la hora, la cuenta atrás y el siguiente regalo. La lupa abre la búsqueda a pantalla completa. Pulsa «Cerrar» para volver a tu sitio.',
   translations: {
-    en: { title: 'Gifts come first, with full-screen search', message: 'Choose “Set up your first gift” in the backoffice. The menu explains how gifts work until you schedule one. Then it shows the date and time, the countdown and the next gift. Tap search for full-screen results and Close to return to the same spot.' },
-    it: { title: 'Il regalo in primo piano e la ricerca a schermo intero', message: 'Scegli «Configura il primo regalo» nel backoffice. Il menu spiega come funzionano i regali finché non ne programmi uno. Poi mostra giorno e ora, il conto alla rovescia e il regalo successivo. La lente apre la ricerca a schermo intero. Premi Chiudi per tornare allo stesso punto.' },
-    fr: { title: 'Le cadeau en tête et la recherche en plein écran', message: 'Cliquez sur « Configurez votre premier cadeau » dans le backoffice. La carte explique comment obtenir un cadeau, puis affiche la date et l’heure du cadeau programmé, le compte à rebours et le cadeau suivant. La loupe ouvre la recherche en plein écran. Touchez Fermer pour retrouver votre place.' },
-    pt: { title: 'A oferta em primeiro lugar e a pesquisa em ecrã inteiro', message: 'Selecione «Configure a primeira oferta» no backoffice. A ementa explica como funcionam as ofertas até programar uma. Depois mostra o dia e a hora, a contagem decrescente e a oferta seguinte. A lupa abre a pesquisa em ecrã inteiro. Toque em Fechar para voltar ao mesmo ponto.' },
+    en: { title: 'Gifts come first, with full-screen search', message: 'The menu explains how gifts work until you schedule one. Then it shows the date and time, the countdown and the next gift. Tap search for full-screen results and Close to return to the same spot.' },
+    it: { title: 'Il regalo in primo piano e la ricerca a schermo intero', message: 'Il menu spiega come funzionano i regali finché non ne programmi uno. Poi mostra giorno e ora, il conto alla rovescia e il regalo successivo. La lente apre la ricerca a schermo intero. Premi Chiudi per tornare allo stesso punto.' },
+    fr: { title: 'Le cadeau en tête et la recherche en plein écran', message: 'La carte explique comment obtenir un cadeau, puis affiche la date et l’heure du cadeau programmé, le compte à rebours et le cadeau suivant. La loupe ouvre la recherche en plein écran. Touchez Fermer pour retrouver votre place.' },
+    pt: { title: 'A oferta em primeiro lugar e a pesquisa em ecrã inteiro', message: 'A ementa explica como funcionam as ofertas até programar uma. Depois mostra o dia e a hora, a contagem decrescente e a oferta seguinte. A lupa abre a pesquisa em ecrã inteiro. Toque em Fechar para voltar ao mesmo ponto.' },
   },
 });
+
+// Added by the notification service only when this partner has no incentives.
+export const firstGiftNotice = {
+  id: 'first-gift', revision: 1, category: 'notice', severity: 'info',
+  publishedAt: '2026-12-29T10:43:00.000Z',
+  title: '¡Dale chispa a tu motor!',
+  message: 'Tu carta ya tiene sitio para un regalo. Elige el producto, el importe mínimo y el horario. Cuando lo actives, tus clientes verán cómo conseguirlo.',
+  action: { target: 'first-gift', label: 'Configurar mi primer regalo' },
+  translations: {
+    en: { title: 'Give your engine a spark!', message: 'Your menu already has a spot for a gift. Choose the item, minimum spend and times. Once you activate it, customers will see how to earn it.', actionLabel: 'Set up my first gift' },
+    it: { title: 'Dai una scintilla al tuo motore!', message: 'Il tuo menu ha già uno spazio per un regalo. Scegli il prodotto, la spesa minima e gli orari. Quando lo attivi, i clienti vedranno come ottenerlo.', actionLabel: 'Configura il mio primo regalo' },
+    fr: { title: 'Donnez du peps à votre moteur !', message: 'Votre carte a déjà une place pour un cadeau. Choisissez le produit, le montant minimum et les horaires. Dès son activation, vos clients verront comment l’obtenir.', actionLabel: 'Configurer mon premier cadeau' },
+    pt: { title: 'Dê uma faísca ao seu motor!', message: 'A sua ementa já tem espaço para uma oferta. Escolha o produto, o valor mínimo e o horário. Quando a ativar, os clientes verão como a receber.', actionLabel: 'Configurar a minha primeira oferta' },
+  },
+};

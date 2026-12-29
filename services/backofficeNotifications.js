@@ -1,6 +1,6 @@
-import { backofficeAnnouncements } from "../data/backofficeAnnouncements.js";
+import { backofficeAnnouncements, firstGiftNotice } from "../data/backofficeAnnouncements.js";
 
-export const NOTIFICATION_TARGETS = ["sms-credits", "communications", "settings", "settings-tracking"];
+export const NOTIFICATION_TARGETS = ["first-gift", "sms-credits", "communications", "settings", "settings-tracking"];
 const priority = { critical: 0, urgent: 1, warning: 2, info: 3 };
 
 export function validateAnnouncement(item) {
@@ -61,7 +61,8 @@ export function buildSmsBalanceNotification(partner) {
 
 export function buildBackofficeNotifications(partner, { now = new Date(), announcements = backofficeAnnouncements } = {}) {
   const time = new Date(now).getTime();
-  const notices = announcements
+  const catalog = partner._count?.incentives === 0 ? [firstGiftNotice, ...announcements] : announcements;
+  const notices = catalog
     .filter((item) => validateAnnouncement(item) && Date.parse(item.publishedAt) <= time &&
       (!item.expiresAt || Date.parse(item.expiresAt) > time) &&
       (!item.partnerIds || item.partnerIds.includes(partner.id)))
@@ -70,5 +71,6 @@ export function buildBackofficeNotifications(partner, { now = new Date(), announ
   if (sms) notices.push(sms);
   return notices.sort((a, b) => priority[a.severity] - priority[b.severity] ||
     Number(b.requiresAction) - Number(a.requiresAction) ||
+    Number(b.id === firstGiftNotice.id) - Number(a.id === firstGiftNotice.id) ||
     (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0));
 }

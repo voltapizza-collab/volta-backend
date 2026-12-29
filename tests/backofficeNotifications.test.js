@@ -153,7 +153,7 @@ test("notification endpoint reads only the requested partner, prevents caching a
   assert.equal(response.headers.get("cache-control"), "private, no-store");
   assert.ok(Number.isFinite(Date.parse(body.checkedAt)));
   assert.equal(body.notifications[0].remaining, 10);
-  assert.deepEqual(calls[0], { where: { id: 7 }, select: { id: true, smsCredits: true, smsLowBalanceThreshold: true } });
+  assert.deepEqual(calls[0], { where: { id: 7 }, select: { id: true, smsCredits: true, smsLowBalanceThreshold: true, _count: { select: { incentives: true } } } });
   assert.equal((await fetch(`${base}/8`)).status, 404);
   assert.equal((await fetch(`${base}/9`)).status, 503);
 });
@@ -174,5 +174,20 @@ test("gift countdown and empty SMS guidance are available in all backoffice lang
       assert.ok(note.translations[locale].title);
       assert.ok(note.translations[locale].message);
     }
+  }
+});
+
+test('first gift is optional, follows SMS and is only for a confirmed empty incentive list', () => {
+  const options = { now: '2027-01-02T10:00:00Z' };
+  const notices = buildBackofficeNotifications({ ...partner, smsCredits: 0, _count: { incentives: 0 } }, options);
+  assert.equal(notices[0].id, 'sms-balance');
+  const first = notices.find(item => item.severity === 'info');
+  assert.equal(first.id, 'first-gift');
+  assert.equal(first.requiresAction, false);
+  assert.equal(first.action.target, 'first-gift');
+  assert.ok(validateAnnouncement(first));
+  assert.deepEqual(Object.keys(first.translations).sort(), ['en', 'fr', 'it', 'pt']);
+  for (const _count of [undefined, {}, { incentives: 1 }, { incentives: 15 }]) {
+    assert.ok(!buildBackofficeNotifications({ ...partner, _count }, options).some(item => item.id === first.id));
   }
 });

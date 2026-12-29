@@ -12,7 +12,7 @@ export default function backofficeNotificationsRoutes(prisma) {
     try {
       const partner = await prisma.partner.findUnique({
         where: { id: partnerId },
-        select: { id: true, smsCredits: true, smsLowBalanceThreshold: true },
+        select: { id: true, smsCredits: true, smsLowBalanceThreshold: true, _count: { select: { incentives: true } } },
       });
       if (!partner) return res.status(404).json({ ok: false, error: "partner_not_found" });
       const checkedAt = new Date();
