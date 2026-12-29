@@ -1,5 +1,6 @@
 import { multipartWebScope } from '../services/webAccess.js';
 import express from "express";
+import { promoDiagnostics } from "../services/promoDiagnostics.js";
 import { withProductReferences, promoProductIds } from "../services/productLinks.js";
 import multer from "multer";
 import { v2 as cloudinary } from "cloudinary";
@@ -202,6 +203,26 @@ const getPromoSoldCounts = async (prisma, partnerId) => {
 
 export default function promosRoutes(prisma) {
   const router = express.Router();
+
+  // GET checks saved offers. POST evaluates an unsaved selection without writing it.
+  async function checkAvailability(req, res) {
+    const partnerId = parsePositiveInt(req.query.partnerId);
+    if (!partnerId) return res.status(400).json({ error:"partnerId required" });
+    try {
+      const draft = req.method === "POST";
+      if (draft && !Array.isArray(req.body?.items)) return res.status(400).json({ error:"bad_items" });
+      const promos = draft ? [{id:null, items:parseItems(req.body.items)}] :
+        await prisma.promo.findMany({ where:{partnerId}, select:{id:true,items:true} });
+      if (draft && (!promos[0].items.length || promos[0].items.length !== req.body.items.length))
+        return res.status(400).json({ error:"bad_items" });
+      return res.json(await promoDiagnostics(prisma, partnerId, promos));
+    } catch (error) {
+      console.error("[promos.availability]",error.code || error.name);
+      return res.status(500).json({ error:"promo_check_failed" });
+    }
+  }
+  router.get("/availability", checkAvailability);
+  router.post("/availability", checkAvailability);
 
   router.get("/", async (req, res) => {
     const partnerId = parsePositiveInt(req.query.partnerId);
