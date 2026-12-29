@@ -1,6 +1,6 @@
-import { backofficeAnnouncements, firstGiftNotice } from "../data/backofficeAnnouncements.js";
+import { backofficeAnnouncements, firstGiftNotice, firstCouponNotice, firstQrNotice, publicGalleryNotice, firstPromoNotice, firstDealNotice } from "../data/backofficeAnnouncements.js";
 
-export const NOTIFICATION_TARGETS = ["first-gift", "sms-credits", "communications", "settings", "settings-tracking"];
+export const NOTIFICATION_TARGETS = ["first-gift", "first-coupon", "first-qr", "public-gallery", "first-promo", "first-deal", "sms-credits", "communications", "settings", "settings-tracking"];
 const priority = { critical: 0, urgent: 1, warning: 2, info: 3 };
 
 export function validateAnnouncement(item) {
@@ -61,7 +61,15 @@ export function buildSmsBalanceNotification(partner) {
 
 export function buildBackofficeNotifications(partner, { now = new Date(), announcements = backofficeAnnouncements } = {}) {
   const time = new Date(now).getTime();
-  const catalog = partner._count?.incentives === 0 ? [firstGiftNotice, ...announcements] : announcements;
+  const setup = [];
+  if (partner._count?.incentives === 0) setup.push(firstGiftNotice);
+  if (partner.hasCoupons === false) setup.push(firstCouponNotice);
+  if (partner.hasQrTokens === false) setup.push(firstQrNotice);
+  if (partner.hasCoupons === true && partner.hasPublicPool === false) setup.push(publicGalleryNotice);
+  if (partner._count?.promos === 0) setup.push(firstPromoNotice);
+  if (partner._count?.directDiscounts === 0) setup.push(firstDealNotice);
+  const catalog = [...setup, ...announcements];
+  const setupIds = new Set(setup.map(item => item.id));
   const notices = catalog
     .filter((item) => validateAnnouncement(item) && Date.parse(item.publishedAt) <= time &&
       (!item.expiresAt || Date.parse(item.expiresAt) > time) &&
@@ -71,6 +79,6 @@ export function buildBackofficeNotifications(partner, { now = new Date(), announ
   if (sms) notices.push(sms);
   return notices.sort((a, b) => priority[a.severity] - priority[b.severity] ||
     Number(b.requiresAction) - Number(a.requiresAction) ||
-    Number(b.id === firstGiftNotice.id) - Number(a.id === firstGiftNotice.id) ||
+    Number(setupIds.has(b.id)) - Number(setupIds.has(a.id)) ||
     (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0));
 }

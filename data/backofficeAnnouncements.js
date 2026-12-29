@@ -1918,3 +1918,73 @@ export const firstGiftNotice = {
     pt: { title: 'Dê uma faísca ao seu motor!', message: 'A sua ementa já tem espaço para uma oferta. Escolha o produto, o valor mínimo e o horário. Quando a ativar, os clientes verão como a receber.', actionLabel: 'Configurar a minha primeira oferta' },
   },
 };
+
+export const firstCouponNotice = {
+  id: 'first-coupon', revision: 1, category: 'notice', severity: 'info',
+  publishedAt: '2026-12-29T10:43:00.000Z',
+  title: '¡Pon tus cupones en marcha!',
+  message: 'Dales a tus clientes un motivo para volver. Elige el descuento y decide si quieres compartirlo en la galería o reservarlo para un grupo.',
+  action: { target: 'first-coupon', label: 'Crear mi primer cupón' },
+  translations: {
+    en: { title: 'Get your coupons rolling!', message: 'Give customers a reason to come back. Choose a discount and share it in the gallery or reserve it for a group.', actionLabel: 'Create my first coupon' },
+    it: { title: 'Metti in moto i tuoi buoni!', message: 'Dai ai clienti un motivo per tornare. Scegli lo sconto e decidi se mostrarlo in galleria o riservarlo a un gruppo.', actionLabel: 'Crea il mio primo buono' },
+    fr: { title: 'Lancez vos premiers coupons !', message: 'Donnez envie à vos clients de revenir. Choisissez une remise et publiez-la dans la galerie ou réservez-la à un groupe.', actionLabel: 'Créer mon premier coupon' },
+    pt: { title: 'Ponha os seus cupões em marcha!', message: 'Dê aos clientes um motivo para voltar. Escolha o desconto e decida se quer partilhá-lo na galeria ou reservá-lo para um grupo.', actionLabel: 'Criar o meu primeiro cupão' },
+  },
+};
+
+export const firstQrNotice = {
+  id: 'first-qr', revision: 1, category: 'notice', severity: 'info',
+  publishedAt: '2026-12-29T10:43:00.000Z',
+  title: '¡Pon tu QR a rodar!',
+  message: 'Convierte cada entrega en una invitación a volver. Crea un token QR con una oferta, imprímelo y ponlo en la bolsa para que tus clientes lleguen directamente a tu tienda.',
+  action: { target: 'first-qr', label: 'Crear mi primer token QR' },
+  translations: {
+    en: { title: 'Get your QR code rolling!', message: 'Turn every delivery into an invitation to return. Create a QR token with an offer, print it and add it to the bag so customers can go straight to your store.', actionLabel: 'Create my first QR token' },
+    it: { title: 'Metti in moto il tuo QR!', message: 'Trasforma ogni consegna in un invito a tornare. Crea un token QR con un’offerta, stampalo e mettilo nella busta per portare i clienti al tuo negozio.', actionLabel: 'Crea il mio primo token QR' },
+    fr: { title: 'Faites rouler votre QR code !', message: 'Transformez chaque livraison en invitation à revenir. Créez un jeton QR avec une offre, imprimez-le et glissez-le dans le sac pour guider vos clients vers votre boutique.', actionLabel: 'Créer mon premier jeton QR' },
+    pt: { title: 'Ponha o seu QR a circular!', message: 'Transforme cada entrega num convite para voltar. Crie um token QR com uma oferta, imprima-o e coloque-o no saco para levar os clientes à sua loja.', actionLabel: 'Criar o meu primeiro token QR' },
+  },
+};
+
+export const publicGalleryNotice = {
+  id: 'public-gallery', revision: 1, category: 'notice', severity: 'info',
+  publishedAt: '2026-12-29T10:43:00.000Z',
+  title: '¡Enciende tu escaparate!',
+  message: 'Dale visibilidad a una oferta en la galería de cupones. Selecciona «Público», elige el descuento y las zonas donde quieres mostrarlo. Tus cupones privados seguirán siendo privados.',
+  action: { target: 'public-gallery', label: 'Preparar un cupón público' },
+  translations: {
+    en: { title: 'Light up your storefront!', message: 'Show an offer in the coupon gallery. Choose Public, set a discount and select the areas where it should appear. Your private coupons will stay private.', actionLabel: 'Set up a public coupon' },
+    it: { title: 'Accendi la tua vetrina!', message: 'Mostra un’offerta nella galleria dei buoni. Scegli Pubblico, imposta lo sconto e seleziona le zone. I tuoi buoni privati resteranno privati.', actionLabel: 'Prepara un buono pubblico' },
+    fr: { title: 'Illuminez votre vitrine !', message: 'Affichez une offre dans la galerie de coupons. Choisissez Public, la remise et les zones concernées. Vos coupons privés resteront privés.', actionLabel: 'Préparer un coupon public' },
+    pt: { title: 'Ilumine a sua montra!', message: 'Mostre uma oferta na galeria de cupões. Selecione Público, o desconto e as zonas onde quer apresentar a oferta. Os seus cupões privados continuarão privados.', actionLabel: 'Preparar um cupão público' },
+  },
+};
+
+export const firstPromoNotice = {
+  id: 'first-promo', revision: 1, category: 'notice', severity: 'info',
+  publishedAt: '2026-12-29T10:43:00.000Z',
+  title: '¡Arranca con una promo!',
+  message: '¿Qué productos van mejor juntos? Reúne tus favoritos en una promo, ponle precio y elige cuándo ofrecerla en tu carta.',
+  action: { target: 'first-promo', label: 'Crear mi primera promo' },
+  translations: {
+    en: { title: 'Kick off your first promotion!', message: 'Which products go well together? Combine your favourites in a promotion, set a price and choose when to offer it on your menu.', actionLabel: 'Create my first promotion' },
+    it: { title: 'Parti con una promo!', message: 'Quali prodotti stanno bene insieme? Riunisci i tuoi preferiti in una promo, scegli il prezzo e quando proporla nel menu.', actionLabel: 'Crea la mia prima promo' },
+    fr: { title: 'Démarrez avec une promo !', message: 'Quels produits vont bien ensemble ? Réunissez vos favoris dans une promo, fixez le prix et choisissez quand la proposer sur la carte.', actionLabel: 'Créer ma première promo' },
+    pt: { title: 'Arranque com uma promoção!', message: 'Que produtos combinam melhor? Junte os seus favoritos numa promoção, defina o preço e escolha quando a apresentar na ementa.', actionLabel: 'Criar a minha primeira promoção' },
+  },
+};
+
+export const firstDealNotice = {
+  id: 'first-deal', revision: 1, category: 'notice', severity: 'info',
+  publishedAt: '2026-12-29T10:43:00.000Z',
+  title: '¡Dale turbo a tu producto estrella!',
+  message: 'Con un Top Deal, tus clientes ven el descuento directamente en la carta, sin introducir códigos. Elige el producto, la rebaja y el horario.',
+  action: { target: 'first-deal', label: 'Crear mi primer Top Deal' },
+  translations: {
+    en: { title: 'Turbocharge your star product!', message: 'With a Top Deal, customers see the discount on the menu without entering a code. Choose the product, discount and times.', actionLabel: 'Create my first Top Deal' },
+    it: { title: 'Metti il turbo al tuo prodotto di punta!', message: 'Con un Top Deal i clienti vedono lo sconto nel menu senza inserire codici. Scegli il prodotto, lo sconto e gli orari.', actionLabel: 'Crea il mio primo Top Deal' },
+    fr: { title: 'Donnez un coup de turbo à votre produit phare !', message: 'Avec un Top Deal, la remise apparaît sur la carte sans avoir à saisir de code. Choisissez le produit, la remise et les horaires.', actionLabel: 'Créer mon premier Top Deal' },
+    pt: { title: 'Dê turbo ao seu produto estrela!', message: 'Com um Top Deal, os clientes veem o desconto na ementa sem introduzir códigos. Escolha o produto, o desconto e o horário.', actionLabel: 'Criar o meu primeiro Top Deal' },
+  },
+};

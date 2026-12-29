@@ -10,7 +10,7 @@ import { qrCustomerMetricsAnnouncement } from '../data/backofficeAnnouncements.j
 import express from "express";
 import { backofficeAnnouncements } from "../data/backofficeAnnouncements.js";
 import { buildSmsBalanceNotification, buildBackofficeNotifications, validateAnnouncement } from "../services/backofficeNotifications.js";
-import backofficeNotificationsRoutes from "../routes/backofficeNotifications.js";
+import backofficeNotificationsRoutes, { couponSetup } from "../routes/backofficeNotifications.js";
 
 const partner = { id: 7, smsCredits: 10, smsLowBalanceThreshold: 50 };
 test('storefront navigation announcement is published with all translations after production verification', () => {
@@ -132,7 +132,7 @@ test("translated release content is delivered and invalid translations are rejec
 
 test("notification endpoint reads only the requested partner, prevents caching and handles failures", async (t) => {
   const calls = [];
-  const prisma = { partner: { findUnique: async (args) => {
+  const prisma = { coupon: { findFirst: async () => null }, partner: { findUnique: async (args) => {
     calls.push(args);
     if (args.where.id === 9) throw new Error("Unavailable");
     return args.where.id === 7 ? partner : null;
@@ -153,7 +153,7 @@ test("notification endpoint reads only the requested partner, prevents caching a
   assert.equal(response.headers.get("cache-control"), "private, no-store");
   assert.ok(Number.isFinite(Date.parse(body.checkedAt)));
   assert.equal(body.notifications[0].remaining, 10);
-  assert.deepEqual(calls[0], { where: { id: 7 }, select: { id: true, smsCredits: true, smsLowBalanceThreshold: true, _count: { select: { incentives: true } } } });
+  assert.deepEqual(calls[0], { where: { id: 7 }, select: { id: true, smsCredits: true, smsLowBalanceThreshold: true, _count: { select: { incentives: true, promos: true, directDiscounts: true } } } });
   assert.equal((await fetch(`${base}/8`)).status, 404);
   assert.equal((await fetch(`${base}/9`)).status, 503);
 });
@@ -189,5 +189,47 @@ test('first gift is optional, follows SMS and is only for a confirmed empty ince
   assert.deepEqual(Object.keys(first.translations).sort(), ['en', 'fr', 'it', 'pt']);
   for (const _count of [undefined, {}, { incentives: 1 }, { incentives: 15 }]) {
     assert.ok(!buildBackofficeNotifications({ ...partner, _count }, options).some(item => item.id === first.id));
+  }
+});
+
+test('coupon, QR and public gallery prompts are independent and actionable', async () => {
+  const setup = flags => buildBackofficeNotifications({id: 4, ...flags},
+    {now:'2027-01-01T12:00Z', announcements:[]});
+  assert.deepEqual(setup({}), []);
+  const fresh = setup({hasCoupons:false,hasQrTokens:false,hasPublicPool:false});
+  assert.deepEqual(fresh.map(row => row.id), ['first-coupon','first-qr']);
+  const privateOnly = setup({hasCoupons:true,hasQrTokens:true,hasPublicPool:false});
+  assert.deepEqual(privateOnly.map(row => row.id), ['public-gallery']);
+  assert.deepEqual(setup({hasCoupons:true,hasQrTokens:true,hasPublicPool:true}), []);
+  for (const row of [...fresh,...privateOnly]) {
+    assert.ok(validateAnnouncement(row));
+    assert.equal(row.action.target,row.id);
+    assert.deepEqual(Object.keys(row.translations).sort(), ['en','fr','it','pt']);
+  }
+  const queries = [];
+  const coupon = { fields: {usageLimit:'column'}, findFirst: async q => {
+    queries.push(q);
+    return q.where.visibility || q.where.campaign ? null : {id: 2};
+  }};
+  const flags = await couponSetup(coupon, 4, new Date());
+  assert.deepEqual(flags, {hasCoupons:true,hasQrTokens:false,hasPublicPool:false});
+  assert.ok(queries.every(q => q.where.partnerId === 4 && Object.keys(q.select).join() === 'id'));
+  assert.equal(queries[0].where.sourceQrId, null);
+  assert.equal(queries[1].where.campaign, 'CHANNEL_SHIFT');
+  assert.equal(queries[2].where.visibility, 'PUBLIC');
+  assert.equal(queries[2].where.status, 'ACTIVE');
+  assert.equal(queries[2].where.assignedToId, null);
+});
+
+test('promos and direct discounts each have their own notice and do not depend on other features', () => {
+  const notices = _count => buildBackofficeNotifications({id: 4, _count},
+    {now:'2027-01-01T10:00Z', announcements:[]});
+  assert.deepEqual(notices({promos:1, directDiscounts:1}), []);
+  assert.deepEqual(notices({promos:0, directDiscounts:1}).map(row => row.id), ['first-promo']);
+  assert.deepEqual(notices({promos:2, directDiscounts:0}).map(row => row.id), ['first-deal']);
+  for (const row of notices({promos:0, directDiscounts:0})) {
+    assert.ok(validateAnnouncement(row));
+    assert.equal(row.action.target,row.id);
+    assert.deepEqual(Object.keys(row.translations).sort(), ['en','fr','it','pt']);
   }
 });
