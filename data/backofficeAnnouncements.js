@@ -1890,3 +1890,16 @@ backofficeAnnouncements.unshift({
     pt: { title: 'A oferta e a contagem decrescente junto ao carrinho', message: 'No telemóvel, os clientes veem a oferta e quanto falta gastar junto ao carrinho. Se houver hora de fim, o relógio fica vermelho nos últimos cinco minutos. Em Incentivos, ajuste o valor, o tamanho e o horário.' },
   },
 });
+
+backofficeAnnouncements.unshift({
+  id: 'catalog-mobile-search-gift-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  publishedAt: '2026-12-29T10:18:12.000Z', expiresAt: '2027-03-29T23:59:59.000Z',
+  title: 'El regalo en primer lugar y la búsqueda a pantalla completa',
+  message: 'En la carta móvil, el regalo aparece antes de la lupa y el carrito. El titular alterna el anuncio y la hora de hoy, con el producto y el importe siempre visibles. Toca la lupa para buscar por nombre o ingrediente y pulsa «Cerrar» para volver al mismo punto de la carta.',
+  translations: {
+    en: { title: 'Gifts come first, with full-screen search', message: 'On mobile, the gift appears before search and the cart. The headline alternates between the announcement and today’s start time while the product and amount stay visible. Tap search to find a product or ingredient, then tap Close to return to the same spot on the menu.' },
+    it: { title: 'Il regalo in primo piano e la ricerca a schermo intero', message: 'Nel menu mobile il regalo precede la lente e il carrello. Il titolo alterna l’annuncio e l’ora di oggi, lasciando visibili prodotto e importo. Tocca la lente per cercare un nome o un ingrediente e premi Chiudi per tornare allo stesso punto del menu.' },
+    fr: { title: 'Le cadeau en tête et la recherche en plein écran', message: 'Sur mobile, le cadeau précède la loupe et le panier. Le titre alterne entre l’annonce et l’heure du jour. Le produit et le montant restent visibles. Touchez la loupe pour chercher un produit ou un ingrédient, puis Fermer pour retrouver votre place dans le menu.' },
+    pt: { title: 'A oferta em primeiro lugar e a pesquisa em ecrã inteiro', message: 'No telemóvel, a oferta aparece antes da lupa e do carrinho. O título alterna entre o anúncio e a hora de hoje, mantendo o produto e o valor visíveis. Toque na lupa para pesquisar por nome ou ingrediente e em Fechar para voltar ao mesmo ponto da ementa.' },
+  },
+});
