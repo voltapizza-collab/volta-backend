@@ -72,6 +72,9 @@ test('HTTP boundary denies anonymous, foreign ownership, role escalation and unk
   t.after(() => new Promise(resolve => { server.closeAllConnections(); server.close(resolve); }));
   const request = (path, session = bo, method = 'GET', body) => fetch(`http://127.0.0.1:${server.address().port}${path}`, {
     method, headers: { ...(session ? { Authorization: `Bearer ${session.sessionToken}` } : {}), 'Content-Type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) });
+  assert.equal((await request('/api/coupons/renewals?section=qr&partnerId=1')).status,200);
+  assert.equal((await request('/api/coupons/renewals',bo,'PATCH',{partnerId:2})).status,403);
+  assert.equal((await request('/api/coupons/renewals',bo,'PATCH',{partnerId:1})).status,200);
   assert.equal((await request('/api/incentives/8/renew',bo,'PATCH',{partnerId:1})).status,200);
   assert.equal((await request('/api/incentives/9/renew',bo,'PATCH',{partnerId:1})).status,403);
   assert.equal((await request('/api/myorders/pending', null)).status, 401);

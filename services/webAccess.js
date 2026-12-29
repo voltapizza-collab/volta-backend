@@ -128,7 +128,7 @@ export async function authorizeBackoffice(db, req, path) {
   ];
   for (const [pattern, model] of resources) if ((match = pattern.exec(path))) { await assertOwned(db, s, model, match[1]); return; }
   // Lists always receive the authenticated partner, never an optional all-business filter.
-  const lists = /^\/(?:stores|customers(?:\/(?:admin|search|segment-stats|resegment))?|pizzas(?:\/overview)?|promos|direct-discounts|incentives|ingredient-extras(?:\/all|\/\d+)?|ingredient-category-uses(?:\/all|\/\d+)?|myorders\/(?:pending|summary)|coupons\/(?:channel-shift-qr|bulk-generate|push-customer|metrics|performance|manage|redemptions|gallery-pools(?:\/order)?)|communications\/sms\/(?:preview|send)|product-reviews\/analytics\/summary|tracking-alerts)$/;
+  const lists = /^\/(?:stores|customers(?:\/(?:admin|search|segment-stats|resegment))?|pizzas(?:\/overview)?|promos|direct-discounts|incentives|ingredient-extras(?:\/all|\/\d+)?|ingredient-category-uses(?:\/all|\/\d+)?|myorders\/(?:pending|summary)|coupons\/(?:channel-shift-qr|bulk-generate|push-customer|metrics|performance|manage|renewals|redemptions|gallery-pools(?:\/order)?)|communications\/sms\/(?:preview|send)|product-reviews\/analytics\/summary|tracking-alerts)$/;
   if (lists.test(path) || (read && path === '/storefront-funnel/summary')) {
     Object.defineProperty(req, 'query', { value: { ...req.query, partnerId: String(s.partnerId) }, configurable: true });
     if (!read && req.body && !req.is('multipart/form-data')) req.body.partnerId = s.partnerId;

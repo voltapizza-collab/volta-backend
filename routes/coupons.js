@@ -1,3 +1,4 @@
+import { registerOfferRenewals } from "../services/offerRenewals.js";
 import { offerPerformance, offerSections } from '../services/offerPerformance.js';
 import { findCheckoutAttempt } from "../services/checkoutRecovery.js";
 import express from "express";
@@ -2790,6 +2791,8 @@ export default function couponsRoutes(prisma, { sendQrSms = sendCouponSms } = {}
     }
   });
 
+  registerOfferRenewals(router, prisma);
+
   router.get("/manage", async (req, res) => {
     res.set("Cache-Control", "private, no-store");
     const partnerId = parsePositiveInt(req.query.partnerId);
@@ -2811,7 +2814,7 @@ export default function couponsRoutes(prisma, { sendQrSms = sendCouponSms } = {}
     try {
       const size = 20;
       const select = {
-        id:true, code:true, status:true, visibility:true, assignedToId:true, usedCount:true,
+        id:true, code:true, status:true, visibility:true, assignedToId:true, usedCount:true, usedAt:true, usageLimit:true, usageUnlimited:true,
         activeFrom:true, expiresAt:true, windowStart:true, windowEnd:true, createdAt:true,
         percent:true, percentMin:true, percentMax:true, amount:true, kind:true, variant:true,
         campaign:true, meta:true, gameId:true, segments:true,
@@ -2834,6 +2837,7 @@ export default function couponsRoutes(prisma, { sendQrSms = sendCouponSms } = {}
           title:buildCouponTitle(row), type:buildCouponType(row), visibility:row.visibility,
           status:row.status, createdAt:row.createdAt, activeFrom:row.activeFrom, expiresAt:row.expiresAt,
           windowStart:row.windowStart, windowEnd:row.windowEnd, editable,
+          renewable:editable && !row.usedAt && (row.usageUnlimited || row.usageLimit > 0),
           ...(editable && { revision:snapshot(row), percent:row.percent, amount:row.amount }),
         };
       });
