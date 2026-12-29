@@ -78,6 +78,9 @@ test('authenticated GET and draft POST are scoped to one business and reject for
   assert.equal((await fetch(url+'?partnerId=10')).status,403);
   assert.equal((await post([{...fixed,pizzaId:999}])).status,403);
   assert.equal((await post([])).status,400);
+  const legacy=await (await post([{name:'2 pizzas L',quantity:1}])).json();
+  assert.equal(legacy.reports[0].blocked[0].issues[0].name,'2 pizzas L');
+  assert.equal(legacy.reports[0].blocked.length,2);
   const saved=await (await fetch(url)).json();
   assert.equal(saved.reports[0].blocked[0].storeName,'Centro');
   assert.deepEqual((await (await post([fixed])).json()).reports,[{id:null,blocked:[]}]);

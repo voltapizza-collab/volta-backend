@@ -81,7 +81,7 @@ const parseNullableMinutes = (value) => {
     : null;
 };
 
-const parseItems = (value) => {
+const parseItems = (value, { diagnose = false } = {}) => {
   const source = typeof value === "string" ? JSON.parse(value || "[]") : value;
   if (!Array.isArray(source)) return [];
 
@@ -136,13 +136,14 @@ const parseItems = (value) => {
         priceBySize,
       };
     })
-    .filter((item) =>
+    // Keep incomplete legacy references in the preview so their names can be reported.
+    .filter((item) => diagnose || (
       item.type === "CHOICE"
         ? item.choiceType === "PRODUCTS"
           ? item.optionProductIds.length
           : item.categoryId || item.categoryName
         : item.pizzaId && item.name
-    );
+    ));
 };
 
 const uploadPromoImage = async (file, partnerId) => {
@@ -211,9 +212,9 @@ export default function promosRoutes(prisma) {
     try {
       const draft = req.method === "POST";
       if (draft && !Array.isArray(req.body?.items)) return res.status(400).json({ error:"bad_items" });
-      const promos = draft ? [{id:null, items:parseItems(req.body.items)}] :
+      const promos = draft ? [{id:null, items:parseItems(req.body.items, {diagnose:true})}] :
         await prisma.promo.findMany({ where:{partnerId}, select:{id:true,items:true} });
-      if (draft && (!promos[0].items.length || promos[0].items.length !== req.body.items.length))
+      if (draft && !promos[0].items.length)
         return res.status(400).json({ error:"bad_items" });
       return res.json(await promoDiagnostics(prisma, partnerId, promos));
     } catch (error) {
