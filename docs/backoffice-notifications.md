@@ -355,3 +355,6 @@ Validación: 52 pruebas de contratación, correos, modalidades y acceso; 10 de i
 
 `storefrontCheckoutContextAnnouncementDraft` se activa en ES/EN/IT/FR/PT tras verificar backend `1c781e7` y después storefront `339a48d`, ambos en SUCCESS. El retorno incompleto y la cancelación conservaron el carrito en producción. La confirmación válida y el aislamiento A/B se verificaron con datos locales en navegador y pruebas automatizadas; sin cargos reales. Reutiliza configuraciones existentes. [Alcance, pruebas y orden de publicación](storefront-checkout-context.md).
 
+## Identidad de enlaces comerciales · 29 de diciembre de 2026
+
+Se activa la revisión 1 de `commercialPreviewAnnouncementDraft` en los cinco idiomas tras comprobar el backend `834b3ab` y el storefront `0364d56` en producción. Las 13 rutas públicas devolvieron la identidad esperada con siete agentes simulados. Se comprobaron 26 cupones públicos y tres campañas QR con datos reales sin consumirlos ni enviar SMS. Los contadores se conservaron. La presentación final en cada aplicación de mensajería depende de su cliente y su caché.
