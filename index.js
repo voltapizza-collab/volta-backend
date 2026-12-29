@@ -53,6 +53,7 @@ import productReviewsRoutes from "./routes/productReviews.js";
 import onboardingRoutes from "./routes/onboarding.js";
 import { startProductReviewWorker } from "./services/productReviews.js";
 import { validateTelnyxEnv } from "./services/telnyx.js";
+import { commercialPreview } from "./services/commercialPreview.js";
 import prisma, { withRequestMetrics } from "./services/prisma.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -203,6 +204,7 @@ app.use(
 
 app.use("/api/auth", webAuthRoutes(prisma));
 app.use(webAccess(prisma));
+app.post("/api/commercial-preview", commercialPreview(prisma));
 app.use('/api/attendance', attendancePos(prisma));
 app.use('/api/staff', attendanceAdmin(prisma));
 

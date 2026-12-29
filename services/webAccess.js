@@ -13,6 +13,7 @@ export function isPublicWebRoute(method, path) {
   if (method === 'POST' && path === '/storefront-studies/count') return true;
   if (method === 'POST' && path === '/storefront-funnel/events') return true;
   if (method === 'POST' && path === '/onboarding/demo-requests') return true;
+  if (method === 'POST' && path === '/commercial-preview') return true;
   const read = ['GET', 'HEAD'].includes(method);
   if (read && /^\/(?:health|backoffice(?:\/[^/]+)?|Backoffice(?:\/[^/]+)?)$/.test(path)) return true;
   if (read && path === '/') return true;

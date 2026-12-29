@@ -1,5 +1,18 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
+// Activate after both the preview endpoint and storefront HTML are live.
+export const commercialPreviewAnnouncementDraft = {
+  id: 'commercial-link-previews-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Tu pizzería aparece primero al compartir enlaces',
+  message: 'Revisa el nombre y el logotipo en el backoffice. Los enlaces de tu tienda, carta y cupones los usan en la vista previa. Tus códigos QR siguen funcionando. Algunas aplicaciones pueden tardar en actualizar la imagen.',
+  translations: {
+    en: { title: 'Your pizzeria comes first in shared links', message: 'Check your name and logo in the backoffice. Your store, menu and coupon links use them in previews. Existing QR codes still work. Some apps may take time to refresh the image.' },
+    it: { title: 'La tua pizzeria in primo piano nei link condivisi', message: 'Controlla nome e logo nel backoffice. Le anteprime dei link a negozio, menu e coupon li usano. I codici QR restano validi. Alcune app possono impiegare tempo per aggiornare l’immagine.' },
+    fr: { title: 'Votre pizzeria en tête des liens partagés', message: 'Vérifiez votre nom et votre logo dans le backoffice. Ils apparaissent dans les aperçus des liens vers la boutique, la carte et les coupons. Vos codes QR restent valables. Certaines applications peuvent tarder à actualiser l’image.' },
+    pt: { title: 'A sua pizzaria em destaque nos links partilhados', message: 'Verifique o nome e o logótipo no backoffice. As pré-visualizações da loja, da ementa e dos cupões usam estes dados. Os códigos QR continuam válidos. Algumas aplicações podem demorar a atualizar a imagem.' },
+  },
+};
+
 // Publish after the tracking and kitchen interfaces have rolled out together.
 export const storefrontScheduleChangeAnnouncementDraft = {
   id: 'storefront-schedule-request-2026-12', revision: 1, category: 'improvement', severity: 'info',

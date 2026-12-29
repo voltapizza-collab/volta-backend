@@ -1,3 +1,4 @@
+import { findCouponByInputCode, normalizeCouponInputCode } from "../services/couponLookup.js";
 import { registerOfferRenewals } from "../services/offerRenewals.js";
 import { offerPerformance, offerSections } from '../services/offerPerformance.js';
 import { findCheckoutAttempt } from "../services/checkoutRecovery.js";
@@ -707,9 +708,6 @@ const buildGalleryPoolCards = (rows, now = nowInTZ()) => {
     });
 };
 
-const normalizeCouponInputCode = (value = "") =>
-  String(value || "").trim().toUpperCase().replace(/\s+/g, "");
-
 const normalizeQrCouponCode = (value = "") =>
   String(value || "")
     .trim()
@@ -717,31 +715,6 @@ const normalizeQrCouponCode = (value = "") =>
     .replace(/\s+/g, "_")
     .replace(/[^A-Z0-9_-]/g, "")
     .slice(0, 80);
-
-const buildCouponLookupCodes = (code) => {
-  const normalized = normalizeCouponInputCode(code);
-  if (!normalized) return [];
-
-  const candidates = [normalized];
-  if (!normalized.startsWith("VOL-")) {
-    candidates.push(`VOL-${normalized}`);
-  }
-
-  return [...new Set(candidates)];
-};
-
-const findCouponByInputCode = async (prisma, code) => {
-  const candidates = buildCouponLookupCodes(code);
-  if (!candidates.length) return null;
-
-  const rows = await prisma.coupon.findMany({
-    where: { code: { in: candidates } },
-  });
-
-  return rows.sort(
-    (left, right) => candidates.indexOf(left.code) - candidates.indexOf(right.code)
-  )[0] || null;
-};
 
 const buildTypeWhere = (type, key) => {
   if (type === "SURPRISE_AMOUNT" || key === "SURPRISE") {
