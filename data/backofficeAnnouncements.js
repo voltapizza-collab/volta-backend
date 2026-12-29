@@ -1988,3 +1988,16 @@ export const firstDealNotice = {
     pt: { title: 'Dê turbo ao seu produto estrela!', message: 'Com um Top Deal, os clientes veem o desconto na ementa sem introduzir códigos. Escolha o produto, o desconto e o horário.', actionLabel: 'Criar o meu primeiro Top Deal' },
   },
 };
+
+backofficeAnnouncements.unshift({
+  id: 'offers-performance-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  publishedAt: '2026-12-29T11:03:34.000Z', expiresAt: '2027-03-29T23:59:59.000Z',
+  title: '¿Cómo van tus ofertas?',
+  message: 'En Ofertas, entra en una sección y pulsa «Ver seguimiento» para comparar hoy, esta semana y los últimos 30 días. En Cupones también puedes editar códigos públicos sin entregar y abrir Coupon Gallery para consultar visitas y retiradas. Las visitas se miden desde ahora en sesiones con permiso de analítica.',
+  translations: {
+    en: { title: 'How are your offers doing?', message: 'Open a section in Offers and choose “Ver seguimiento” to compare today, this week and the last 30 days. In Coupons, edit unclaimed public coupons and open Coupon Gallery to check visits and claims. Visit counts start now and include sessions with analytics consent.' },
+    it: { title: 'Come vanno le tue offerte?', message: 'Apri una sezione di Offerte e premi «Ver seguimiento» per confrontare oggi, la settimana e gli ultimi 30 giorni. In Buoni puoi modificare i codici pubblici non assegnati e consultare visite e ritiri in Coupon Gallery. Da ora le visite contano le sessioni con consenso alle analisi.' },
+    fr: { title: 'Comment se portent vos offres ?', message: 'Dans Offres, ouvrez une rubrique et choisissez « Ver seguimiento » pour comparer la journée, la semaine et les 30 derniers jours. Dans Coupons, modifiez les codes publics non attribués et consultez les visites et retraits dans Coupon Gallery. Les visites sont comptées dès maintenant avec consentement à la mesure d’audience.' },
+    pt: { title: 'Como estão a funcionar as suas ofertas?', message: 'Abra uma secção de Ofertas e selecione «Ver seguimiento» para comparar o dia, a semana e os últimos 30 dias. Em Cupões pode editar códigos públicos não atribuídos e consultar visitas e levantamentos na Coupon Gallery. A partir de agora, as visitas contam sessões com autorização para análise.' },
+  },
+});
