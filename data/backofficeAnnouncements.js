@@ -2001,3 +2001,16 @@ backofficeAnnouncements.unshift({
     pt: { title: 'Como estão a funcionar as suas ofertas?', message: 'Abra uma secção de Ofertas e selecione «Ver seguimiento» para comparar o dia, a semana e os últimos 30 dias. Em Cupões pode editar códigos públicos não atribuídos e consultar visitas e levantamentos na Coupon Gallery. A partir de agora, as visitas contam sessões com autorização para análise.' },
   },
 });
+
+backofficeAnnouncements.unshift({
+  id: 'incentive-validity-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  publishedAt: '2026-12-29T11:21:23.389Z', expiresAt: '2027-03-29T23:59:59.000Z',
+  title: 'Revisa cuándo vence cada regalo',
+  message: 'En Ofertas → Incentivos verás las fechas de inicio y fin junto al horario diario. Los regalos caducados salen de la agenda. Para volver a ofrecer uno, pulsa Editar y revisa la fecha de vencimiento. En la carta, toca el regalo para ver el producto, el mínimo y la cuenta atrás.',
+  translations: {
+    en: { title: 'Check when each gift expires', message: 'Under Offers → Incentives, the start and end dates appear alongside the daily hours. Expired gifts leave the schedule. To offer one again, edit its end date. In the menu, tap the gift to see the item, minimum spend and countdown.' },
+    it: { title: 'Controlla quando scade ogni regalo', message: 'In Offerte → Incentivi trovi le date di inizio e fine accanto agli orari giornalieri. I regali scaduti escono dal calendario. Per riproporli, modifica la scadenza. Nel menu tocca il regalo per vedere il prodotto, la spesa minima e il conto alla rovescia.' },
+    fr: { title: 'Vérifiez la date de fin de chaque cadeau', message: 'Dans Offres → Incitations, les dates de début et de fin figurent à côté des horaires. Les cadeaux expirés quittent le calendrier. Pour les proposer à nouveau, modifiez la date de fin. Sur la carte, touchez le cadeau pour voir le produit, le minimum et le compte à rebours.' },
+    pt: { title: 'Veja quando termina cada oferta', message: 'Em Ofertas → Incentivos, consulte as datas de início e fim junto ao horário diário. As ofertas expiradas saem da agenda. Para voltar a propor uma oferta, edite a data de fim. Na ementa, toque no presente para ver o produto, o valor mínimo e a contagem decrescente.' },
+  },
+});
