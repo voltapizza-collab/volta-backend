@@ -43,10 +43,18 @@ export default function backofficeNotificationsRoutes(prisma) {
         console.warn("[backoffice-notifications] coupon status unavailable", error.code);
         return {};
       });
+      const expiredGifts = partner._count?.incentives ? await prisma.incentive.findMany({
+        where: { partnerId, active: true, endsAt: { lte: checkedAt } },
+        select: { id: true, name: true, endsAt: true },
+        orderBy: [{ endsAt: "desc" }, { id: "desc" }],
+      }).catch(error => {
+        console.warn("[backoffice-notifications] gift status unavailable", error.code);
+        return [];
+      }) : [];
       return res.json({
         ok: true,
         checkedAt: checkedAt.toISOString(),
-        notifications: buildBackofficeNotifications({ ...partner, ...setup }, { now: checkedAt }),
+        notifications: buildBackofficeNotifications({ ...partner, ...setup, expiredGifts }, { now: checkedAt }),
       });
     } catch (error) {
       console.error("[backoffice-notifications]", error);

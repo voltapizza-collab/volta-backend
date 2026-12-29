@@ -233,3 +233,39 @@ test('promos and direct discounts each have their own notice and do not depend o
     assert.deepEqual(Object.keys(row.translations).sort(), ['en','fr','it','pt']);
   }
 });
+
+test('expired gifts are targeted, translated and change identity on a later expiry',()=>{
+  const endsAt = new Date('2026-12-22T18:22:00Z');
+  const gift={id:2,name:'Panzerotti Free',endsAt};
+  const feed=(date,items)=>buildBackofficeNotifications({...partner,smsCredits:0,expiredGifts:items},{now:date,announcements:[]});
+  assert.equal(feed(+endsAt-1,[gift]).length,1);
+  const [sms,note]=feed(endsAt,[gift]);
+  assert.equal(sms.id,'sms-balance');
+  assert.equal(note.id,'renew-gift');
+  assert.equal(note.action.incentiveId,2);
+  assert.match(note.message,/Panzerotti Free/);
+  assert.match(note.message,/22 dic/);
+  assert.equal(Object.keys(note.translations).length,4);
+  const later=new Date(+endsAt+60000);
+  assert.notEqual(feed(later,[{...gift,endsAt:later}])[1].revision,note.revision);
+  assert.equal(feed(later,[]).length,1);
+});
+
+test('the expiry feed only selects published gifts whose end time has passed for this business',async t=>{
+  let filter;
+  const db={
+    coupon:{findFirst:async()=>null},
+    partner:{findUnique:async()=>({id:7,_count:{incentives:2},smsCredits:150})},
+    incentive:{findMany:async args=>{
+      filter=args;
+      return [{id:2,name:'Panzerotti Free',endsAt:new Date('2026-01-03T11:00:00Z')}];
+    }},
+  };
+  const app=express(); app.use(backofficeNotificationsRoutes(db));
+  const server=await new Promise(resolve=>{const srv=app.listen(0,'127.0.0.1',()=>resolve(srv));});
+  t.after(()=>server.close());
+  const response=await fetch('http://127.0.0.1:'+server.address().port+'/7').then(r=>r.json());
+  assert.deepEqual(filter.where,{partnerId:7,active:true,endsAt:{lte:new Date(response.checkedAt)}});
+  assert.deepEqual(filter.select,{id:true,name:true,endsAt:true});
+  assert.equal(response.notifications[0].action.incentiveId,2);
+});

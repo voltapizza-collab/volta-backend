@@ -2006,11 +2006,30 @@ backofficeAnnouncements.unshift({
   id: 'incentive-validity-2026-12', revision: 1, category: 'improvement', severity: 'info',
   publishedAt: '2026-12-29T11:21:23.389Z', expiresAt: '2027-03-29T23:59:59.000Z',
   title: 'Revisa cuándo vence cada regalo',
-  message: 'En Ofertas → Incentivos verás las fechas de inicio y fin junto al horario diario. Los regalos caducados salen de la agenda. Para volver a ofrecer uno, pulsa Editar y revisa la fecha de vencimiento. En la carta, toca el regalo para ver el producto, el mínimo y la cuenta atrás.',
+  message: 'En Ofertas → Incentivos verás las fechas de inicio y fin junto al horario diario. Los regalos caducados salen de la agenda. Para volver a ofrecer uno, pulsa Renovar en la lista o en su aviso, elige las fechas y confirma. En la carta, toca el regalo para ver el producto, el mínimo y la cuenta atrás.',
   translations: {
-    en: { title: 'Check when each gift expires', message: 'Under Offers → Incentives, the start and end dates appear alongside the daily hours. Expired gifts leave the schedule. To offer one again, edit its end date. In the menu, tap the gift to see the item, minimum spend and countdown.' },
-    it: { title: 'Controlla quando scade ogni regalo', message: 'In Offerte → Incentivi trovi le date di inizio e fine accanto agli orari giornalieri. I regali scaduti escono dal calendario. Per riproporli, modifica la scadenza. Nel menu tocca il regalo per vedere il prodotto, la spesa minima e il conto alla rovescia.' },
-    fr: { title: 'Vérifiez la date de fin de chaque cadeau', message: 'Dans Offres → Incitations, les dates de début et de fin figurent à côté des horaires. Les cadeaux expirés quittent le calendrier. Pour les proposer à nouveau, modifiez la date de fin. Sur la carte, touchez le cadeau pour voir le produit, le minimum et le compte à rebours.' },
-    pt: { title: 'Veja quando termina cada oferta', message: 'Em Ofertas → Incentivos, consulte as datas de início e fim junto ao horário diário. As ofertas expiradas saem da agenda. Para voltar a propor uma oferta, edite a data de fim. Na ementa, toque no presente para ver o produto, o valor mínimo e a contagem decrescente.' },
+    en: { title: 'Check when each gift expires', message: 'Under Offers → Incentives, the start and end dates appear alongside the daily hours. Expired gifts leave the schedule. To offer it again, select Renew in the list or its notice, choose the dates and confirm. In the menu, tap the gift to see the item, minimum spend and countdown.' },
+    it: { title: 'Controlla quando scade ogni regalo', message: 'In Offerte → Incentivi trovi le date di inizio e fine accanto agli orari giornalieri. I regali scaduti escono dal calendario. Per riproporli, premi Rinnova nella lista o nell’avviso, scegli le date e conferma. Nel menu tocca il regalo per vedere il prodotto, la spesa minima e il conto alla rovescia.' },
+    fr: { title: 'Vérifiez la date de fin de chaque cadeau', message: 'Dans Offres → Incitations, les dates de début et de fin figurent à côté des horaires. Les cadeaux expirés quittent le calendrier. Pour les proposer à nouveau, cliquez sur Renouveler dans la liste ou la notification, choisissez les dates et confirmez. Sur la carte, touchez le cadeau pour voir le produit, le minimum et le compte à rebours.' },
+    pt: { title: 'Veja quando termina cada oferta', message: 'Em Ofertas → Incentivos, consulte as datas de início e fim junto ao horário diário. As ofertas expiradas saem da agenda. Para voltar a propor uma oferta, selecione Renovar na lista ou no aviso, escolha as datas e confirme. Na ementa, toque no presente para ver o produto, o valor mínimo e a contagem decrescente.' },
   },
 });
+
+export function expiredGiftNotice(gift) {
+  const format = (lang, title, actionLabel, message) => {
+    const date = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeZone: process.env.TIMEZONE || 'Europe/Madrid' }).format(gift.endsAt);
+    return { title, actionLabel, message: message.replace('{date}', date).replace('{name}', () => gift.name) };
+  };
+  const es = format('es', '¡A este regalo se le acabó el tiempo!', 'Renovar regalo', '«{name}» caducó el {date} y ya no aparece en la carta. Elige nuevas fechas para volver a ofrecerlo con el mismo premio y horario.');
+  return {
+    id: 'renew-gift', revision: gift.id + '-' + Number(gift.endsAt), category: 'notice', severity: 'warning',
+    requiresAction: false, publishedAt: gift.endsAt.toISOString(), title: es.title, message: es.message,
+    action: { target: 'renew-gift', label: es.actionLabel, incentiveId: gift.id },
+    translations: {
+      en: format('en', 'Time ran out for this gift!', 'Renew gift', '“{name}” expired on {date} and left the menu. Choose new dates to bring it back with the same reward and hours.'),
+      it: format('it', 'Tempo scaduto per questo regalo!', 'Rinnova regalo', '«{name}» è scaduto il {date} e non compare più nel menu. Scegli nuove date mantenendo il premio e gli orari.'),
+      fr: format('fr', 'Ce cadeau a fait son temps !', 'Renouveler le cadeau', '« {name} » a expiré le {date} et a quitté la carte. Choisissez de nouvelles dates en gardant le cadeau et les horaires.'),
+      pt: format('pt', 'O tempo deste presente acabou!', 'Renovar presente', '«{name}» expirou a {date} e saiu da ementa. Escolha novas datas para voltar a oferecer o mesmo presente no mesmo horário.'),
+    },
+  };
+}
