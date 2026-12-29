@@ -1851,3 +1851,16 @@ backofficeAnnouncements.unshift({
     pt: { title: 'Identifique os tamanhos sem preço', message: 'Na secção de tamanhos e preços, o texto de ajuda indica os tamanhos sem preço. Introduza um valor superior a zero ou desmarque o tamanho que não pretende oferecer.' },
   },
 });
+
+backofficeAnnouncements.unshift({
+  id: 'incentive-reward-variant-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  publishedAt: '2026-12-29T09:40:16.000Z', expiresAt: '2027-03-29T23:59:59.000Z',
+  title: 'Elige el tamaño del premio',
+  message: 'En Incentivos, elige el producto y la presentación que quieres regalar. Si hay una sola, se selecciona automáticamente. Los clientes verán el detalle del tamaño en la carta y el carrito. Si aparece un aviso, edita el incentivo y confirma una presentación disponible.',
+  translations: {
+    en: { title: 'Choose the reward size', message: 'In Incentives, choose the product and size to give away. A single size is selected automatically. Customers see the size details on the menu and in the cart. If a warning appears, edit the incentive and confirm an available size.' },
+    it: { title: 'Scegli il formato del premio', message: 'In Incentivi, scegli il prodotto e il formato da regalare. Se è disponibile un solo formato, viene selezionato automaticamente. I clienti vedono i dettagli nel menu e nel carrello. Se compare un avviso, modifica l’incentivo e conferma un formato disponibile.' },
+    fr: { title: 'Choisissez la taille du cadeau', message: 'Dans Incitations, choisissez le produit et la taille à offrir. Une taille unique est sélectionnée automatiquement. Les clients voient les détails dans le menu et le panier. Si une alerte apparaît, modifiez l’offre et confirmez une taille disponible.' },
+    pt: { title: 'Escolha o tamanho da oferta', message: 'Em Incentivos, escolha o produto e o tamanho a oferecer. Se houver apenas um tamanho, este é selecionado automaticamente. Os clientes veem os detalhes na ementa e no carrinho. Se surgir um aviso, edite o incentivo e confirme um tamanho disponível.' },
+  },
+});
