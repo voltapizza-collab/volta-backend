@@ -2085,3 +2085,16 @@ backofficeAnnouncements.unshift({
     pt: { title: 'Mais tempo para as suas ofertas', message: 'Em Ofertas, selecione Renovar para alterar as datas de um cupão público não atribuído, token QR, promoção ou Top Deal que tenha expirado. Também pode começar em Avisos. Escolha uma oferta e confirme as datas.' },
   },
 });
+
+backofficeAnnouncements.unshift({
+  id: 'storefront-promo-detail-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  publishedAt: '2026-12-29T11:55:15.000Z', expiresAt: '2027-03-29T23:59:59.000Z',
+  title: 'Tus promos se abren con un toque',
+  message: 'En la tienda, al tocar una promo se abre el detalle sin girar la tarjeta. Tus clientes pueden ver qué incluye, elegir los productos y pulsar Añadir. En las promos sin opciones, el icono del carrito permite añadirlas directamente.',
+  translations: {
+    en: { title: 'Open promotions with one tap', message: 'Tapping a promotion in your store opens its details without flipping the card. Customers can see what’s included, choose products and tap Add. For promotions without choices, the cart icon still adds them directly.' },
+    it: { title: 'Le tue promo si aprono con un tocco', message: 'Nel negozio basta toccare una promo per vedere i dettagli senza girare la scheda. I clienti possono consultare il contenuto, scegliere i prodotti e premere Aggiungi. Per le promo senza opzioni, basta toccare l’icona del carrello per aggiungerle direttamente.' },
+    fr: { title: 'Vos promos s’ouvrent en un geste', message: 'En boutique, il suffit de toucher une promo pour voir les détails sans retourner la carte. Vos clients peuvent consulter le contenu, choisir les produits et appuyer sur Ajouter. Pour les promos sans options, l’icône du panier permet un ajout direct.' },
+    pt: { title: 'As suas promoções abrem com um toque', message: 'Na loja, basta tocar numa promoção para ver os detalhes sem virar o cartão. Os clientes podem ver o que está incluído, escolher os produtos e tocar em Adicionar. Nas promoções sem opções, o ícone do carrinho permite adicioná-las diretamente.' },
+  },
+});
