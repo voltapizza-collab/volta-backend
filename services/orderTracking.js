@@ -13,6 +13,7 @@ function items(products) {
     .map(line => ({
       name: text(line.name || line.title),
       quantity: quantity(line.qty ?? line.quantity),
+      ...((line.type === "INCENTIVE_REWARD" || line.source === "incentive_reward") && { reward: true }),
       size: text(line.size),
       ...(text(line.sizeDescription) && { sizeDescription: text(line.sizeDescription) }),
       subtotal: amount(line.subtotal),

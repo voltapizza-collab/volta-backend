@@ -1,3 +1,4 @@
+import { catalogVariantIds } from './incentiveVariants.js';
 const DEMO_USERNAME = "prueba1";
 const DEMO_PASSWORD = "prueba1";
 export const DEMO_PARTNER_SLUG = "volta-demo";
@@ -93,7 +94,7 @@ const findOrCreateIngredient = async (tx, data) => {
 const upsertMenuPizza = async (tx, { partnerId, categoryId, data }) => {
   const existing = await tx.menuPizza.findFirst({
     where: { partnerId, name: data.name },
-    select: { id: true },
+    select: { id: true, selectSize: true, variantIdsBySize: true },
   });
 
   const payload = {
@@ -106,6 +107,7 @@ const upsertMenuPizza = async (tx, { partnerId, categoryId, data }) => {
     status: "ACTIVE",
     type: "SELLABLE",
   };
+  payload.variantIdsBySize = catalogVariantIds(payload.selectSize, existing);
   delete payload.basePrice;
 
   if (existing) {

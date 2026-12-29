@@ -19,7 +19,8 @@ test("MySQL: concurrent allocation, duplicate consumption, release and unlimited
   const prisma = new PrismaClient({ datasources: { db: { url } } });
   const suffix = Date.now().toString();
   const partner = await prisma.partner.create({ data: { name: "Coupon test", slug: "coupon-test-" + suffix, country: "ES", currency: "EUR" } });
-  const store = await prisma.store.create({ data: { partnerId: partner.id, slug: "test", storeName: "Test", address: "Test" } });
+  const hours = { create: Array.from({length:7}, (_,dayOfWeek)=>({dayOfWeek,openTime:0,closeTime:1440})) };
+  const store = await prisma.store.create({ data: { hours, partnerId: partner.id, slug: "test", storeName: "Test", address: "Test" } });
   t.after(async () => {
     await prisma.couponRedemption.deleteMany({ where: { partnerId: partner.id } });
     await prisma.sale.deleteMany({ where: { partnerId: partner.id } });

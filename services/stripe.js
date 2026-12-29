@@ -1,3 +1,4 @@
+import { savedRewardTitle } from './incentiveVariants.js';
 import { getOrderDisplayCode } from "./orderDisplayCode.js";
 import crypto from "crypto";
 import { getPaymentCollector } from "./platformIdentity.js";
@@ -207,11 +208,13 @@ export const createOrderCheckoutSession = async ({
   appendParam(params, "line_items[0][price_data][currency]", cleanCurrency);
   appendParam(params, "line_items[0][price_data][unit_amount]", amountCents);
   appendParam(params, "line_items[0][price_data][product_data][name]", `${order} ${checkoutName} - ${getOrderDisplayCode(sale)}`);
-  appendParam(params, "line_items[0][price_data][product_data][description]", customerData.scheduledFor
+  const orderDetail = customerData.scheduledFor
     ? `${store.storeName} - ${scheduled}: ${new Intl.DateTimeFormat(language, {
         timeZone: process.env.TIMEZONE || "Europe/Madrid", dateStyle: "medium", timeStyle: "short",
       }).format(new Date(customerData.scheduledFor))}`
-    : store.storeName);
+    : store.storeName;
+  appendParam(params, "line_items[0][price_data][product_data][description]",
+    [orderDetail, savedRewardTitle(sale)].filter(Boolean).join(" · "));
   appendParam(params, "metadata[scheduledFor]", customerData.scheduledFor);
   appendParam(params, "metadata[purpose]", "order_checkout");
   appendParam(params, "metadata[partnerId]", partnerId);

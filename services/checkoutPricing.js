@@ -1,3 +1,4 @@
+import { resolveReward } from './incentiveVariants.js';
 import { withSizeDescription } from './sizeDescription.js';
 import { sellableSize, validPrice } from './catalogPrices.js';
 import { categoryBuilder } from './foodPackages.js';
@@ -83,7 +84,7 @@ export function priceCheckoutLines(lines, context) {
     if (!Number.isSafeInteger(Number(line.qty)) || line.qty <= 0 || line.qty > 100) fail(line, 'cart_line_invalid');
     const flags = [coupon(line),reward(line),boost(line),custom(line),half(line),promo(line)];
     if (flags.filter(Boolean).length > 1) fail(line, 'cart_line_invalid');
-    if ((!reward(line) && (line.incentiveId || line.rewardPizzaId)) || (!boost(line) && line.boost)) fail(line, 'cart_line_invalid');
+    if ((!reward(line) && (line.incentiveId || line.rewardPizzaId || line.rewardVariantId != null)) || (!boost(line) && line.boost)) fail(line, 'cart_line_invalid');
     const hasComponents = line.pizzaId || line.leftPizzaId || line.rightPizzaId || line.rewardPizzaId || array(line.extras).length || array(line.ingredients).length || array(line.customDetails?.ingredients).length || array(line.promoItems).length;
     if (coupon(line) || boost(line)) {
       if (hasComponents || line.qty !== 1) fail(line, 'cart_line_invalid');
@@ -100,11 +101,20 @@ export function priceCheckoutLines(lines, context) {
       const offer = incentives.find(i => i.id === Number(line.incentiveId));
       if (!offer || !offerInWindow(offer,now) || Number(line.pizzaId) !== offer.rewardPizzaId || Number(line.rewardPizzaId) !== offer.rewardPizzaId) fail(line,'cart_offer_unavailable');
       const product = byId.get(offer.rewardPizzaId);
-      const value = productPrice(product,line.size,line);
-      const rewardSize = product.selectSize.includes('M') ? 'M' : product.selectSize[0];
-      if (line.size !== rewardSize) fail(line,'cart_offer_unavailable');
-      if (product.directDiscount?.isClearance) fail(line, 'cart_offer_unavailable');
-      return { ...line, type:'INCENTIVE_REWARD', source:'incentive_reward', price:-value, subtotal:0, deliveryUnits: isPizzaCategory(product.category) ? 1 : 0, directDiscount:null, trendingPricing:null };
+      const variant = resolveReward(offer, product);
+      if (!variant || line.rewardVariantId !== variant.id || line.size !== variant.size ||
+          array(line.removedIngredients).length) fail(line,'cart_offer_unavailable');
+      const value = productPrice(product, variant.size, line);
+      // Build the preparation line from the catalog. Client labels, halves,
+      // promotions and custom metadata must not reach the kitchen.
+      return {
+        cartLineId: 'incentive-' + offer.id, type: 'INCENTIVE_REWARD', source: 'incentive_reward',
+        incentiveId: offer.id, rewardPizzaId: product.id, rewardVariantId: variant.id,
+        pizzaId: product.id, name: product.name, categoryId: product.categoryId, category: product.category,
+        size: variant.size, qty: 1, price: -value, subtotal: 0,
+        extras: [], ingredients: [], removedIngredients: [], allergens: array(product.allergens),
+        deliveryUnits: isPizzaCategory(product.category) ? 1 : 0, directDiscount: null, trendingPricing: null,
+      };
     }
     if (promo(line)) {
       if (line.pizzaId || array(line.extras).length || array(line.ingredients).length || array(line.customDetails?.ingredients).length) fail(line,'cart_line_invalid');

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { priceCheckoutLines, offerInWindow } from '../services/checkoutPricing.js';
 
-const product = (id, price, categoryId=1) => ({id,name:`Dish ${id}`,categoryId,category:categoryId===1?'Pizzas':'Bebidas',selectSize:['M','XL'],priceBySize:{M:price,XL:price+4},categoryBasePriceBySize:{M:8,XL:11.2},categoryRef:{customizable:categoryId===1,halfAndHalf:categoryId===1},ingredients:[]});
+const product = (id, price, categoryId=1) => ({id,name:`Dish ${id}`,categoryId,category:categoryId===1?'Pizzas':'Bebidas',selectSize:['M','XL'],variantIdsBySize:{M:id+'-m',XL:id+'-xl'},priceBySize:{M:price,XL:price+4},categoryBasePriceBySize:{M:8,XL:11.2},categoryRef:{customizable:categoryId===1,halfAndHalf:categoryId===1},ingredients:[]});
 const menu = [product(1,10),product(2,14),product(3,3,2)];
 const line = {cartLineId:'dish',pizzaId:1,size:'M',qty:1,price:10,subtotal:10};
 const quote = (lines,context={}) => priceCheckoutLines(lines,{menu,...context});
@@ -68,8 +68,8 @@ test('overlapping promo groups require a complete matching rather than greedy al
   assert.equal(quote([cart],{promos})[0].subtotal,20);
 });
 test('reward requires active incentive, eligible spend, correct item and designated size',()=>{
-  const incentives=[{id:9,active:true,triggerMode:'FIXED',fixedAmount:10,rewardPizzaId:3}];
-  const reward={type:'INCENTIVE_REWARD',incentiveId:9,pizzaId:3,rewardPizzaId:3,size:'M',qty:1,price:-3,subtotal:0};
+  const incentives=[{id:9,active:true,triggerMode:'FIXED',fixedAmount:10,rewardPizzaId:3,rewardVariantId:"3-m"}];
+  const reward={type:'INCENTIVE_REWARD',incentiveId:9,rewardVariantId:'3-m',pizzaId:3,rewardPizzaId:3,size:'M',qty:1,price:-3,subtotal:0};
   assert.equal(quote([line,reward],{incentives})[1].subtotal,0);
   rejects([reward],{incentives},'cart_offer_unavailable');
   rejects([line,reward],{},'cart_offer_unavailable');

@@ -1,3 +1,4 @@
+import { savedRewardTitle } from './incentiveVariants.js';
 import { createHash } from "node:crypto";
 import { retrieveCheckoutSession, expireOrderSession } from "./stripe.js";
 import { releaseCouponReservation } from "./couponReservations.js";
@@ -60,10 +61,12 @@ function checkStripeSession(s, sale) {
 // The browser shortcut expires independently of the SMS link. Replaying a
 // confirmation must not extend it, including for advance orders.
 export function confirmedTracking(sale) {
+  const rewardTitle = savedRewardTitle(sale);
   const confirmed = new Date(sale.stripeConfirmedAt || sale.createdAt).getTime();
   const scheduled = Date.parse(sale.customerData?.scheduledFor) || 0;
   return {
     orderCode: sale.code,
+    ...(rewardTitle && { rewardTitle }),
     saleId: sale.id,
     trackingUntil: Math.max(confirmed, scheduled) + 86400000,
   };

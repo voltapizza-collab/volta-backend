@@ -95,9 +95,9 @@ test('fixed-price packs coexist with standalone clearance without stacking its p
 });
 
 test('adding clearance preserves an earned reward, without contributing to it', () => {
-  const menu=[dish(1,5,{directDiscount:{id:8,isClearance:true}}),dish(2,10),dish(3,3)];
-  const incentives=[{id:9,active:true,triggerMode:'FIXED',fixedAmount:10,rewardPizzaId:3}];
-  const reward=saleLine(3,-3,{type:'INCENTIVE_REWARD',incentiveId:9,rewardPizzaId:3,subtotal:0});
+  const menu=[dish(1,5,{directDiscount:{id:8,isClearance:true}}),dish(2,10),dish(3,3,{variantIdsBySize:{M:'3-m'}})];
+  const incentives=[{id:9,active:true,triggerMode:'FIXED',fixedAmount:10,rewardPizzaId:3,rewardVariantId:"3-m"}];
+  const reward=saleLine(3,-3,{type:'INCENTIVE_REWARD',incentiveId:9,rewardPizzaId:3,rewardVariantId:"3-m",subtotal:0});
   const lines=[saleLine(1,5),saleLine(2,10),reward,{...discount(-2.5),price:-2.5,coupon:{campaign:'DELIVERY_FREE'}}];
   assert.equal(priceCheckoutLines(lines,{menu,incentives})[2].subtotal,0);
   assert.throws(() => priceCheckoutLines([saleLine(1,5),reward],{menu,incentives}), /cart_offer_unavailable/);

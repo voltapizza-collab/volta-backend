@@ -517,6 +517,7 @@ const sanitizeLine = (line, index) => ({
   trendingPricing: sanitizeTrendingPricing(line?.trendingPricing),
   incentiveId: parsePositiveInt(line?.incentiveId),
   rewardPizzaId: parsePositiveInt(line?.rewardPizzaId),
+  ...(line?.rewardVariantId != null && { rewardVariantId: line.rewardVariantId }),
   boost: line?.boost && typeof line.boost === "object" ? line.boost : null,
 });
 

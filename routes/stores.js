@@ -819,6 +819,7 @@ const attachStorePublicMenu = (router, prisma) => {
           cookingMethod: pizza.cookingMethod ?? null,
           selectSize: pizza.selectSize ?? [],
           priceBySize: pizza.priceBySize ?? {},
+          variantIdsBySize: pizza.variantIdsBySize ?? {},
           descriptionBySize: pizza.descriptionBySize ?? {},
           image: pizza.image ?? null,
           launchAt: pizza.launchAt ?? null,

@@ -266,6 +266,7 @@ model MenuPizza {
   selectSize    Json
   priceBySize   Json
   descriptionBySize Json?
+  variantIdsBySize Json?
   cookingMethod String?
   image         String?
   imagePublicId String?
@@ -305,6 +306,7 @@ model Incentive {
   triggerMode     IncentiveTriggerMode
   fixedAmount     Float?
   percentOverAvg  Float?
+  rewardVariantId String?              @db.VarChar(36)
   rewardPizzaId   Int
   rewardPizza     MenuPizza            @relation("RewardPizza", fields: [rewardPizzaId], references: [id])
   active          Boolean              @default(false)

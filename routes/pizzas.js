@@ -1,3 +1,4 @@
+import { catalogVariantIds, rewardOptions } from '../services/incentiveVariants.js';
 import { parseSizeDescriptions } from '../services/sizeDescription.js';
 import { completePrices } from '../services/catalogPrices.js';
 import { multipartWebScope } from '../services/webAccess.js';
@@ -238,6 +239,7 @@ const syncIngredientCategoryUsesForCategory = async (
 };
 
 const mapPizza = (pizza) => ({
+  rewardVariants: rewardOptions(pizza),
   ...pizza,
   categoryId: pizza.categoryId ?? null,
   categoryName: pizza.category ?? null,
@@ -658,6 +660,7 @@ export default function pizzasRoutes(prisma) {
         categoryId: category.id,
         category: category.name,
         selectSize: parsedSizes,
+        variantIdsBySize: catalogVariantIds(parsedSizes),
         priceBySize: parsedPrices,
         descriptionBySize,
         cookingMethod: normalizeBaseLabel(baseName || cookingMethod),
@@ -740,6 +743,8 @@ export default function pizzasRoutes(prisma) {
       const descriptionBySize = parseSizeDescriptions(
         body.descriptionBySize === undefined ? existing.descriptionBySize : body.descriptionBySize, parsedSizes
       );
+      const variantIdsBySize = catalogVariantIds(parsedSizes, existing,
+        body.variantIdsBySize === undefined ? undefined : parseMaybeJson(body.variantIdsBySize, false));
       const parsedIngredients = parseMaybeJson(body.ingredients, []);
       const targetStoreIds = await getTargetStoreIds(prisma, {
         partnerId: existing.partnerId,
@@ -782,6 +787,7 @@ export default function pizzasRoutes(prisma) {
 
       const updateData = {
         name: body.name?.trim() ?? existing.name,
+        variantIdsBySize,
         categoryId: nextCategoryId,
         category: nextCategoryName,
         selectSize: parsedSizes,
@@ -821,6 +827,10 @@ export default function pizzasRoutes(prisma) {
 
       try {
         await prisma.$transaction(async (tx) => {
+          const [current] = await tx.$queryRawUnsafe('SELECT updatedAt FROM MenuPizza WHERE id = ? FOR UPDATE', id);
+          if (!current || +current.updatedAt !== +existing.updatedAt) {
+            throw Object.assign(new Error('product_changed'), { status: 409 });
+          }
           try {
             await tx.menuPizza.update({
               where: { id },

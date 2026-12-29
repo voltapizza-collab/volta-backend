@@ -1,3 +1,4 @@
+import { resolveReward, selectedRewardId } from '../services/incentiveVariants.js';
 import { pricedProducts } from '../services/catalogPrices.js';
 import express from "express";
 
@@ -75,6 +76,20 @@ const incentiveCollision = (newIncentive, existing) => {
   );
 };
 
+const invalidVariant = res => res.status(409).json({
+  ok: false, error: 'reward_variant_unavailable',
+  message: 'Selecciona una presentación disponible del producto y vuelve a guardar el incentivo.',
+});
+
+function availabilityWarning(product) {
+  if (!product?.stocks) return null;
+  if (product.availableUntil && product.availableUntil <= new Date()) return "Ha finalizado la disponibilidad del producto.";
+  if (product.launchAt && product.launchAt > new Date()) return "El producto todavía no está disponible.";
+  if (!product.stocks.length) return "Producto sin sucursales disponibles.";
+  const disabled = product.stocks.filter(stock => !stock.active).map(stock => stock.store.storeName);
+  return disabled.length ? "Producto desactivado en " + disabled.join(", ") : null;
+}
+
 const serializeIncentive = (incentive) => ({
   id: incentive.id,
   partnerId: incentive.partnerId,
@@ -83,6 +98,9 @@ const serializeIncentive = (incentive) => ({
   fixedAmount: incentive.fixedAmount,
   percentOverAvg: incentive.percentOverAvg,
   rewardPizzaId: incentive.rewardPizzaId,
+  rewardVariantId: incentive.rewardVariantId,
+  rewardVariant: resolveReward(incentive),
+  availabilityWarning: availabilityWarning(incentive.rewardPizza),
   rewardPizza: incentive.rewardPizza
     ? {
         id: incentive.rewardPizza.id,
@@ -115,7 +133,6 @@ const getRewardPizza = async (prisma, partnerId, rewardPizzaId) => {
       status: "ACTIVE",
       type: "SELLABLE",
     },
-    select: { id: true },
   });
 };
 
@@ -154,19 +171,7 @@ export default function incentivesRoutes(prisma) {
       const incentives = await prisma.incentive.findMany({
         where: { partnerId },
         orderBy: [{ active: "desc" }, { windowStart: "asc" }, { createdAt: "desc" }],
-        include: {
-          rewardPizza: {
-            select: {
-              id: true,
-              name: true,
-              category: true,
-              image: true,
-              status: true,
-              selectSize: true,
-              priceBySize: true,
-            },
-          },
-        },
+        include: { rewardPizza: { include: { stocks: { select: { active: true, store: { select: { storeName: true } } } } } } },
       });
 
       return res.json({ ok: true, incentives: incentives.map(serializeIncentive) });
@@ -190,19 +195,7 @@ export default function incentivesRoutes(prisma) {
       const incentives = await prisma.incentive.findMany({
         where: { partnerId, active: true },
         orderBy: { windowStart: "asc" },
-        include: {
-          rewardPizza: {
-            select: {
-              id: true,
-              name: true,
-              category: true,
-              image: true,
-              status: true,
-              selectSize: true,
-              priceBySize: true,
-            },
-          },
-        },
+        include: { rewardPizza: true },
       });
 
       let active = null;
@@ -210,7 +203,9 @@ export default function incentivesRoutes(prisma) {
       let nextStartsInMs = null;
 
       for (const candidate of incentives) {
-        if (!candidate.rewardPizza) continue;
+        if (!resolveReward(candidate)) continue;
+        const { launchAt, availableUntil } = candidate.rewardPizza;
+        if ((launchAt && launchAt > new Date()) || (availableUntil && availableUntil <= new Date())) continue;
         const [rewardPizza] = pricedProducts([candidate.rewardPizza]);
         if (!rewardPizza) continue;
         const incentive = { ...candidate, rewardPizza };
@@ -247,8 +242,7 @@ export default function incentivesRoutes(prisma) {
         active: active ? serializeIncentive(active) : null,
         next: next
           ? {
-              id: next.id,
-              name: next.name,
+              ...serializeIncentive(next),
               startsInMs: nextStartsInMs,
             }
           : null,
@@ -283,6 +277,8 @@ export default function incentivesRoutes(prisma) {
         return res.status(404).json({ ok: false, error: "reward_pizza_not_found" });
       }
 
+      const rewardVariantId = selectedRewardId(rewardPizza, req.body.rewardVariantId);
+      if (!rewardVariantId) return invalidVariant(res);
       const candidate = buildScheduleCandidate(req.body);
       const collision = await assertNoActiveCollision(prisma, partnerId, candidate);
       if (collision) {
@@ -302,6 +298,7 @@ export default function incentivesRoutes(prisma) {
           percentOverAvg:
             triggerMode === "SMART_AVG_TICKET" ? asNumberOrNull(req.body.percentOverAvg) : null,
           rewardPizzaId,
+          rewardVariantId,
           active: Boolean(req.body.active),
           startsAt: asDateOrNull(req.body.startsAt),
           endsAt: asDateOrNull(req.body.endsAt),
@@ -309,11 +306,7 @@ export default function incentivesRoutes(prisma) {
           windowStart: asMinutesOrNull(req.body.windowStart),
           windowEnd: asMinutesOrNull(req.body.windowEnd),
         },
-        include: {
-          rewardPizza: {
-            select: { id: true, name: true, image: true, status: true },
-          },
-        },
+        include: { rewardPizza: true },
       });
 
       return res.json({ ok: true, incentive: serializeIncentive(incentive) });
@@ -333,17 +326,14 @@ export default function incentivesRoutes(prisma) {
     try {
       const existing = await prisma.incentive.findFirst({
         where: { id, partnerId },
-        include: {
-          rewardPizza: {
-            select: { id: true, name: true, image: true, status: true },
-          },
-        },
+        include: { rewardPizza: true },
       });
 
       if (!existing) {
         return res.status(404).json({ ok: false, error: "incentive_not_found" });
       }
 
+      if (!resolveReward(existing)) return invalidVariant(res);
       const collision = await assertNoActiveCollision(
         prisma,
         partnerId,
@@ -367,11 +357,7 @@ export default function incentivesRoutes(prisma) {
       const incentive = await prisma.incentive.update({
         where: { id },
         data: { active: true },
-        include: {
-          rewardPizza: {
-            select: { id: true, name: true, image: true, status: true },
-          },
-        },
+        include: { rewardPizza: true },
       });
 
       return res.json({ ok: true, incentive: serializeIncentive(incentive) });
@@ -416,14 +402,17 @@ export default function incentivesRoutes(prisma) {
       if (req.body.windowStart !== undefined) data.windowStart = asMinutesOrNull(req.body.windowStart);
       if (req.body.windowEnd !== undefined) data.windowEnd = asMinutesOrNull(req.body.windowEnd);
 
-      if (req.body.rewardPizzaId != null) {
-        const rewardPizzaId = parsePositiveInt(req.body.rewardPizzaId);
-        const rewardPizza = await getRewardPizza(prisma, partnerId, rewardPizzaId);
-        if (!rewardPizza) {
-          return res.status(404).json({ ok: false, error: "reward_pizza_not_found" });
-        }
-        data.rewardPizzaId = rewardPizzaId;
-      }
+      const rewardPizzaId = parsePositiveInt(req.body.rewardPizzaId ?? existing.rewardPizzaId);
+      const rewardPizza = await getRewardPizza(prisma, partnerId, rewardPizzaId);
+      if (!rewardPizza) return res.status(404).json({ ok: false, error: "reward_pizza_not_found" });
+      const sameProduct = rewardPizzaId === existing.rewardPizzaId;
+      // A stale or missing binding on an existing reward requires explicit repair.
+      const requested = req.body.rewardVariantId ?? (sameProduct ? existing.rewardVariantId : null);
+      if (sameProduct && !requested) return invalidVariant(res);
+      const rewardVariantId = selectedRewardId(rewardPizza, requested);
+      if (!rewardVariantId) return invalidVariant(res);
+      data.rewardPizzaId = rewardPizzaId;
+      data.rewardVariantId = rewardVariantId;
 
       const nextTriggerMode = data.triggerMode || existing.triggerMode;
       if (nextTriggerMode === "FIXED") {
@@ -449,11 +438,7 @@ export default function incentivesRoutes(prisma) {
       const incentive = await prisma.incentive.update({
         where: { id },
         data,
-        include: {
-          rewardPizza: {
-            select: { id: true, name: true, image: true, status: true },
-          },
-        },
+        include: { rewardPizza: true },
       });
 
       return res.json({ ok: true, incentive: serializeIncentive(incentive) });

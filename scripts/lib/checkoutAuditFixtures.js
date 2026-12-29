@@ -29,7 +29,9 @@ export async function checkoutAuditFixtures(prisma, partner, store, publicMenu, 
   const base=Math.round(Math.min(...categoryPrices)*0.8*100)/100;
   const promo=await prisma.promo.create({data:{partnerId:partner.id,title:'Isolated audit promo',totalPrice:8,items:[{pizzaId:pizza.pizzaId,size,quantity:1}],status:'ACTIVE'}});
   cleanup.push(()=>prisma.promo.delete({where:{id:promo.id}}));
-  const incentive=await prisma.incentive.create({data:{partnerId:partner.id,name:'Isolated audit reward',rewardPizzaId:pizza.pizzaId,triggerMode:'FIXED',fixedAmount:1,active:true}});
+  const { variantIdsBySize } = await prisma.menuPizza.findUniqueOrThrow({where:{id:pizza.pizzaId}});
+  const rewardVariantId = variantIdsBySize[size];
+  const incentive=await prisma.incentive.create({data:{partnerId:partner.id,name:'Isolated audit reward',rewardVariantId,rewardPizzaId:pizza.pizzaId,triggerMode:'FIXED',fixedAmount:1,active:true}});
   cleanup.push(()=>prisma.incentive.delete({where:{id:incentive.id}}));
   const halfPrice=Math.max(standard.price,independent.price);
   const cases=[
@@ -38,7 +40,7 @@ export async function checkoutAuditFixtures(prisma, partner, store, publicMenu, 
     ['custom',[{...standard,cartLineId:'custom-audit',type:'CUSTOM_BUILD',source:'custom',price:base,subtotal:Math.round((base+selected.price)*100)/100,ingredients:[selected],customDetails:{ingredients:[selected]}}]],
     ['half',[{...standard,type:'HALF_HALF',leftPizzaId:pizza.pizzaId,rightPizzaId:other.pizzaId,price:halfPrice,subtotal:halfPrice}]],
     ['promo',[{cartLineId:'promo-audit',type:'PROMO',source:'promo',promoId:promo.id,name:promo.title,qty:1,price:8,subtotal:8,promoItems:[{pizzaId:pizza.pizzaId,size,quantity:1}]}]],
-    ['reward',[independent,{...standard,cartLineId:'reward-audit',type:'INCENTIVE_REWARD',source:'incentive_reward',incentiveId:incentive.id,rewardPizzaId:pizza.pizzaId,price:-standard.price,subtotal:0}]],
+    ['reward',[independent,{...standard,cartLineId:'reward-audit',type:'INCENTIVE_REWARD',source:'incentive_reward',incentiveId:incentive.id,rewardVariantId,rewardPizzaId:pizza.pizzaId,price:-standard.price,subtotal:0}]],
   ];
   const independentIngredientId=pizza.ingredients.find(i=>i.id!==ingredientId)?.id;
   assert.ok(independentIngredientId);

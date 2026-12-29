@@ -20,7 +20,8 @@ test('MySQL: reusable delivery QR lifecycle, concurrency, recovery, ownership an
   const suffix = crypto.randomBytes(5).toString('hex').toUpperCase();
   const partner = await prisma.partner.create({ data: { name: 'QR Test', slug: `qr-${suffix}`, country: 'ES', currency: 'EUR',
     deliveryPricingMode: 'FIXED', deliveryFeeFixed: 2.5, minimumPaymentAmount: 10, paymentPolicySettings: { cash: true } } });
-  const store = await prisma.store.create({ data: { partnerId: partner.id, slug: 'shop', storeName: 'QR Shop', address: 'Test 1', zipCode: '28001' } });
+  const hours = { create: Array.from({length:7}, (_,dayOfWeek)=>({dayOfWeek,openTime:0,closeTime:1440})) };
+  const store = await prisma.store.create({ data: { hours, partnerId: partner.id, slug: 'shop', storeName: 'QR Shop', address: 'Test 1', zipCode: '28001' } });
   const other = await prisma.store.create({ data: { partnerId: partner.id, slug: 'other', storeName: 'Other', address: 'Test 2', zipCode: '28001' } });
   const product = await prisma.menuPizza.create({ data: { partnerId: partner.id, name: 'Pizza Test', type: 'SELLABLE', status: 'ACTIVE', selectSize: ['M'], priceBySize: { M: 12 }, stocks: { create: { storeId: store.id, active: true } } } });
   t.after(async () => {
