@@ -1,3 +1,4 @@
+import { incentiveCalendar } from '../services/incentiveSchedule.js';
 import { resolveReward, selectedRewardId } from '../services/incentiveVariants.js';
 import { pricedProducts } from '../services/catalogPrices.js';
 import express from "express";
@@ -31,13 +32,6 @@ const cleanDays = (value) => {
 const asMinutesOrNull = (value) => {
   const parsed = asNumberOrNull(value);
   return Number.isInteger(parsed) && parsed >= 0 && parsed <= 1440 ? parsed : null;
-};
-
-const isInWindow = (minutesNow, start, end) => {
-  if (start == null || end == null) return true;
-  return start <= end
-    ? minutesNow >= start && minutesNow < end
-    : minutesNow >= start || minutesNow < end;
 };
 
 const expandWindow = (start, end) => {
@@ -189,64 +183,49 @@ export default function incentivesRoutes(prisma) {
 
     try {
       const timeZone = process.env.TIMEZONE || "Europe/Madrid";
-      const now = new Date(new Date().toLocaleString("en-US", { timeZone }));
-      const minutesNow = now.getHours() * 60 + now.getMinutes();
-      const dayNow = now.getDay();
+      const storeId = parsePositiveInt(req.query.storeId);
+      const stock = { some: { storeId, active: true } };
       const incentives = await prisma.incentive.findMany({
-        where: { partnerId, active: true },
-        orderBy: { windowStart: "asc" },
+        where: {
+          partnerId, active: true,
+          ...(storeId && { rewardPizza: {
+            stocks: stock,
+            ingredients: { every: { ingredient: { status: "ACTIVE", storeStocks: stock } } },
+          } }),
+        },
+        orderBy: [{ windowStart: "asc" }, { id: "asc" }],
         include: { rewardPizza: true },
       });
 
+      const now = Date.now();
+      const schedule = incentiveCalendar(now, timeZone);
       let active = null;
       let next = null;
-      let nextStartsInMs = null;
-
+      let earliest = Infinity;
       for (const candidate of incentives) {
         if (!resolveReward(candidate)) continue;
-        const { launchAt, availableUntil } = candidate.rewardPizza;
-        if ((launchAt && launchAt > new Date()) || (availableUntil && availableUntil <= new Date())) continue;
         const [rewardPizza] = pricedProducts([candidate.rewardPizza]);
         if (!rewardPizza) continue;
         const incentive = { ...candidate, rewardPizza };
-        if (incentive.startsAt && incentive.startsAt > now) {
-          const diff = incentive.startsAt.getTime() - now.getTime();
-          if (nextStartsInMs == null || diff < nextStartsInMs) {
-            next = incentive;
-            nextStartsInMs = diff;
-          }
-          continue;
+        const { activeUntil, nextAt } = schedule(incentive);
+        if (!active && activeUntil > now) {
+          active = {
+            ...serializeIncentive(incentive),
+            endsInMs: Number.isFinite(activeUntil) ? activeUntil - now : null,
+          };
         }
-
-        if (incentive.endsAt && incentive.endsAt < now) continue;
-
-        const daysActive = Array.isArray(incentive.daysActive) ? incentive.daysActive : [];
-        if (daysActive.length && !daysActive.includes(dayNow)) continue;
-
-        if (isInWindow(minutesNow, incentive.windowStart, incentive.windowEnd)) {
-          active = incentive;
-          break;
-        }
-
-        if (incentive.windowStart != null && incentive.windowStart > minutesNow) {
-          const ms = (incentive.windowStart - minutesNow) * 60 * 1000;
-          if (nextStartsInMs == null || ms < nextStartsInMs) {
-            next = incentive;
-            nextStartsInMs = ms;
-          }
+        if (nextAt < earliest) {
+          earliest = nextAt;
+          next = {
+            ...serializeIncentive(incentive),
+            scheduledAt: new Date(nextAt).toISOString(),
+            timeZone,
+            startsInMs: nextAt - now,
+          };
         }
       }
 
-      return res.json({
-        ok: true,
-        active: active ? serializeIncentive(active) : null,
-        next: next
-          ? {
-              ...serializeIncentive(next),
-              startsInMs: nextStartsInMs,
-            }
-          : null,
-      });
+      return res.json({ ok: true, active, next });
     } catch (error) {
       console.error("[incentives.active] error:", error);
       return res.status(500).json({ ok: false, error: "server" });
