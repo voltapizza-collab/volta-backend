@@ -1864,3 +1864,29 @@ backofficeAnnouncements.unshift({
     pt: { title: 'Escolha o tamanho da oferta', message: 'Em Incentivos, escolha o produto e o tamanho a oferecer. Se houver apenas um tamanho, este é selecionado automaticamente. Os clientes veem os detalhes na ementa e no carrinho. Se surgir um aviso, edite o incentivo e confirme um tamanho disponível.' },
   },
 });
+
+backofficeAnnouncements.unshift({
+  publishedAt: '2026-12-29T10:03:13.000Z', expiresAt: '2027-03-29T23:59:59.000Z',
+  id: 'empty-sms-alert-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Un aviso especial cuando se agotan los SMS',
+  message: 'Cuando queden 0 SMS verás un surtidor vacío. Pulsa «Recargar ahora» para abrir el formulario. Si cierras el aviso, el saldo seguirá visible en rojo en Avisos hasta que recargues.',
+  translations: {
+    en: { title: 'A new alert when you run out of SMS credits', message: 'An empty fuel gauge appears when you have 0 SMS credits. Select “Top up now” to open the form. If you close the alert, Notifications will stay red until you top up.' },
+    it: { title: 'Un avviso speciale quando finiscono gli SMS', message: 'Quando restano 0 SMS vedrai un distributore a secco. Premi «Ricarica ora» per aprire il modulo. Se chiudi l’avviso, la voce Notifiche resterà rossa fino alla ricarica.' },
+    fr: { title: 'Une alerte spéciale quand le solde de SMS est épuisé', message: 'Une jauge vide apparaît quand il reste 0 SMS. Sélectionnez « Recharger maintenant » pour ouvrir le formulaire. Si vous fermez l’alerte, la rubrique Notifications restera rouge jusqu’à la recharge.' },
+    pt: { title: 'Um aviso especial quando os SMS acabam', message: 'Quando restarem 0 SMS, verá um indicador de combustível vazio. Prima «Carregar agora» para abrir o formulário. Se fechar o aviso, a secção de notificações ficará vermelha até à recarga.' },
+  },
+});
+
+backofficeAnnouncements.unshift({
+  publishedAt: '2026-12-29T10:03:13.000Z', expiresAt: '2027-03-29T23:59:59.000Z',
+  id: 'incentive-countdown-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'El regalo y la cuenta atrás, junto al carrito',
+  message: 'En móvil, la carta muestra el regalo junto al carrito y cuánto falta para ganarlo. Si el incentivo tiene hora de fin, el reloj se pone rojo en los últimos cinco minutos. En Incentivos puedes ajustar el importe, la presentación y el horario.',
+  translations: {
+    en: { title: 'A gift countdown next to the cart', message: 'On mobile, customers see the gift and how much more to spend next to the cart. For timed rewards, the clock turns red in the last five minutes. Set the amount, size and schedule in Incentives.' },
+    it: { title: 'Il regalo e il conto alla rovescia accanto al carrello', message: 'Su mobile, accanto al carrello compaiono il regalo e la cifra che manca per ottenerlo. Se è previsto un orario di fine, il timer diventa rosso negli ultimi cinque minuti. In Incentivi puoi impostare importo, formato e orario.' },
+    fr: { title: 'Le cadeau et le compte à rebours près du panier', message: 'Sur mobile, le cadeau et le montant restant à dépenser apparaissent près du panier. Si une heure de fin est prévue, le minuteur passe au rouge pendant les cinq dernières minutes. Dans Incitations, réglez le montant, la taille et les horaires.' },
+    pt: { title: 'A oferta e a contagem decrescente junto ao carrinho', message: 'No telemóvel, os clientes veem a oferta e quanto falta gastar junto ao carrinho. Se houver hora de fim, o relógio fica vermelho nos últimos cinco minutos. Em Incentivos, ajuste o valor, o tamanho e o horário.' },
+  },
+});

@@ -48,13 +48,13 @@ export function buildSmsBalanceNotification(partner) {
     severity,
     requiresAction: true,
     remaining,
-    title: remaining === 0 ? "Te has quedado sin mensajes" : `Te ${remaining === 1 ? "queda 1 mensaje" : `quedan ${remaining} mensajes`}`,
+    title: remaining === 0 ? "¡Nos quedamos sin gasolina!" : `Te ${remaining === 1 ? "queda 1 mensaje" : `quedan ${remaining} mensajes`}`,
     message: remaining === 0
-      ? "Tus SMS no pueden enviarse por falta de saldo. Recarga ahora para reactivar los mensajes a tus clientes."
+      ? "Tus tiendas no pueden enviar SMS. Recarga ahora para que tus clientes vuelvan a recibir avisos."
       : remaining <= 10
         ? "Es urgente que recargues. Evita que los avisos a tus clientes y las campañas se queden sin mensajes."
         : "Tu saldo de SMS está bajando. Recarga con tiempo para seguir enviando mensajes a tus clientes.",
-    detail: "El saldo se comparte entre las tiendas de tu negocio. Los SMS largos pueden consumir más de un crédito.",
+    detail: remaining === 0 ? null : "El saldo se comparte entre las tiendas de tu negocio. Los SMS largos pueden consumir más de un crédito.",
     action: { label: "Recargar ahora", target: "sms-credits" },
   };
 }

@@ -69,6 +69,10 @@ test("SMS alerts cover the warning boundary, urgency, exhaustion and recovery", 
       assert.equal(notice.remaining, Math.max(0, balance));
     }
   }
+  const empty = buildSmsBalanceNotification({ ...partner, smsCredits: 0 });
+  assert.equal(empty.title, "¡Nos quedamos sin gasolina!");
+  assert.match(empty.message, /no pueden enviar SMS/);
+  assert.equal(empty.detail, null);
   assert.match(buildSmsBalanceNotification({ ...partner, smsCredits: 1 }).title, /queda 1 mensaje$/);
   assert.match(buildSmsBalanceNotification(partner).title, /quedan 10 mensajes$/);
 });
@@ -160,4 +164,15 @@ test('MET-02 publishes one translated notice without claiming that a study is ru
   assert.ok(validateAnnouncement(rows[0]));
   assert.deepEqual(Object.keys(rows[0].translations).sort(), ['en', 'fr', 'it', 'pt']);
   assert.match(rows[0].message, /Durante un estudio/);
+});
+
+test("gift countdown and empty SMS guidance are available in all backoffice languages", () => {
+  for (const id of ["incentive-countdown-2026-12", "empty-sms-alert-2026-12"]) {
+    const note = backofficeAnnouncements.find(row => row.id === id);
+    assert.ok(validateAnnouncement(note));
+    for (const locale of ["en", "it", "fr", "pt"]) {
+      assert.ok(note.translations[locale].title);
+      assert.ok(note.translations[locale].message);
+    }
+  }
 });
