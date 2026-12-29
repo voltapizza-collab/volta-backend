@@ -53,6 +53,9 @@ const windowsOverlap = (aStart, aEnd, bStart, bEnd) => {
 };
 
 const incentiveCollision = (newIncentive, existing) => {
+  const begins = Math.max(Date.now(), +newIncentive.startsAt || 0, +existing.startsAt || 0);
+  const ends = Math.min(newIncentive.endsAt?.getTime() ?? Infinity, existing.endsAt?.getTime() ?? Infinity);
+  if (begins >= ends) return false;
   const newDays = Array.isArray(newIncentive.daysActive) ? newIncentive.daysActive : [];
   const existingDays = Array.isArray(existing.daysActive) ? existing.daysActive : [];
   const shareDay =
@@ -146,6 +149,8 @@ const assertNoActiveCollision = async (prisma, partnerId, candidate, excludeId =
 
 const buildScheduleCandidate = (payload, current = {}) => ({
   active: payload.active ?? current.active ?? false,
+  startsAt: payload.startsAt !== undefined ? asDateOrNull(payload.startsAt) : current.startsAt,
+  endsAt: payload.endsAt !== undefined ? asDateOrNull(payload.endsAt) : current.endsAt,
   daysActive: payload.daysActive !== undefined ? cleanDays(payload.daysActive) : current.daysActive,
   windowStart:
     payload.windowStart !== undefined ? asMinutesOrNull(payload.windowStart) : current.windowStart,
@@ -295,6 +300,44 @@ export default function incentivesRoutes(prisma) {
     }
   });
 
+  router.patch("/:id/renew", async (req, res) => {
+    const id = parsePositiveInt(req.params.id);
+    const partnerId = parsePositiveInt(req.body?.partnerId);
+    const { startsAt, endsAt, updatedAt } = req.body || {};
+    const validInstant = value => typeof value === "string" && asDateOrNull(value)?.toISOString() === value;
+    if (!id || !partnerId || !validInstant(updatedAt) || !validInstant(startsAt) || !validInstant(endsAt) ||
+        Date.parse(endsAt) <= Math.max(Date.now(), Date.parse(startsAt))) {
+      return res.status(400).json({ ok:false, error:"invalid_dates" });
+    }
+    const dates = { startsAt: new Date(startsAt), endsAt: new Date(endsAt) };
+    try {
+      const result = await prisma.$transaction(async tx => {
+        const existing = await tx.incentive.findFirst({ where:{ id, partnerId }, include:{ rewardPizza:true } });
+        if (!existing) return { error:"incentive_not_found" };
+        if (!existing.endsAt || existing.endsAt > new Date() || existing.updatedAt.toISOString() !== updatedAt) {
+          return { error:"incentive_changed" };
+        }
+        if (!resolveReward(existing)) return { error:"reward_variant_unavailable" };
+        const proposal = { ...existing, ...dates, active:true };
+        const { activeUntil, nextAt } = incentiveCalendar(Date.now(), process.env.TIMEZONE || "Europe/Madrid")(proposal);
+        if (!activeUntil && !nextAt) return { error:"no_valid_window" };
+        const collision = await assertNoActiveCollision(tx, partnerId, proposal, id);
+        if (collision) return { error:"schedule_conflict", conflict:collision.name };
+        const updated = await tx.incentive.updateMany({
+          where: { id, partnerId, updatedAt:existing.updatedAt, endsAt:existing.endsAt },
+          data: { ...dates, active:true },
+        });
+        return updated.count === 1 ? { ok:true } : { error:"incentive_changed" };
+      }, { isolationLevel:"Serializable" });
+      if (result.error) return res.status(result.error === "incentive_not_found" ? 404 : 409).json({ ok:false, ...result });
+      return res.json(result);
+    } catch (error) {
+      if (error.code === "P2034") return res.status(409).json({ ok:false, error:"incentive_changed" });
+      console.error("[incentives.renew]", error.code);
+      return res.status(500).json({ ok:false, error:"server" });
+    }
+  });
+
   router.patch("/:id/activate", async (req, res) => {
     const id = parsePositiveInt(req.params.id);
     const partnerId = parsePositiveInt(req.body.partnerId || req.query.partnerId);
@@ -318,6 +361,8 @@ export default function incentivesRoutes(prisma) {
         partnerId,
         {
           active: true,
+          startsAt: existing.startsAt,
+          endsAt: existing.endsAt,
           daysActive: existing.daysActive,
           windowStart: existing.windowStart,
           windowEnd: existing.windowEnd,

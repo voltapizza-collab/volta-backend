@@ -107,3 +107,41 @@ test('incentive API requires explicit repairs and serves only the configured var
   assert.equal((await request('8','PATCH',{rewardVariantId:M})).incentive.rewardVariant.id,M);
   assert.equal((await request('','POST',{...offer,rewardVariantId:null})).incentive.rewardVariant.id,M);
 });
+
+test('renewal is scoped, validates the next slot, prevents stale edits and only changes dates and activation', async t => {
+  const updatedAt=new Date('2020-05-29T12:56:26.620Z');
+  const current={...offer, endsAt:new Date('2020-05-30T12:00Z'), rewardPizza:product, updatedAt,
+    windowStart:975,windowEnd:1259};
+  const next={partnerId:1, startsAt:'2099-01-03T00:00:00.000Z',endsAt:'2099-02-01T22:22:00.000Z',updatedAt:updatedAt.toISOString()};
+  let other=[],writes=[],count=1;
+  const db={ incentive:{
+    findFirst:async({where})=>where.id===8&&where.partnerId===1?current:null,
+    findMany:async()=>other,
+    updateMany:async args=>{writes.push(args);return {count};},
+  }, $transaction:async fn=>fn(db) };
+  const app=express(); app.use(express.json(), incentivesRoutes(db));
+  const server=await new Promise(resolve=>{const srv=app.listen(0,'127.0.0.1',()=>resolve(srv));});
+  t.after(()=>server.close());
+  const call=async changes=>{
+    const response=await fetch('http://127.0.0.1:'+server.address().port+'/8/renew',{
+      method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({...next,...changes})});
+    return response.json();
+  };
+  assert.equal((await call({partnerId:2})).error,'incentive_not_found');
+  for(const endsAt of [null,'','2026-04-04','2020-01-01T12:34:00.000Z',next.startsAt,'2099-02-30T10:00:00.000Z']){
+    assert.equal((await call({endsAt})).error,'invalid_dates');
+  }
+  assert.equal((await call({updatedAt:next.startsAt})).error,'incentive_changed');
+  assert.equal((await call({endsAt:'2099-01-03T00:05:00.000Z'})).error,'no_valid_window');
+  other=[{...current,id:10,endsAt:null,name:'Otro'}];
+  assert.equal((await call({})).error,'schedule_conflict');
+  assert.equal(writes.length,0);
+  other=[{...current,id:10},{...current,id:11,startsAt:new Date(next.endsAt),endsAt:null}];
+  assert.equal((await call({fixedAmount:1,name:'altered',rewardPizzaId:3})).ok,true);
+  assert.deepEqual(writes[0],{where:{id:8,partnerId:1,updatedAt,endsAt:current.endsAt},data:{
+    active:true,startsAt:new Date(next.startsAt),endsAt:new Date(next.endsAt)}});
+  count=0;
+  assert.equal((await call({})).error,'incentive_changed');
+  current.endsAt=new Date(next.endsAt);
+  assert.equal((await call({})).error,'incentive_changed');
+});

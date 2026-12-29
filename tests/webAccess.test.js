@@ -22,6 +22,7 @@ function database() {
       return [];
     },
     store: { findUnique: async ({ where }) => stores.find(s => s.id === where.id), findFirst: async ({ where }) => stores.find(s => s.id === where.id && s.partnerId === where.partnerId) },
+    incentive: { findUnique: async ({ where }) => ({ id: where.id, partnerId: where.id === 8 ? 1 : 2 }) },
     customer: { findUnique: async ({ where }) => ({ id: where.id, partnerId: where.id === 101 ? 1 : 2 }) },
     menuPizza: { findUnique: async ({ where }) => ({ id: where.id, partnerId: where.id === 301 ? 1 : 2 }) },
     sale: { findUnique: async ({ where }) => ({ id: where.id, partnerId: where.id === 501 ? 1 : 2, storeId: where.id === 501 ? 11 : 21 }), findFirst: async ({ where }) => where.id === 501 && where.partnerId === 1 && where.storeId === 11 ? { id: 501 } : null },
@@ -71,6 +72,8 @@ test('HTTP boundary denies anonymous, foreign ownership, role escalation and unk
   t.after(() => new Promise(resolve => { server.closeAllConnections(); server.close(resolve); }));
   const request = (path, session = bo, method = 'GET', body) => fetch(`http://127.0.0.1:${server.address().port}${path}`, {
     method, headers: { ...(session ? { Authorization: `Bearer ${session.sessionToken}` } : {}), 'Content-Type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) });
+  assert.equal((await request('/api/incentives/8/renew',bo,'PATCH',{partnerId:1})).status,200);
+  assert.equal((await request('/api/incentives/9/renew',bo,'PATCH',{partnerId:1})).status,403);
   assert.equal((await request('/api/myorders/pending', null)).status, 401);
   assert.equal((await request('/api/stores/1e1/pos-credentials', null)).status, 401);
   assert.equal((await request('/stores/0xA/report', null)).status, 401);

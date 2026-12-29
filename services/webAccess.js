@@ -121,7 +121,7 @@ export async function authorizeBackoffice(db, req, path) {
     [/^\/customers\/(\d+)(?:\/restrict)?$/, 'customer'],
     [/^\/pizzas\/(\d+)(?:\/links)?$/, 'menuPizza'],
     [/^\/promos\/(\d+)$/, 'promo'], [/^\/direct-discounts\/(\d+)$/, 'directDiscount'],
-    [/^\/incentives\/(\d+)(?:\/activate)?$/, 'incentive'],
+    [/^\/incentives\/(\d+)(?:\/(?:activate|renew))?$/, 'incentive'],
     [/^\/myorders\/(\d+)\/(?:ready|messages(?:\/read)?)$/, 'sale'],
     [/^\/reservations\/(\d+)\/(?:complete|cancel|canceled|confirmed)$/, 'reservation'],
     [/^\/coupons\/channel-shift-qr\/(\d+)(?:\/(?:stop|reactivate))?$/, 'coupon'],
