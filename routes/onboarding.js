@@ -1,7 +1,7 @@
 import { snapshotPackages, applyFoodConfiguration, parsePackageIds } from '../services/foodPackages.js';
 import { safeActivation, ensureBackofficeCredentialColumns } from '../services/backofficeInvitation.js';
 import crypto from "crypto";
-import { PLATFORM_LEGAL_IDENTITY } from '../services/platformIdentity.js';
+import { getPlatformContactEmail, PLATFORM_LEGAL_IDENTITY } from '../services/platformIdentity.js';
 import axios from "axios";
 import express from "express";
 import multer from "multer";
@@ -253,7 +253,7 @@ const buildVoltaSignature = () => `
         <div style="margin-top:4px;color:#3b008b;font-size:18px;line-height:1.2;font-weight:900">Equipo Volta Pizza</div>
         <div style="margin-top:8px;color:#4b405a;font-size:13px;line-height:1.5">
           El motor para vender pizzas por Internet<br>
-          <a href="mailto:${escapeHtml(process.env.ONBOARDING_REPLY_TO || "voltapizza@gmail.com")}" style="color:#6a3df0;text-decoration:none;font-weight:700">${escapeHtml(process.env.ONBOARDING_REPLY_TO || "voltapizza@gmail.com")}</a>
+          <a href="mailto:${escapeHtml(getPlatformContactEmail())}" style="color:#6a3df0;text-decoration:none;font-weight:700">${escapeHtml(getPlatformContactEmail())}</a>
           <span style="color:#ffb61c;font-weight:900"> | </span>
           <a href="https://voltapizza.com" style="color:#6a3df0;text-decoration:none;font-weight:700">voltapizza.com</a>
         </div>
@@ -1042,7 +1042,7 @@ export default function onboardingRoutes(prisma, { sendEmail = sendSmtpEmail, st
       result = await mail({ to: reserved.formalData.businessEmail || reserved.email, subject: 'Bienvenido a Volta: contrato y accesos de tu negocio',
         text: `${body.text}\n\n${copyLabel}: ${url}`,
         html: `${body.html}<p>${copyLabel}: <a href="${escapeHtml(url)}">Abrir copia</a></p>`,
-        replyTo: process.env.ONBOARDING_REPLY_TO || 'voltapizza@gmail.com' });
+        replyTo: getPlatformContactEmail() });
     } catch { result = { ok: false, reason: 'welcome_delivery_failed' }; }
     return lockedClosure(prisma, id, (tx, row) => {
       if (row.formalData.credentialsNotification?.deliveryId !== deliveryId) return row;
@@ -1172,7 +1172,7 @@ export default function onboardingRoutes(prisma, { sendEmail = sendSmtpEmail, st
         subject: "Solicitud de onboarding recibida - Volta Pizza",
         text: emailBody.text,
         html: emailBody.html,
-        replyTo: process.env.ONBOARDING_REPLY_TO || "voltapizza@gmail.com",
+        replyTo: getPlatformContactEmail(),
       });
 
       const updated = await prisma.onboardingRequest.update({
@@ -1299,7 +1299,7 @@ export default function onboardingRoutes(prisma, { sendEmail = sendSmtpEmail, st
         const emailBody = buildClosureEmail(reserved, url);
         const result = await mail({ to: request.formalData.businessEmail || request.email,
           subject: 'Tu contrato y pago inicial - Volta Pizza',
-          ...emailBody, replyTo: process.env.ONBOARDING_REPLY_TO || 'voltapizza@gmail.com',
+          ...emailBody, replyTo: getPlatformContactEmail(),
         });
         const updated = await lockedClosure(prisma, id, (tx, latest) => {
           if (latest.formalData.closure.offer.hash !== offer.hash || latest.formalData.contractNotification?.deliveryId !== deliveryId) return latest;
@@ -1322,7 +1322,7 @@ export default function onboardingRoutes(prisma, { sendEmail = sendSmtpEmail, st
         subject: "Contrato listo para firma - Volta Pizza",
         text: contractEmailBody.text,
         html: contractEmailBody.html,
-        replyTo: process.env.ONBOARDING_REPLY_TO || "voltapizza@gmail.com",
+        replyTo: getPlatformContactEmail(),
       });
 
       const now = new Date();

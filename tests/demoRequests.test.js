@@ -26,6 +26,24 @@ async function fixture(t, sendEmail = async () => ({ ok: true })) {
   return { call, lead, emails, row: () => row };
 }
 
+test('demo and onboarding invitation use the same platform reply address', async t => {
+  const previous = process.env.ONBOARDING_REPLY_TO;
+  t.after(() => {
+    if (previous === undefined) delete process.env.ONBOARDING_REPLY_TO;
+    else process.env.ONBOARDING_REPLY_TO = previous;
+  });
+  for (const configured of [undefined, '  ', ' equipo@example.invalid ']) {
+    if (configured === undefined) delete process.env.ONBOARDING_REPLY_TO;
+    else process.env.ONBOARDING_REPLY_TO = configured;
+    const expected = configured?.trim() || 'voltapizza@gmail.com';
+    const f = await fixture(t);
+    assert.equal((await f.call('/demo-requests', f.lead)).status, 201);
+    assert.equal((await f.call('/requests/7/invite-onboarding', { requestedByBusiness: true }, 'global_admin')).status, 200);
+    assert.deepEqual(f.emails.map(email => email.replyTo), [expected, expected]);
+    assert.ok(f.emails[1].html.includes('mailto:' + expected));
+  }
+});
+
 test('demo saves a separate inquiry, confirms without onboarding and blocks form/contract/payment paths', async t => {
   const f = await fixture(t);
   const response = await f.call('/demo-requests', f.lead);

@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { getPlatformContactEmail } from '../services/platformIdentity.js';
 import express from 'express';
 import { lockedClosure } from '../services/onboardingClosure.js';
 import { newOnboardingCatalog } from '../services/onboardingPricing.js';
@@ -26,7 +27,7 @@ export default function demoRequestsRoutes(prisma, { mail, mapRequest, buildOnbo
         phone: clean(req.body?.phone, 64) || null, message: clean(req.body?.message, 4000) || null,
         status: 'RECEIVED', formalData: { requestKind: 'DEMO', source: 'landing', requestedAt: new Date().toISOString() },
       } });
-      const result = await mail({ to: email, subject: 'Tu demostración de Volta Pizza', ...buildDemoEmail(row), replyTo: 'contacto@voltapizza.com' });
+      const result = await mail({ to: email, subject: 'Tu demostración de Volta Pizza', ...buildDemoEmail(row), replyTo: getPlatformContactEmail() });
       // Keep the inquiry even if confirmation delivery fails. It remains in Global Manager.
       await prisma.onboardingRequest.update({ where: { id: row.id }, data: {
         emailStatus: result.ok ? 'SENT' : result.skipped ? 'NOT_CONFIGURED' : 'FAILED',
@@ -60,7 +61,7 @@ export default function demoRequestsRoutes(prisma, { mail, mapRequest, buildOnbo
       });
       if (!row) return res.json({ ok: true, request: await mapRequest(await prisma.onboardingRequest.findUnique({ where: { id } })) });
       const result = await mail({ to: row.email, subject: 'Tu invitación para iniciar el alta en Volta Pizza',
-        ...buildOnboardingEmail(row, buildFormalUrl(row.token)), replyTo: process.env.ONBOARDING_REPLY_TO || 'contacto@voltapizza.com' });
+        ...buildOnboardingEmail(row, buildFormalUrl(row.token)), replyTo: getPlatformContactEmail() });
       const updated = await lockedClosure(prisma, id, async (tx, current) => {
         if (current.formalData?.demoInvitation?.attempt !== attempt) return current;
         return tx.onboardingRequest.update({ where: { id }, data: {

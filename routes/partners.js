@@ -1,5 +1,5 @@
 import storefrontModeRoutes from './storefrontMode.js';
-import { getPaymentCollector } from '../services/platformIdentity.js';
+import { getPaymentCollector, getPlatformContactEmail } from '../services/platformIdentity.js';
 import { issueWebSession, createAuthLimiter, backofficeCredential } from '../services/webSessions.js';
 import { signDestination } from "../services/publicCapabilities.js";
 import { calculateDeliveryFee } from "../services/checkoutDelivery.js";
@@ -1027,7 +1027,7 @@ router.post("/backoffice-password/request", async (req, res) => {
             </div>
           </div>
         `,
-        replyTo: process.env.ONBOARDING_REPLY_TO || "voltapizza@gmail.com",
+        replyTo: getPlatformContactEmail(),
       });
     }
 
