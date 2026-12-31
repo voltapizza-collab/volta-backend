@@ -1,7 +1,8 @@
 import { beginReception, receptionInstalled } from "../services/orderReception.js";
 import { queueRefund, reconcileRefundEvent } from "../services/orderRefunds.js";
 import { ticketSnapshot } from "../services/posTicketPurchase.js";
-import { storefrontPhone, phoneVariants } from "../services/storefrontPhone.js";
+import { findBeforeCreate } from "../services/customerPhone.js";
+import { storefrontPhone } from "../services/storefrontPhone.js";
 import { enqueuePosEffect, posOutboxEnabled } from "../services/posOutbox.js";
 import { confirmedTracking, checkoutKeyHash, checkoutQuoteHash, findCheckoutAttempt, resolveCheckout, resumeCheckout } from "../services/checkoutRecovery.js";
 import crypto from 'node:crypto';
@@ -618,7 +619,6 @@ export const resolveCheckoutCustomer = async (tx, { country, partnerId, customer
   const email = normalizeEmail(customer?.email);
   const normalizedPhone = storefrontPhone(customer?.phone, country);
   if (customer?.phone && !normalizedPhone) return null;
-  const phones = phoneVariants(normalizedPhone, country);
   const address = String(
     customer?.address_1 ||
       customer?.address ||
@@ -626,43 +626,18 @@ export const resolveCheckoutCustomer = async (tx, { country, partnerId, customer
       (delivery?.method === "PICKUP" && normalizedPhone ? `(PICKUP) ${normalizedPhone}` : "")
   ).trim();
 
+  if (!customerId && (!rawName || !normalizedPhone)) return null;
+  const key = { partnerId, phone: normalizedPhone, country };
+  const existing = customerId
+    ? await tx.customer.findFirst({ where: { id: customerId, partnerId } })
+    : await findBeforeCreate(tx, key);
   if (customerId) {
-    const existing = await tx.customer.findFirst({
-      where: { id: customerId, partnerId },
-    });
-
     if (!existing || (normalizedPhone && existing.phone && storefrontPhone(existing.phone, country) !== normalizedPhone)) return null;
-
-    const updateData = {
-      ...(rawName && !existing.name ? { name: rawName } : {}),
-      ...(normalizedPhone && !existing.phone ? { phone: normalizedPhone } : {}),
-      ...(email && !existing.email ? { email } : {}),
-      ...(address && (!existing.address_1 || /^\(PICKUP\)/i.test(existing.address_1))
-        ? {
-            address_1: address,
-            zipCode: extractZipCode(address) || (delivery?.method === "PICKUP" ? String(store?.zipCode || "").trim() || null : null),
-          }
-        : {}),
-      ...(isUsableCoordinatePair(delivery?.lat, delivery?.lng)
-        ? { lat: Number(delivery.lat), lng: Number(delivery.lng) }
-        : delivery?.method === "PICKUP" && isUsableCoordinatePair(store?.latitude, store?.longitude)
-          ? { lat: Number(store.latitude), lng: Number(store.longitude) }
-          : {}),
-    };
-
-    return Object.keys(updateData).length
-      ? tx.customer.update({ where: { id: existing.id }, data: updateData })
-      : existing;
+    if (normalizedPhone && !existing.phone) {
+      const owner = await findBeforeCreate(tx, key);
+      if (owner && owner.id !== existing.id) return null;
+    }
   }
-
-  if (!rawName || !normalizedPhone) return null;
-
-  const existing = await tx.customer.findFirst({
-    where: {
-      partnerId,
-      phone: { in: phones },
-    },
-  });
 
   const storeZipCode = String(store?.zipCode || "").trim();
   const zipCode = extractZipCode(address) || (delivery?.method === "PICKUP" ? storeZipCode : null);
@@ -675,17 +650,19 @@ export const resolveCheckoutCustomer = async (tx, { country, partnerId, customer
   };
 
   if (existing) {
-    return tx.customer.update({
-      where: { id: existing.id },
-      data: {
-        name: rawName || existing.name,
-        phone: normalizedPhone,
-        ...(email ? { email } : {}),
-        ...(address ? { address_1: address } : {}),
-        ...(zipCode ? { zipCode } : {}),
-        ...geo,
-      },
-    });
+    // A one-off order may have another recipient, address or payer. Only fill
+    // missing CRM fields. Keep the actual order details in Sale.customerData.
+    const placeholder = !existing.address_1 || /^\((PICKUP|GALLERY|GAME|RESERVA|PEDIDO PROGRAMADO)\)/i.test(existing.address_1);
+    const addAddress = placeholder && delivery?.method !== "PICKUP" && address;
+    const data = {
+      ...(rawName && !existing.name ? { name: rawName } : {}),
+      ...(normalizedPhone && !existing.phone ? { phone: normalizedPhone } : {}),
+      ...(email && !existing.email ? { email } : {}),
+      ...(addAddress ? { address_1: address, zipCode: zipCode || existing.zipCode, ...geo } : {}),
+    };
+    return Object.keys(data).length
+      ? tx.customer.update({ where: { id: existing.id }, data })
+      : existing;
   }
 
   return tx.customer.create({
@@ -990,8 +967,6 @@ export default function checkoutRoutes(prisma) {
           return res.status(409).json({ ok: false, error: "coupon_not_available" });
         }
 
-        if (!coupon.usageUnlimited) await reconcileCouponReservations(prisma, coupon.id, retrieveCheckoutSession);
-
         const couponCheckoutError = validateCouponForCheckout(coupon, {
           eligibleSubtotal,
           deliveryFee: shippingBenefitFee,
@@ -1003,6 +978,7 @@ export default function checkoutRoutes(prisma) {
           return res.status(409).json({ ok: false, error: couponCheckoutError });
         }
 
+        if (!coupon.usageUnlimited) await reconcileCouponReservations(prisma, coupon.id, retrieveCheckoutSession);
         const expectedDiscount = calculateCouponDiscount(coupon, eligibleSubtotal, { deliveryFee: shippingBenefitFee });
         shippingDiscount = isDeliveryFreeCoupon(coupon) ? expectedDiscount : 0;
         if (expectedDiscount <= 0) {
@@ -1149,7 +1125,12 @@ export default function checkoutRoutes(prisma) {
         }
 
         assertQrCouponCustomer(lockedCoupon?.coupon, customer);
-        const checkoutEmail = normalizeEmail(customer.email || customerInput.email);
+        const checkoutEmail = normalizeEmail(customerInput.email) || normalizeEmail(customer.email);
+
+        const orderPhone = storefrontPhone(customerInput.phone || customer.phone, currentPartner.country);
+        const pickup = sanitizedDelivery.method === "PICKUP";
+        const orderAddress = pickup ? "(PICKUP) " + (orderPhone || "") : fullDeliveryAddress || sanitizedDelivery.address;
+        const orderZipCode = pickup ? currentStore.zipCode : extractZipCode(orderAddress);
 
         const createdSale = await tx.sale.create({
           data: {
@@ -1163,11 +1144,11 @@ export default function checkoutRoutes(prisma) {
               source: "storefront",
               locale: ["en", "it", "fr", "pt"].includes(req.body.locale) ? req.body.locale : "es",
               ...(paymentMode === "cash" ? await ticketSnapshot(tx, partnerId, customer.id) : {}),
-              name: customer.name || String(customerInput.name || "").trim(),
-              phone: storefrontPhone(customerInput.phone || customer.phone, currentPartner.country),
+              name: String(customerInput.name || "").trim() || customer.name,
+              phone: orderPhone,
               email: checkoutEmail || null,
-              address_1: fullDeliveryAddress || sanitizedDelivery.address || customer.address_1 || "",
-              zipCode: customer.zipCode || extractZipCode(sanitizedDelivery.address),
+              address_1: orderAddress || "",
+              zipCode: orderZipCode || null,
               customerId: customer.id,
               customerCode: customer.code,
               delivery: sanitizedDelivery,
@@ -1184,7 +1165,7 @@ export default function checkoutRoutes(prisma) {
             status: paymentMode === "cash" ? "PAID" : "AWAITING_PAYMENT",
             channel: "WEB",
             currency,
-            address_1: fullDeliveryAddress || sanitizedDelivery.address || customer.address_1 || null,
+            address_1: orderAddress || null,
             lat: sanitizedDelivery.lat,
             lng: sanitizedDelivery.lng,
             incentiveId: lines.find((line) => line.incentiveId)?.incentiveId || null,

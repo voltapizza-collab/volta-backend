@@ -1,4 +1,5 @@
-import { storefrontPhone, phoneVariants } from "../services/storefrontPhone.js";
+import { findBeforeCreate, customerWriteOptions } from "../services/customerPhone.js";
+import { storefrontPhone } from "../services/storefrontPhone.js";
 import { signPublicAction } from '../services/publicCapabilities.js';
 import express from "express";
 import { reserveSmsCreditForMessage, refundSmsCreditForMessage } from "../services/smsCredits.js";
@@ -144,22 +145,8 @@ async function genCustomerCode(prisma) {
 async function upsertReservationCustomer(tx, { partnerId, country, customerName, customerPhone: normalizedPhone }) {
   if (!normalizedPhone) return null;
 
-  const existing = await tx.customer.findFirst({
-    where: {
-      partnerId,
-      phone: { in: phoneVariants(normalizedPhone, country) },
-    },
-  });
-
-  if (existing) {
-    return tx.customer.update({
-      where: { id: existing.id },
-      data: {
-        name: customerName || existing.name,
-        phone: normalizedPhone,
-      },
-    });
-  }
+  const existing = await findBeforeCreate(tx, { partnerId, phone: normalizedPhone, country });
+  if (existing) return existing; // The booking already stores the name used for this visit.
 
   return tx.customer.create({
     data: {
@@ -388,7 +375,7 @@ export default function reservationsRoutes(prisma) {
         });
 
         return { reservation, store };
-      });
+      }, customerWriteOptions);
 
       let sms = null;
       const reservation = result.reservation;

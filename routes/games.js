@@ -1,3 +1,4 @@
+import { allocatePoolCoupon, PoolClaimError } from "../services/couponPoolClaims.js";
 import { BUILT_IN_GAMES } from "../services/gameCatalog.js";
 import express from "express";
 import { estimateSmsParts, normalizeE164Phone, sendTelnyxSms } from "../services/telnyx.js";
@@ -7,107 +8,13 @@ import {
 } from "../services/smsCredits.js";
 import { isPartnerSmsServiceEnabled } from "../services/smsNotificationSettings.js";
 
-const router = express.Router();
-const TZ = process.env.TIMEZONE || "Europe/Madrid";
 const LOCK_HOURS = 24;
 
-const normalizePhone = (value = "") => String(value).replace(/[^\d]/g, "");
 const cleanSmsPart = (value = "") => String(value || "").replace(/\s+/g, " ").trim();
-
-const toE164ES = (value = "") => {
-  const digits = normalizePhone(value);
-  if (digits.length === 9) return `+34${digits}`;
-  if (digits.length === 11 && digits.startsWith("34")) return `+${digits}`;
-  return null;
-};
-
-const base9Phone = (value = "") => {
-  const digits = normalizePhone(value);
-  if (digits.length === 9) return digits;
-  if (digits.length === 11 && digits.startsWith("34")) return digits.slice(2);
-  return null;
-};
 
 const parsePositiveInt = (value) => {
   const parsed = Number(value);
   return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
-};
-
-const nowInTZ = () => {
-  const snapshot = new Date().toLocaleString("sv-SE", { timeZone: TZ });
-  return new Date(snapshot.replace(" ", "T"));
-};
-
-const minutesOfDay = (dateLike) => {
-  const date = dateLike instanceof Date ? dateLike : new Date(dateLike);
-  return date.getHours() * 60 + date.getMinutes();
-};
-
-const esDayToNum = (value) => {
-  const map = {
-    domingo: 0,
-    lunes: 1,
-    martes: 2,
-    miercoles: 3,
-    "miércoles": 3,
-    jueves: 4,
-    viernes: 5,
-    sabado: 6,
-    "sábado": 6,
-  };
-  const normalized = String(value || "").toLowerCase();
-  return normalized in map ? map[normalized] : null;
-};
-
-const normalizeDaysActive = (value) => {
-  if (!value) return [];
-  let list = value;
-
-  if (typeof value === "string") {
-    try {
-      list = JSON.parse(value);
-    } catch {
-      list = [value];
-    }
-  }
-
-  if (!Array.isArray(list)) list = [list];
-
-  return [
-    ...new Set(
-      list
-        .map((item) => {
-          if (typeof item === "number" && item >= 0 && item <= 6) return item;
-          return esDayToNum(item);
-        })
-        .filter((item) => item != null)
-    ),
-  ];
-};
-
-const isActiveByDate = (coupon, reference = nowInTZ()) => {
-  const current = reference.getTime();
-  if (coupon.activeFrom && new Date(coupon.activeFrom).getTime() > current) return false;
-  if (coupon.expiresAt && new Date(coupon.expiresAt).getTime() <= current) return false;
-  return true;
-};
-
-const isWithinWindow = (coupon, reference = nowInTZ()) => {
-  const days = normalizeDaysActive(coupon.daysActive);
-  if (!days.length && coupon.windowStart == null && coupon.windowEnd == null) return true;
-  if (days.length && !days.includes(reference.getDay())) return false;
-
-  const start = coupon.windowStart == null ? 0 : Number(coupon.windowStart);
-  const end = coupon.windowEnd == null ? 24 * 60 : Number(coupon.windowEnd);
-  const minutes = minutesOfDay(reference);
-
-  if (start <= end) return minutes >= start && minutes < end;
-  return minutes >= start || minutes < end;
-};
-
-const readCouponMeta = (coupon) => {
-  if (!coupon?.meta || typeof coupon.meta !== "object" || Array.isArray(coupon.meta)) return {};
-  return coupon.meta;
 };
 
 const couponTitle = (coupon) => {
@@ -118,31 +25,6 @@ const couponTitle = (coupon) => {
   if (coupon.amount != null) return `${Number(coupon.amount).toFixed(2)} EUR`;
   return "Cupon";
 };
-
-async function findOrCreateCustomer(prisma, { partnerId, phone, name }) {
-  const normalizedPhone = toE164ES(phone);
-  const base9 = base9Phone(phone);
-  if (!normalizedPhone || !base9) throw new Error("invalid_phone");
-
-  const existing = await prisma.customer.findFirst({
-    where: { partnerId, phone: { contains: base9 } },
-  });
-
-  if (existing) return existing;
-
-  const code = `CUS-${Math.floor(10000 + Math.random() * 90000)}`;
-  return prisma.customer.create({
-    data: {
-      partnerId,
-      code,
-      name: name || `Cliente ${base9}`,
-      phone: normalizedPhone,
-      address_1: `(GAME) ${normalizedPhone}`,
-      portal: "GAME_COUPON",
-      origin: "QR",
-    },
-  });
-}
 
 async function ensureGame(prisma, partner, slug) {
   const builtIn = BUILT_IN_GAMES.find((item) => item.slug === slug);
@@ -271,6 +153,7 @@ async function sendGameCouponSms(prisma, { partner, coupon, customer }) {
 }
 
 export default function gamesRoutes(prisma) {
+  const router = express.Router();
   router.get("/:partnerSlug/:gameSlug/status", async (req, res) => {
     const { partner, game } = await getPartnerAndGame(prisma, req.params.partnerSlug, req.params.gameSlug);
     if (!partner || !game) return res.status(404).json({ ok: false, error: "game_not_found" });
@@ -328,47 +211,9 @@ export default function gamesRoutes(prisma) {
     if (!phone) return res.status(400).json({ ok: false, error: "phone required" });
 
     try {
-      const play = await prisma.gamePlay.findFirst({
-        where: { id: playId, gameId: game.id, partnerId: partner.id, won: true },
-      });
-
-      if (!play) return res.status(409).json({ ok: false, error: "winning_play_not_found" });
-
-      const customer = await findOrCreateCustomer(prisma, { partnerId: partner.id, phone, name });
-      const now = nowInTZ();
-      const candidates = await prisma.coupon.findMany({
-        where: {
-          partnerId: partner.id,
-          gameId: game.id,
-          status: "ACTIVE",
-          visibility: "PUBLIC",
-          assignedToId: null,
-        },
-        orderBy: { createdAt: "asc" },
-      });
-      const coupon = candidates.find((candidate) => isActiveByDate(candidate, now) && isWithinWindow(candidate, now));
-
-      if (!coupon) return res.status(409).json({ ok: false, error: "out_of_stock" });
-
-      const expiresAt = coupon.expiresAt || new Date(now.getTime() + 48 * 3600 * 1000);
-      const updated = await prisma.coupon.update({
-        where: { id: coupon.id },
-        data: {
-          assignedToId: customer.id,
-          visibility: "RESERVED",
-          acquisition: "GAME",
-          channel: "GAME",
-          expiresAt,
-          meta: {
-            ...readCouponMeta(coupon),
-            claimedFromGame: {
-              gameId: game.id,
-              gameSlug: game.slug,
-              playId: play.id,
-              claimedAt: new Date().toISOString(),
-            },
-          },
-        },
+      const { updated, customer } = await allocatePoolCoupon(prisma, {
+        partnerId: partner.id, phone, name, where: { gameId: game.id },
+        game: { gameId: game.id, gameSlug: game.slug, playId },
       });
 
       const sms = await sendGameCouponSms(prisma, { partner, coupon: updated, customer });
@@ -383,8 +228,9 @@ export default function gamesRoutes(prisma) {
         sms,
       });
     } catch (error) {
+      if (error instanceof PoolClaimError) return res.status(error.status).json({ ok: false, error: error.message });
       console.error("[games.claim] error:", error);
-      return res.status(500).json({ ok: false, error: error.message === "invalid_phone" ? "invalid_phone" : "server" });
+      return res.status(500).json({ ok: false, error: "server" });
     }
   });
 

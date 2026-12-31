@@ -1,21 +1,13 @@
+import { findBeforeCreate, customerWriteOptions } from "../services/customerPhone.js";
+import { storefrontPhone } from "../services/storefrontPhone.js";
 import express from "express";
 import { reserveSmsCreditForMessage, refundSmsCreditForMessage } from "../services/smsCredits.js";
 import { isPartnerSmsServiceEnabled } from "../services/smsNotificationSettings.js";
-import { estimateSmsParts, normalizeE164Phone, sendTelnyxSms } from "../services/telnyx.js";
+import { estimateSmsParts, sendTelnyxSms } from "../services/telnyx.js";
 
 const parsePositiveInt = (value) => {
   const parsed = Number(value);
   return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
-};
-
-const cleanDigits = (value) => String(value || "").replace(/\D/g, "");
-
-const phoneBase9 = (value) => {
-  const digits = cleanDigits(value);
-  if (digits.length === 9) return digits;
-  if (digits.length === 11 && digits.startsWith("34")) return digits.slice(2);
-  if (digits.length > 9) return digits.slice(-9);
-  return null;
 };
 
 const formatDateES = (date) => {
@@ -52,28 +44,9 @@ async function genCustomerCode(prisma) {
   return code;
 }
 
-async function upsertScheduledOrderCustomer(tx, { partnerId, customerName, customerPhone }) {
-  const normalizedPhone = normalizeE164Phone(customerPhone);
-  const base9 = phoneBase9(customerPhone);
-
-  if (!normalizedPhone || !base9) return null;
-
-  const existing = await tx.customer.findFirst({
-    where: {
-      partnerId,
-      phone: { contains: base9 },
-    },
-  });
-
-  if (existing) {
-    return tx.customer.update({
-      where: { id: existing.id },
-      data: {
-        name: customerName || existing.name,
-        phone: normalizedPhone,
-      },
-    });
-  }
+async function upsertScheduledOrderCustomer(tx, { partnerId, country, customerName, normalizedPhone }) {
+  const existing = await findBeforeCreate(tx, { partnerId, phone: normalizedPhone, country });
+  if (existing) return existing;
 
   return tx.customer.create({
     data: {
@@ -129,7 +102,7 @@ export default function scheduledOrdersRoutes(prisma) {
     }
 
     try {
-      const { store, customer } = await prisma.$transaction(async (tx) => {
+      const { store, customer, recipient } = await prisma.$transaction(async (tx) => {
         const store = await tx.store.findFirst({
           where: {
             id: storeId,
@@ -143,6 +116,7 @@ export default function scheduledOrdersRoutes(prisma) {
             partner: {
               select: {
                 name: true,
+                country: true,
               },
             },
           },
@@ -150,14 +124,17 @@ export default function scheduledOrdersRoutes(prisma) {
 
         if (!store) throw new Error("store not found");
 
+        const country = store.partner.country;
+        const recipient = storefrontPhone(customerPhone, country);
+        if (!recipient) throw new Error("invalid_phone");
         const customer = await upsertScheduledOrderCustomer(tx, {
-          partnerId,
+          partnerId, country,
           customerName,
-          customerPhone,
+          normalizedPhone: recipient,
         });
 
-        return { store, customer };
-      });
+        return { store, customer, recipient };
+      }, customerWriteOptions);
 
       const serviceEnabled = await isPartnerSmsServiceEnabled(prisma, {
         partnerId,
@@ -185,7 +162,7 @@ export default function scheduledOrdersRoutes(prisma) {
       const smsReservation = await reserveSmsCreditForMessage(prisma, {
         partnerId,
         reference: `scheduled-order:${storeId}:${customer?.id || "customer"}`,
-        to: customerPhone,
+        to: recipient,
         quantity: smsEstimate.parts,
         meta: {
           smsEstimate,
@@ -198,7 +175,7 @@ export default function scheduledOrdersRoutes(prisma) {
 
       if (smsReservation.ok) {
         sms = await sendTelnyxSms({
-          to: customerPhone,
+          to: recipient,
           text,
           tags: [`scheduled-order:${storeId}`],
         });

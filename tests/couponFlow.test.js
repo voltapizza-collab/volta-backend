@@ -48,7 +48,7 @@ test("held capacity blocks allocation but unlimited coupons do not query reserva
 test("expiry release cannot undo a paid sale or a different payment session", async () => {
   for (const sale of [{ status: "PAID" }, { status: "AWAITING_PAYMENT", stripeCheckoutSessionId: "other" }]) {
     const tx = { $queryRawUnsafe: async () => [sale], couponReservation: { updateMany: () => assert.fail("must not release") } };
-    await releaseCouponReservation({ $transaction: fn => fn(tx) }, { id: "cs_1", metadata: { purpose: "order_checkout", saleId: "1" } });
+    await releaseCouponReservation({ $transaction: fn => fn(tx) }, { id: "cs_1", payment_status: "unpaid", metadata: { purpose: "order_checkout", saleId: "1" } });
   }
 });
 test("reconciliation never releases an open or completed session based on local age", async () => {

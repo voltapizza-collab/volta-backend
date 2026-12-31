@@ -1,5 +1,18 @@
 import { pizzaSpatialAnnouncementDraft, pizzaWorkbenchAnnouncementDraft, categoryBasePricingAnnouncementDraft, pizzaSauceLayersAnnouncementDraft } from './pizzaSpatialAnnouncement.js';
 import { foodPackagesAnnouncementDraft } from './foodPackagesAnnouncement.js';
+// Publish only after both the CRM and claim endpoints are live.
+export const customerContactsAnnouncementDraft = {
+  id: 'customer-contact-checks-2026-12', revision: 1, category: 'improvement', severity: 'info',
+  title: 'Teléfonos completos en Clientes',
+  message: 'Introduce el prefijo internacional al guardar un número extranjero. Si el teléfono ya tiene ficha, búscala en Clientes. La galería comprueba la disponibilidad del cupón antes de crear una ficha.',
+  translations: {
+    en: { title: 'Full phone numbers in Customers', message: 'Include the country code when saving a foreign number. If it already has a record, look it up in Customers. The gallery checks coupon availability before creating a record.' },
+    it: { title: 'Numeri completi in Clienti', message: 'Includi il prefisso internazionale per i numeri esteri. Se il numero ha già una scheda, cercala in Clienti. La galleria verifica la disponibilità del coupon prima di creare una scheda.' },
+    fr: { title: 'Numéros complets dans Clients', message: 'Indiquez le préfixe international pour un numéro étranger. Si une fiche existe déjà, recherchez-la dans Clients. La galerie vérifie la disponibilité du coupon avant de créer une fiche.' },
+    pt: { title: 'Números completos em Clientes', message: 'Inclua o indicativo internacional nos números estrangeiros. Se já existir uma ficha, procure-a em Clientes. A galeria verifica a disponibilidade do cupão antes de criar uma ficha.' },
+  },
+};
+
 // Activate after both the preview endpoint and storefront HTML are live.
 export const commercialPreviewAnnouncementDraft = {
   id: 'commercial-link-previews-2026-12', revision: 1, category: 'improvement', severity: 'info',

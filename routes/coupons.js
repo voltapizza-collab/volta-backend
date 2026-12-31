@@ -4,7 +4,8 @@ import { offerPerformance, offerSections } from '../services/offerPerformance.js
 import { findCheckoutAttempt } from "../services/checkoutRecovery.js";
 import express from "express";
 import { isDeliveryClaimQr, claimCampaignAvailable, claimDeliveryQr, consumeQrClaimAttempt, qrClaimClientIp, normalizeClaimPhone, writeQrMessageMeta, QR_CLAIM_TERMS_VERSION } from "../services/couponQrClaims.js";
-import { evaluateCoupon } from "../services/couponEvaluation.js";
+import { allocatePoolCoupon, PoolClaimError } from "../services/couponPoolClaims.js";
+import { evaluateCoupon, couponAvailabilityError } from "../services/couponEvaluation.js";
 import { getCouponCartContext } from "./checkout.js";
 import { reconcileCouponReservations } from "../services/couponReservations.js";
 import { retrieveCheckoutSession } from "../services/stripe.js";
@@ -46,7 +47,6 @@ const SURPRISE_DISTRIBUTION = [
 ];
 const VALID_ACTIVITIES = ["HOT", "COLD"];
 const VALID_TYPES = ["RANDOM_PERCENT", "FIXED_PERCENT", "FIXED_AMOUNT", "SURPRISE_AMOUNT", "DELIVERY_FREE"];
-const COLD_DAYS_THRESHOLD = 15;
 const BUILT_IN_GAMES = [
   {
     name: "Numero ganador",
@@ -107,22 +107,6 @@ const defaultSurpriseMidCents = (minCents, maxCents) => {
   const halfMax = Math.floor(maxCents / 2);
   if (halfMax > minCents && halfMax < maxCents) return halfMax;
   return Math.floor((minCents + maxCents) / 2);
-};
-
-const normalizePhone = (value = "") => String(value).replace(/[^\d]/g, "");
-
-const toE164ES = (value = "") => {
-  const digits = normalizePhone(value);
-  if (digits.length === 9) return `+34${digits}`;
-  if (digits.length === 11 && digits.startsWith("34")) return `+${digits}`;
-  return null;
-};
-
-const base9Phone = (value = "") => {
-  const digits = normalizePhone(value);
-  if (digits.length === 9) return digits;
-  if (digits.length === 11 && digits.startsWith("34")) return digits.slice(2);
-  return null;
 };
 
 const pick = (length) =>
@@ -586,7 +570,7 @@ const calculateCouponPotentialDiscount = (coupon, { deliveryFee = 0 } = {}) => {
   return 0;
 };
 
-const buildGalleryPoolCards = (rows, now = nowInTZ()) => {
+const buildGalleryPoolCards = (rows, now = new Date()) => {
   const groups = new Map();
 
   rows.forEach((coupon) => {
@@ -597,14 +581,10 @@ const buildGalleryPoolCards = (rows, now = nowInTZ()) => {
     const galleryOrder = Number.isFinite(rawGalleryOrder) ? rawGalleryOrder : null;
     const gameScoped = coupon.acquisition === "GAME" || coupon.channel === "GAME" || coupon.gameId;
     const mapKey = `${gameScoped ? `GAME:${coupon.gameId || "unknown"}:` : ""}${type}:${key}`;
-  const usedCount = toNum(coupon.usedCount) ?? 0;
-  const usageLimit = toNum(coupon.usageLimit);
-  const usageUnlimited = Boolean(coupon.usageUnlimited);
-  const available =
-    coupon.assignedToId == null &&
-    isActiveByDate(coupon, now) &&
-    isWithinWindow(coupon, now) &&
-    (usageUnlimited || usageLimit == null || usageLimit > usedCount);
+    const usedCount = toNum(coupon.usedCount) ?? 0;
+    const usageLimit = toNum(coupon.usageLimit);
+    const usageUnlimited = Boolean(coupon.usageUnlimited);
+    const available = coupon.assignedToId == null && !coupon.reservations?.length && !couponAvailabilityError(coupon, now);
 
     const current = groups.get(mapKey) || {
       type,
@@ -623,7 +603,7 @@ const buildGalleryPoolCards = (rows, now = nowInTZ()) => {
       total: 0,
       active: 0,
       gameId: coupon.gameId || null,
-      sample: coupon,
+      sample: null,
       galleryOrder,
     };
 
@@ -632,15 +612,17 @@ const buildGalleryPoolCards = (rows, now = nowInTZ()) => {
     }
 
     current.total += 1;
-    if (coupon.status === "ACTIVE") current.active += 1;
-
     if (available) {
+      current.active += 1;
       if (usageUnlimited) current.remaining = null;
       if (usageLimit == null) current.remaining = null;
       else if (current.remaining !== null) current.remaining += Math.max(0, usageLimit - usedCount);
     }
 
-    if (!current.sample || new Date(coupon.createdAt) > new Date(current.sample.createdAt)) {
+    // Prefer a usable sample over a newer expired code of the same type.
+    if (!current.sample || (available && !current.sampleAvailable) ||
+        (available === current.sampleAvailable && new Date(coupon.createdAt) > new Date(current.sample.createdAt))) {
+      current.sampleAvailable = available;
       current.sample = coupon;
     }
 
@@ -746,29 +728,6 @@ const buildTypeWhere = (type, key) => {
   }
 
   return null;
-};
-
-const customerActivityTag = (customer) =>
-  Number(customer?.daysOff || 0) > COLD_DAYS_THRESHOLD ? "COLD" : "HOT";
-
-const customerMatchesCouponTargetTags = (customer, coupon) => {
-  const tags = normalizeTargetTags(Array.isArray(coupon?.segments) ? coupon.segments : []);
-  if (!tags.length) return true;
-
-  const requiredSegments = tags.filter((tag) => CUSTOMER_SEGMENTS.includes(tag));
-  const requiredActivities = tags.filter((tag) => VALID_ACTIVITIES.includes(tag));
-
-  if (requiredSegments.length) {
-    const customerSegment = normalizeCustomerSegment(customer?.segment);
-    if (!requiredSegments.includes(customerSegment)) return false;
-  }
-
-  if (requiredActivities.length) {
-    const activity = customerActivityTag(customer);
-    if (!requiredActivities.includes(activity)) return false;
-  }
-
-  return true;
 };
 
 const parseCouponDefinition = (type, source) => {
@@ -963,56 +922,6 @@ async function genManualCouponCode(prisma, requestedCode, fallbackPrefix = "QR")
     code = `${fallbackPrefix}-${pick(8)}`;
   } while (await prisma.coupon.findUnique({ where: { code } }));
   return code;
-}
-
-async function genCustomerCode(prisma) {
-  let code;
-  do {
-    code = `CUS-${Math.floor(10000 + Math.random() * 90000)}`;
-  } while (await prisma.customer.findUnique({ where: { code } }));
-  return code;
-}
-
-async function findOrCreateCustomer(prisma, { partnerId, phone, name, zipCode }) {
-  const normalizedPhone = toE164ES(phone);
-  const base9 = base9Phone(phone);
-  const normalizedZip = normalizeZipCode(zipCode);
-  if (!normalizedPhone || !base9) {
-    throw new Error("invalid_phone");
-  }
-
-  const existing = await prisma.customer.findFirst({
-    where: {
-      partnerId,
-      phone: { contains: base9 },
-    },
-  });
-
-  if (existing) {
-    if (normalizedZip && !existing.zipCode) {
-      return prisma.customer.update({
-        where: { id: existing.id },
-        data: { zipCode: normalizedZip },
-      });
-    }
-
-    return existing;
-  }
-
-  const code = await genCustomerCode(prisma);
-
-  return prisma.customer.create({
-    data: {
-      partnerId,
-      code,
-      name: name || `Cliente ${base9}`,
-      phone: normalizedPhone,
-      address_1: `(GALLERY) ${normalizedPhone}`,
-      zipCode: normalizedZip || null,
-      portal: "COUPON_GALLERY",
-      origin: "QR",
-    },
-  });
 }
 
 const buildStoreRecipientScope = (storeIds, targetStores = []) => {
@@ -1949,7 +1858,7 @@ export default function couponsRoutes(prisma, { sendQrSms = sendCouponSms } = {}
     }
 
     try {
-      const now = nowInTZ();
+      const now = new Date();
       const rows = await prisma.coupon.findMany({
         where: {
           partnerId,
@@ -1957,6 +1866,7 @@ export default function couponsRoutes(prisma, { sendQrSms = sendCouponSms } = {}
           visibility: "PUBLIC",
         },
         include: {
+          reservations: { where: { status: "RESERVED" }, select: { id: true }, take: 1 },
           game: {
             select: {
               id: true,
@@ -1970,7 +1880,8 @@ export default function couponsRoutes(prisma, { sendQrSms = sendCouponSms } = {}
         orderBy: { createdAt: "desc" },
       });
       const scopedRows = rows.filter(
-        (coupon) => !hasSegmentTargeting(coupon) && matchesCouponTerritory(coupon, zipCode)
+        (coupon) => (!coupon.expiresAt || new Date(coupon.expiresAt) > now) &&
+          !hasSegmentTargeting(coupon) && matchesCouponTerritory(coupon, zipCode)
       );
 
       const cards = buildGalleryPoolCards(scopedRows, now);
@@ -2002,6 +1913,7 @@ export default function couponsRoutes(prisma, { sendQrSms = sendCouponSms } = {}
           visibility: "PUBLIC",
         },
         include: {
+          reservations: { where: { status: "RESERVED" }, select: { id: true }, take: 1 },
           game: {
             select: {
               id: true,
@@ -2018,7 +1930,7 @@ export default function couponsRoutes(prisma, { sendQrSms = sendCouponSms } = {}
       return res.json({
         ok: true,
         partnerId,
-        cards: buildGalleryPoolCards(rows, nowInTZ()),
+        cards: buildGalleryPoolCards(rows),
       });
     } catch (error) {
       console.error("[coupons.gallery-pools] error:", error);
@@ -2940,6 +2852,8 @@ export default function couponsRoutes(prisma, { sendQrSms = sendCouponSms } = {}
             windowStart: true,
             windowEnd: true,
             usageLimit: true,
+            usageUnlimited: true,
+            usedCount: true,
           },
         }),
         prisma.promo.findMany({
@@ -3069,9 +2983,8 @@ export default function couponsRoutes(prisma, { sendQrSms = sendCouponSms } = {}
       });
 
       const now = nowInTZ();
-      const activeCoupons = activeCouponRows.filter((item) =>
-        isOfferCurrentlyOperational(item, now)
-      ).length;
+      const instant = new Date();
+      const activeCoupons = activeCouponRows.filter(item => !couponAvailabilityError(item, instant)).length;
       const activePromos = promoRows.filter((item) =>
         isOfferCurrentlyOperational(item, now)
       ).length;
@@ -3239,67 +3152,15 @@ export default function couponsRoutes(prisma, { sendQrSms = sendCouponSms } = {}
     }
 
     try {
-      const customer = await findOrCreateCustomer(prisma, { partnerId, phone, name, zipCode });
-      const now = nowInTZ();
-      const candidates = await prisma.coupon.findMany({
-        where: {
-          partnerId,
-          visibility: "PUBLIC",
-          status: "ACTIVE",
-          assignedToId: null,
-          ...typeWhere,
+      const { updated, customer, partner } = await allocatePoolCoupon(prisma, {
+        partnerId, phone, name, zipCode, where: { ...typeWhere, gameId: null },
+        eligibility: candidate => {
+          if (buildCouponKey(candidate) !== key || candidate.acquisition === "GAME" || candidate.channel === "GAME") return "out_of_stock";
+          if (hasSegmentTargeting(candidate)) return "segment_not_eligible";
+          if (!matchesCouponTerritory(candidate, zipCode)) return "unavailable_in_area";
+          return null;
         },
-        orderBy: { createdAt: "asc" },
       });
-      const coupon = candidates.find(
-        (candidate) =>
-          !hasSegmentTargeting(candidate) &&
-          buildCouponKey(candidate) === key &&
-          matchesCouponTerritory(candidate, zipCode) &&
-          customerMatchesCouponTargetTags(customer, candidate) &&
-          isActiveByDate(candidate, now) &&
-          isWithinWindow(candidate, now)
-      );
-
-      if (!coupon) {
-        const hasTerritorialCandidates = candidates.some((candidate) => hasTerritorialTargeting(candidate));
-        const hasSegmentCandidates = candidates.some((candidate) => !customerMatchesCouponTargetTags(customer, candidate));
-        return res.status(409).json({
-          ok: false,
-          error: hasTerritorialCandidates
-            ? "unavailable_in_area"
-            : hasSegmentCandidates
-              ? "segment_not_eligible"
-              : "out_of_stock",
-        });
-      }
-
-      const expiresAt = coupon.expiresAt || new Date(now.getTime() + 48 * 3600 * 1000);
-      const existingMeta = readCouponMeta(coupon);
-
-      const [updated, partner] = await Promise.all([
-        prisma.coupon.update({
-          where: { id: coupon.id },
-          data: {
-            assignedToId: customer.id,
-            visibility: "RESERVED",
-            acquisition: "CLAIM",
-            channel: "WEB",
-            expiresAt,
-            meta: {
-              ...existingMeta,
-              claimedAt: new Date().toISOString(),
-              claimedByCustomerId: customer.id,
-              claimedFromZipCode: zipCode,
-              messageStatus: "pending",
-            },
-          },
-        }),
-        prisma.partner.findUnique({
-          where: { id: partnerId },
-          select: { name: true },
-        }),
-      ]);
 
       const deliveryResult = await sendCouponSms(prisma, {
         coupon: updated,
@@ -3329,8 +3190,9 @@ export default function couponsRoutes(prisma, { sendQrSms = sendCouponSms } = {}
         },
       });
     } catch (error) {
+      if (error instanceof PoolClaimError) return res.status(error.status).json({ ok: false, error: error.message });
       console.error("[coupons.direct-claim] error:", error);
-      return res.status(500).json({ ok: false, error: error.message === "invalid_phone" ? "invalid_phone" : "server" });
+      return res.status(500).json({ ok: false, error: "server" });
     }
   });
 

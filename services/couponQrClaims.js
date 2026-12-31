@@ -1,3 +1,4 @@
+import { storefrontPhone } from "./storefrontPhone.js";
 import crypto from 'node:crypto';
 import { isIP } from 'node:net';
 
@@ -16,10 +17,8 @@ export const couponMeta = coupon => {
 };
 export const isDeliveryClaimQr = coupon => coupon?.campaign === 'CHANNEL_SHIFT' && couponMeta(coupon).qrBenefit === 'DELIVERY_FREE';
 export const normalizeClaimPhone = value => {
-  const digits = String(value || '').replace(/[^\d]/g, '').replace(/^0034/, '34');
-  if (/^[6789]\d{8}$/.test(digits)) return `+34${digits}`;
-  if (/^34[6789]\d{8}$/.test(digits)) return `+${digits}`;
-  return null;
+  const phone = storefrontPhone(value, "ES");
+  return phone?.startsWith("+34") ? phone : null;
 };
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const options = { isolationLevel: 'ReadCommitted', maxWait: 10000, timeout: 20000 };

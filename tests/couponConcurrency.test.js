@@ -46,7 +46,17 @@ test("MySQL: concurrent allocation, duplicate consumption, release and unlimited
   assert.equal(attempts.filter(r => r.status === "fulfilled").length, 1);
   assert.ok(attempts.filter(r => r.status === "rejected").every(r => r.reason.message === "coupon_reserved"));
   const heldSale = attempts.find(r => r.status === "fulfilled").value;
-  await releaseCouponReservation(prisma, { id: "expired", payment_status: "unpaid", metadata: { purpose: "order_checkout", saleId: String(heldSale.id) } });
+  const expired = { id: "cs_fixture_" + suffix, status: "expired", payment_status: "unpaid",
+    metadata: { purpose: "order_checkout", saleId: String(heldSale.id) } };
+  const whereHeld = { saleId: heldSale.id };
+  await releaseCouponReservation(prisma, expired);
+  assert.equal((await prisma.couponReservation.findUnique({ where: whereHeld })).status, "RESERVED");
+  await prisma.sale.update({ where: { id: heldSale.id }, data: { stripeCheckoutSessionId: expired.id } });
+  await prisma.couponReservation.update({ where: whereHeld, data: { stripeSessionId: "cs_mismatch" } });
+  await releaseCouponReservation(prisma, expired);
+  assert.equal((await prisma.couponReservation.findUnique({ where: whereHeld })).status, "RESERVED");
+  await prisma.couponReservation.update({ where: whereHeld, data: { stripeSessionId: expired.id } });
+  await releaseCouponReservation(prisma, expired);
   const paidSale = await allocate(limited);
   const consume = sale => prisma.$transaction(tx => createCouponRedemptionsForSale(tx, sale), { maxWait: 20000, timeout: 20000 });
   await Promise.all(Array.from({ length: 12 }, () => consume(paidSale)));
@@ -88,9 +98,19 @@ test("MySQL: concurrent allocation, duplicate consumption, release and unlimited
   const boundary = await post("/checkout/session", { ...checkout, cart: [{ ...mixed[0], price:15, subtotal: 15 }, checkout.cart[1]] });
   assert.equal(boundary.body.error, "customer_profile_required");
 
-  const customer = { name: "Cliente prueba", phone: "600000001" };
+  const original = await prisma.customer.create({ data: {
+    code: "CRM-" + suffix, name: "Original", phone: "+34600000001", partnerId: partner.id,
+    email: "saved@example.invalid", address_1: "Saved address", zipCode: "28001", lat: 40, lng: -3,
+  } });
+  const customer = { name: "Cliente prueba", phone: "600000001", email: "receipt@example.invalid" };
   const cash = await post("/checkout/session", { ...checkout, customer, cart: [{ ...mixed[0], price:15, subtotal: 15 }, checkout.cart[1]] });
   assert.equal(cash.status, 200);
+  const savedOrder = await prisma.sale.findUnique({ where: { id: cash.body.saleId } });
+  assert.equal(savedOrder.customerId, original.id);
+  assert.equal(savedOrder.customerData.name, customer.name);
+  assert.equal(savedOrder.customerData.email, customer.email);
+  assert.equal(savedOrder.address_1, "(PICKUP) +34600000001");
+  assert.deepEqual(await prisma.customer.findUnique({ where: { id: original.id } }), original);
   assert.equal(await prisma.couponRedemption.count({ where: { saleId: cash.body.saleId } }), 1);
 
   const cardCoupon = await prisma.coupon.create({ data: { partnerId: partner.id, code: "CARD-" + suffix, kind: "AMOUNT", amount: "5" } });

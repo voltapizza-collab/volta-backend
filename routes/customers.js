@@ -1,3 +1,4 @@
+import { customerPhoneForPartner, customerWriteOptions, findBeforeCreate, findPhone } from "../services/customerPhone.js";
 import express from "express";
 import axios from "axios";
 import {
@@ -18,20 +19,8 @@ const parsePositiveInt = (value) => {
   return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
 };
 
-const normalizeDigits = (value) => String(value || "").replace(/\D/g, "");
-
-const esBase9 = (phone) => {
-  const digits = normalizeDigits(phone);
-  if (digits.length === 9) return digits;
-  if (digits.length === 11 && digits.startsWith("34")) return digits.slice(2);
-  if (digits.length > 9 && digits.endsWith(digits.slice(-9))) return digits.slice(-9);
-  return null;
-};
-
-const toE164ES = (phone) => {
-  const base9 = esBase9(phone);
-  return base9 ? `+34${base9}` : null;
-};
+const validEmailField = value => !String(value ?? "").trim() ||
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value).trim());
 
 const createWhereByPartner = (partnerId, extra = {}) => ({
   partnerId,
@@ -672,30 +661,23 @@ export default function customersRoutes(prisma) {
     return code;
   }
 
-  async function findByBase9(partnerId, base9) {
-    return prisma.customer.findFirst({
-      where: createWhereByPartner(partnerId, {
-        phone: { contains: base9 },
-      }),
-      select: {
-        id: true,
-        code: true,
-        name: true,
-        phone: true,
-        email: true,
-        address_1: true,
-        portal: true,
-        observations: true,
-        isRestricted: true,
-        restrictedAt: true,
-        restrictionReason: true,
-        segment: true,
-        segmentUpdatedAt: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-    });
-  }
+  const phoneMatchFields = {
+    id: true,
+    code: true,
+    name: true,
+    phone: true,
+    email: true,
+    address_1: true,
+    portal: true,
+    observations: true,
+    isRestricted: true,
+    restrictedAt: true,
+    restrictionReason: true,
+    segment: true,
+    segmentUpdatedAt: true,
+    createdAt: true,
+    updatedAt: true,
+  };
 
   router.get("/", async (req, res) => {
     try {
@@ -1217,24 +1199,10 @@ export default function customersRoutes(prisma) {
   router.get("/restriction", async (req, res) => {
     const partnerId = parsePositiveInt(req.query.partnerId);
     const query = req.query.phone || req.query.q || "";
-    const base9 = esBase9(query);
-
-    if (!partnerId) {
-      return res.status(400).json({ error: "partnerId required" });
-    }
-
-    if (!base9) {
-      return res.json({
-        exists: false,
-        isRestricted: 0,
-        restricted: false,
-        reason: "",
-        code: "",
-      });
-    }
-
+    if (!partnerId) return res.status(400).json({ error: "partnerId required" });
     try {
-      const customer = await findByBase9(partnerId, base9);
+      const key = await customerPhoneForPartner(prisma, partnerId, query);
+      const customer = key ? await findPhone(prisma, key, phoneMatchFields) : null;
 
       if (!customer) {
         return res.json({
@@ -1385,17 +1353,12 @@ export default function customersRoutes(prisma) {
         return res.status(400).json({ error: "partnerId required" });
       }
 
-      const normalizedPhone = toE164ES(req.body.phone);
-      const base9 = esBase9(req.body.phone);
-
-      if (!normalizedPhone || !base9) {
-        return res.status(400).json({ error: "invalid_phone" });
-      }
-
-      const existing = await findByBase9(partnerId, base9);
-      if (existing) {
-        return res.status(409).json({ error: "phone_exists", customer: existing });
-      }
+      const key = await customerPhoneForPartner(prisma, partnerId, req.body.phone);
+      if (!key) return res.status(400).json({ error: "invalid_phone" });
+      if (!validEmailField(req.body.email)) return res.status(400).json({ error: "invalid_email" });
+      const normalizedPhone = key.phone;
+      const existing = await findPhone(prisma, key, phoneMatchFields);
+      if (existing) return res.status(409).json({ error: "phone_exists", customer: existing });
 
       let address = String(req.body.address_1 || "").trim();
       if (!address) {
@@ -1438,24 +1401,29 @@ export default function customersRoutes(prisma) {
       const code = await genCustomerCode();
       const zipCode = resolveCustomerZipCode(address, req.body.zipCode);
 
-      const saved = await prisma.customer.create({
-        data: {
-          partnerId,
-          code,
-          origin: "PHONE",
-          name: req.body.name != null ? String(req.body.name).trim() : null,
-          phone: normalizedPhone,
-          email: req.body.email != null ? String(req.body.email).trim() : null,
-          address_1: address,
-          zipCode,
-          portal: req.body.portal != null ? String(req.body.portal).trim() : null,
-          observations:
-            req.body.observations != null ? String(req.body.observations).trim() : null,
-          ...geo,
-        },
-      });
-
-      return res.json(saved);
+      const result = await prisma.$transaction(async tx => {
+        const conflict = await findBeforeCreate(tx, key, phoneMatchFields);
+        if (conflict) return { conflict };
+        const saved = await tx.customer.create({
+          data: {
+            partnerId,
+            code,
+            origin: "PHONE",
+            name: req.body.name != null ? String(req.body.name).trim() : null,
+            phone: normalizedPhone,
+            email: req.body.email != null ? String(req.body.email).trim() : null,
+            address_1: address,
+            zipCode,
+            portal: req.body.portal != null ? String(req.body.portal).trim() : null,
+            observations:
+              req.body.observations != null ? String(req.body.observations).trim() : null,
+            ...geo,
+          },
+        });
+        return { saved };
+      }, customerWriteOptions);
+      if (result.conflict) return res.status(409).json({ error: "phone_exists", customer: result.conflict });
+      return res.json(result.saved);
     } catch (error) {
       console.error("[CUSTOMERS POST] error:", error);
       return res.status(500).json({
@@ -1474,7 +1442,7 @@ export default function customersRoutes(prisma) {
     try {
       const existing = await prisma.customer.findUnique({
         where: { id },
-        select: { id: true, partnerId: true },
+        select: { id: true, partnerId: true, phone: true, email: true },
       });
 
       if (!existing) {
@@ -1501,28 +1469,22 @@ export default function customersRoutes(prisma) {
       if (Number.isFinite(latNum)) data.lat = latNum;
       if (Number.isFinite(lngNum)) data.lng = lngNum;
 
-      if (req.body.phone != null) {
-        const normalizedPhone = toE164ES(req.body.phone);
-        const base9 = esBase9(req.body.phone);
-
-        if (!normalizedPhone || !base9) {
-          return res.status(400).json({ error: "invalid_phone" });
-        }
-
-        const hit = await findByBase9(existing.partnerId, base9);
-        if (hit && hit.id !== id) {
-          return res.status(409).json({ error: "phone_exists", customer: hit });
-        }
-
-        data.phone = normalizedPhone;
+      if (data.email !== existing.email && !validEmailField(data.email)) {
+        return res.status(400).json({ error: "invalid_email" });
       }
-
-      const updated = await prisma.customer.update({
-        where: { id },
-        data,
-      });
-
-      return res.json(updated);
+      // Edits to unrelated fields must still work on historical nonstandard numbers.
+      if (req.body.phone != null && String(req.body.phone).trim() !== existing.phone) {
+        const key = await customerPhoneForPartner(prisma, existing.partnerId, req.body.phone);
+        if (!key) return res.status(400).json({ error: "invalid_phone" });
+        const result = await prisma.$transaction(async tx => {
+          const conflict = await findBeforeCreate(tx, key, phoneMatchFields);
+          if (conflict && conflict.id !== id) return { conflict };
+          return { updated: await tx.customer.update({ where: { id }, data: { ...data, phone: key.phone } }) };
+        }, customerWriteOptions);
+        if (result.conflict) return res.status(409).json({ error: "phone_exists", customer: result.conflict });
+        return res.json(result.updated);
+      }
+      return res.json(await prisma.customer.update({ where: { id }, data }));
     } catch (error) {
       console.error("[CUSTOMERS PATCH] error:", error);
       return res.status(500).json({ error: "internal" });

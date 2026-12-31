@@ -26,7 +26,7 @@ test("local and international entry keep the entire number", () => {
 
 test("customer lookup binds the whole phone and partner before saving", async () => {
   let where;
-  const tx = { customer: { findUnique: async () => null, findFirst: async args => { where = args.where; }, create: async ({ data }) => data } };
+  const tx = { $queryRawUnsafe: async () => [], customer: { findUnique: async () => null, findFirst: async args => { where = args.where; }, create: async ({ data }) => data } };
   const submit = phone => resolveCheckoutCustomer(tx, { country: "ES", partnerId: 7, customer: { name: "Test", phone }, delivery: { method: "PICKUP" }, store: {} });
   assert.equal(await submit("6123456789"), null);
   assert.equal(where, undefined);

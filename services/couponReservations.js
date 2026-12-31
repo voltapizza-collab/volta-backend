@@ -23,24 +23,47 @@ export async function reserveCouponForSale(tx, coupon, sale) {
 }
 
 export async function releaseCouponReservation(prisma, session) {
-  if (session.metadata?.purpose !== "order_checkout" || session.payment_status === "paid") return;
+  if (!session?.id || session.metadata?.purpose !== "order_checkout" || session.payment_status !== "unpaid") return;
   const saleId = Number(session.metadata.saleId);
   if (!Number.isInteger(saleId) || saleId <= 0) return;
   await prisma.$transaction(async tx => {
     const sales = await tx.$queryRawUnsafe("SELECT id, status, stripeCheckoutSessionId FROM `Sale` WHERE id = ? FOR UPDATE", saleId);
     const sale = sales[0];
-    if (!sale || sale.status === "PAID" || (sale.stripeCheckoutSessionId && sale.stripeCheckoutSessionId !== session.id)) return;
-    await tx.couponReservation.updateMany({ where: { saleId, status: "RESERVED" }, data: { status: "RELEASED" } });
+    if (sale?.status !== "AWAITING_PAYMENT" || sale.stripeCheckoutSessionId !== session.id) return;
+    await tx.couponReservation.updateMany({
+      where: { saleId, status: "RESERVED", stripeSessionId: session.id },
+      data: { status: "RELEASED" },
+    });
   });
 }
 
 // Expired local clocks never release a payable session. Stripe is the authority.
 // This fallback recovers missed expiry webhooks when the same limited coupon is retried.
 export async function reconcileCouponReservations(prisma, couponId, retrieveSession) {
-  const pending = await prisma.couponReservation.findMany({ where: { couponId, status: "RESERVED",
-    createdAt: { lt: new Date(Date.now() - 35 * 60 * 1000) }, stripeSessionId: { not: null } }, take: 20 });
-  for (const reservation of pending) {
-    const session = await retrieveSession(reservation.stripeSessionId);
-    if (session.status === "expired") await releaseCouponReservation(prisma, session);
+  const pending = await prisma.couponReservation.findMany({
+    where: { couponId, status: "RESERVED", createdAt: { lt: new Date(Date.now() - 35 * 60 * 1000) },
+      stripeSessionId: { not: null } },
+    select: { saleId: true, stripeSessionId: true, sale: { select: {
+      partnerId: true, storeId: true, total: true, currency: true, status: true, stripeCheckoutSessionId: true,
+    } } },
+    take: 20,
+  });
+  for (const { stripeSessionId, saleId, sale } of pending) {
+    if (!stripeSessionId || sale?.status !== "AWAITING_PAYMENT" || sale.stripeCheckoutSessionId !== stripeSessionId) continue;
+    let session;
+    try {
+      session = await retrieveSession(stripeSessionId);
+    } catch (error) {
+      // A missing historical session is inconclusive. Keep its capacity held and
+      // still check other reservations instead of failing the entire checkout.
+      if (error.statusCode === 404 && error.stripeError?.code === "resource_missing") continue;
+      throw error;
+    }
+    const meta = session?.metadata;
+    if (session?.id !== stripeSessionId || session.status !== "expired" || session.payment_status !== "unpaid" ||
+        meta?.purpose !== "order_checkout" || String(meta.saleId) !== String(saleId) ||
+        String(meta.partnerId) !== String(sale.partnerId) || String(meta.storeId) !== String(sale.storeId) ||
+        session.amount_total !== Math.round(Number(sale.total) * 100) || session.currency?.toUpperCase() !== sale.currency) continue;
+    await releaseCouponReservation(prisma, session);
   }
 }
