@@ -13,6 +13,15 @@ import { buildSmsBalanceNotification, buildBackofficeNotifications, validateAnno
 import backofficeNotificationsRoutes, { couponSetup } from "../routes/backofficeNotifications.js";
 
 const partner = { id: 7, smsCredits: 10, smsLowBalanceThreshold: 50 };
+test('customer contact guidance is published once in all backoffice languages', () => {
+  const entries = backofficeAnnouncements.filter(row => row.id === 'customer-contact-checks-2026-12');
+  assert.equal(entries.length, 1);
+  assert.ok(validateAnnouncement(entries[0]));
+  for (const locale of ['en', 'it', 'fr', 'pt']) {
+    const copy = entries[0].translations[locale];
+    assert.ok(copy.title && copy.message);
+  }
+});
 test('storefront navigation announcement is published with all translations after production verification', () => {
   const draft = storefrontNavigationAnnouncementDraft;
   const published = backofficeAnnouncements.find(row => row.id === draft.id);

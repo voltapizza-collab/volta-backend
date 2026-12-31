@@ -1932,6 +1932,8 @@ backofficeAnnouncements.unshift({
 
 backofficeAnnouncements.unshift({ ...commercialPreviewAnnouncementDraft,
   publishedAt: '2026-12-29T12:37:01.000Z', expiresAt: '2027-03-29T23:59:59.000Z' });
+backofficeAnnouncements.unshift({ ...customerContactsAnnouncementDraft,
+  publishedAt: '2026-12-31T11:51:39.000Z', expiresAt: '2027-03-31T23:59:59.000Z' });
 
 // Added by the notification service only when this partner has no incentives.
 export const firstGiftNotice = {
